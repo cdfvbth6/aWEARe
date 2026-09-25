@@ -4,6 +4,10 @@
   the guided scan (`scan.ts`), speaks what to fix through `onHint` (rate limits in `hints.ts`), takes the
   frames once the view is good or after `SCAN_TIMEOUT_MS`, and turns the camera off as soon as the signal
   aborts. A too dark frame returns `{ ok: false, reason: 'too_dark' }` without sending.
+- Live view (`live.ts`, wired in `App.tsx`): a 640 px frame to `/api/live` every 2.5 s, never two at once.
+  Its framing problems and garment count become hints (`pickHint` in `hints.ts`: phone fixes first, then
+  framing, then the count when it changes), and the automatic shot waits for a fresh clean view. After
+  two failures in a row it stops holding the shot back, so a bad network never blocks the capture.
 - Rear camera via getUserMedia. Send one to `MAX_FRAMES` JPEG frames of the same view from the live video
   (limits in `api/models.py`), each as base64 without the `data:` prefix. The first frame sets the zones.
 - Long edge and JPEG quality live in one module here and are imported everywhere else (capture, tests,
@@ -12,6 +16,6 @@
 - Brightness = mean luminance on a canvas; the threshold lives in one constant.
 - Only if eval shows zone accuracy is poor: draw a labelled 3 by 3 grid before encoding and have C's prompt
   reference the labels.
-- Step 2: live detections (a garment cut off, overlapping) add framing hints through the same `onHint`
+- Step 2: an on-device detector could replace the live model for framing, through the same `onHint`
   path (one per 2 s at most), using the `FrameIssue` codes.
   MediaPipe runs on-device only; host `hand_landmarker.task` in `web/public/models/`. Feature-detect everything.

@@ -1,3 +1,5 @@
+import type { FrameIssue } from '../api/client';
+
 export type { Garment, Inventory, Recommendation } from '../api/client';
 
 export type Phase =
@@ -14,5 +16,14 @@ export type Earcon = 'listening' | 'working' | 'done' | 'error';
 export type Command = 'end' | 'repeat' | 'help' | 'yes' | 'no' | 'next' | 'shoot';
 export type ListenFailure = 'no-speech' | 'not-allowed' | 'unsupported' | 'network' | 'aborted' | 'error';
 export type CaptureFailure = 'too_dark' | 'no_camera' | 'error';
-/** Spoken while the camera films: what to fix, or 'recording' once the frames are being taken. */
-export type CaptureHint = 'dark' | 'tilted' | 'shaky' | 'recording';
+/** What the phone's own checks ask the user to fix while filming. */
+export type DeviceIssue = 'dark' | 'tilted' | 'shaky';
+/**
+ * Spoken while the camera films: a fix from the phone's checks, a framing problem or the garment count
+ * from the live view, or 'recording' once the frames are being taken.
+ */
+export type CaptureHint =
+  | { kind: 'fix'; issue: DeviceIssue }
+  | { kind: 'frame'; issue: FrameIssue }
+  | { kind: 'count'; garments: number }
+  | { kind: 'recording' };

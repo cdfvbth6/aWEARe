@@ -79,6 +79,8 @@ export const en: Messages = {
     shaky: 'Hold the phone steadier.',
     recording: 'Recording, keep still.',
   },
+  liveCount: (garments) =>
+    garments === 0 ? 'I do not see any clothes yet.' : `I see ${number(garments)} ${garments === 1 ? 'item' : 'items'}.`,
   analyzing: 'Analyzing the clothes…',
   stillWorking: 'Still working, one moment.',
   noClothes: 'I do not see any clothes. Lay them under the phone and tap again.',

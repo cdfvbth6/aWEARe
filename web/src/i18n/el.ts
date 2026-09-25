@@ -98,6 +98,10 @@ export const el: Messages = {
     shaky: 'Κράτα το κινητό πιο σταθερά.',
     recording: 'Τραβάω, μην το κουνάς.',
   },
+  liveCount: (garments) =>
+    garments === 0
+      ? 'Δεν βλέπω ρούχα ακόμα.'
+      : `Βλέπω ${number(garments, 'n')} ${garments === 1 ? 'ρούχο' : 'ρούχα'}.`,
   analyzing: 'Αναλύω τα ρούχα…',
   stillWorking: 'Δουλεύω ακόμα, περίμενε λίγο.',
   noClothes: 'Δεν βλέπω ρούχα. Άπλωσέ τα κάτω από το κινητό και πάτα ξανά.',

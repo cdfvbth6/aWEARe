@@ -3,8 +3,8 @@
 ## App flow (`flow.ts`: pure transition function; `useVoiceFlow.ts` runs its effects)
 IDLE → ASK_OCCASION → CAPTURE → ANALYZING → CONFIRM → RECOMMEND → LOCATE → DONE
 - Tap = the action of the current step (speak, film, next item). Press and hold = speak a command.
-- CAPTURE: a tap films. The camera's live hints (light, tilt, shake, "recording") are spoken while filming
-  and never change what "επανάλαβε" repeats. Leaving CAPTURE in any way turns the camera off. If too
+- CAPTURE: a tap films. The camera's live hints (a fix on the phone, a framing problem or the garment
+  count from the live view, "recording") are spoken while filming and never change what "επανάλαβε" repeats. Leaving CAPTURE in any way turns the camera off. If too
   dark, speak a hint and don't send.
 - CONFIRM: read the inventory grouped by category; "ναι" continues, "όχι" re-captures.
 - LOCATE: per item, zone + tactile cue: "Το πουκάμισο, γαλάζιο, πάνω αριστερά, με κουμπάκια στον γιακά."

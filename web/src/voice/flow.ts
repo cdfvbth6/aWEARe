@@ -144,6 +144,20 @@ function askRecommendation(state: FlowState): Transition {
   );
 }
 
+function hintText(lang: Lang, hint: CaptureHint): string {
+  const s = strings(lang);
+  switch (hint.kind) {
+    case 'fix':
+      return s.captureHints[hint.issue];
+    case 'frame':
+      return s.frameIssues[hint.issue];
+    case 'count':
+      return s.liveCount(hint.garments);
+    case 'recording':
+      return s.captureHints.recording;
+  }
+}
+
 // Events
 
 function onTap(state: FlowState): Transition {
@@ -280,7 +294,7 @@ export function transition(state: FlowState, event: FlowEvent): Transition {
     case 'CAPTURE_HINT':
       // Live guidance while filming; not what "επανάλαβε" repeats.
       if (!state.capturing) return stay(state);
-      return note(state, [s.captureHints[event.hint]]);
+      return note(state, [hintText(state.lang, event.hint)]);
     case 'CAPTURED': {
       if (state.phase !== 'CAPTURE' || !state.capturing) return stay(state);
       const requestId = state.seq + 1;

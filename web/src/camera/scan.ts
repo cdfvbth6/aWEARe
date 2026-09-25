@@ -22,6 +22,8 @@ export interface ScanOptions {
   source?: CaptureSource;
   /** Shoot automatically once every check has passed for READY_HOLD_MS. Default true. */
   autoCapture?: boolean;
+  /** One more condition for the automatic shot, e.g. the live view sees a clean frame. Default: none. */
+  canShoot?(): boolean;
 }
 
 export interface Scan {
@@ -54,7 +56,7 @@ export function startScan(camera: Camera, handlers: ScanHandlers, opts: ScanOpti
     readySince = issue ? null : (readySince ?? now);
     const readyForMs = readySince === null ? 0 : now - readySince;
     handlers.onState({ issue, readyForMs, brightness, tiltDeg, rotationRate });
-    if (autoCapture && readyForMs >= READY_HOLD_MS) void shoot();
+    if (autoCapture && readyForMs >= READY_HOLD_MS && (opts.canShoot?.() ?? true)) void shoot();
   }
 
   function shoot(): Promise<ShotResult> {

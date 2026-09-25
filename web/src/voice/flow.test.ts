@@ -64,14 +64,22 @@ describe('happy path', () => {
 
   it('speaks live guidance while filming, without changing what "επανάλαβε" repeats', () => {
     const filming = run([...toCapture, TAP]);
-    const { state, effects } = run([{ type: 'CAPTURE_HINT', hint: 'tilted' }], filming.state);
-    expect(spoken(effects)).toEqual([el.captureHints.tilted]);
-    expect(state.lastSpoken).toEqual(filming.state.lastSpoken);
-    expect(state.capturing).toBe(true);
+    const hints: [FlowEvent, string][] = [
+      [{ type: 'CAPTURE_HINT', hint: { kind: 'fix', issue: 'tilted' } }, el.captureHints.tilted],
+      [{ type: 'CAPTURE_HINT', hint: { kind: 'frame', issue: 'cut_off_left' } }, el.frameIssues.cut_off_left],
+      [{ type: 'CAPTURE_HINT', hint: { kind: 'count', garments: 3 } }, 'Βλέπω τρία ρούχα.'],
+      [{ type: 'CAPTURE_HINT', hint: { kind: 'recording' } }, el.captureHints.recording],
+    ];
+    for (const [event, text] of hints) {
+      const { state, effects } = run([event], filming.state);
+      expect(spoken(effects)).toEqual([text]);
+      expect(state.lastSpoken).toEqual(filming.state.lastSpoken);
+      expect(state.capturing).toBe(true);
+    }
   });
 
   it('ignores guidance that arrives after filming ended', () => {
-    const { effects } = run([...toAnalyzing, { type: 'CAPTURE_HINT', hint: 'shaky' }]);
+    const { effects } = run([...toAnalyzing, { type: 'CAPTURE_HINT', hint: { kind: 'fix', issue: 'shaky' } }]);
     expect(effects).toEqual([]);
   });
 

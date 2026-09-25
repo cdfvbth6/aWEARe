@@ -14,14 +14,14 @@ so keep it short: history goes to CHANGELOG.md.
 | Role | Area | Current task | Branch | State |
 |---|---|---|---|---|
 | A | Voice & UX | Step 0: tap-to-talk, STT/TTS, flow, "επανάλαβε" | `main` | In main, talks to the `MOCK=1` api. Next: phone test with TalkBack |
-| B | Camera | Step 0: capture, brightness check, JPEG | `b/video-scan` | Video capture on `b/video-scan` (from `b-camera`): the guided scan films with spoken hints (light, tilt, shake), then sends the 4 sharpest of 8 frames; the camera turns off when the flow leaves CAPTURE. `check.py` passes (54 api, 76 web tests). Not tested on a phone yet |
+| B | Camera | Step 0: capture, brightness check, JPEG | `b/live-mode` | Video capture (`b/video-scan`) plus live mode (`b/live-mode`): while filming, a fast model counts the garments and names what is cut off, and the shot waits for a clean frame. `check.py` passes (61 api, 87 web tests). Not tested on a phone, and the live model not yet with a real key |
 | C (same person as A and D, for now) | AI & stylist | Step 0: analyze prompt, stylist rules | `main` | Analyze, recommend and stylist rules in main, tested with a fake model (48 api tests); `eval.py` ready. Next: a real run with an API key and our own photos |
 | D (same person as A) | Backend | Step 0: scaffold, contract, MOCK mode, deploy | `d/contract-frames` | Contract v0.2 (analyze takes 1 to 4 video frames) on its branch, 53 api tests; `schema.ts` regenerated, `check.py` passes. Left: HTTPS deploy |
 
 ## Next up (in order, each one unblocks others)
 1. C: first real run: set `ANTHROPIC_API_KEY`, run the api without `MOCK`, then take 15 to 30 photos of our own clothes with `labels.json` and run `python -m ai.eval`.
-2. B: test `b/video-scan` on the phone (`npm run dev:phone`, and `web/src/camera/dev/` to calibrate `config.ts`). Then the PRs:
-   `d/contract-frames` first, then `b/video-scan`.
+2. B: test `b/live-mode` on the phone, with `MOCK=1` and then with a real key (`npm run dev:phone`, and `web/src/camera/dev/` to calibrate `config.ts`). Then the PRs:
+   `d/contract-frames`, `d/live-endpoint`, then `b/video-scan` and `b/live-mode`.
 3. D: paused until the team lifts it (CLAUDE.md > Deploy). Vercel deploy: create the two projects from CLAUDE.md > Deploy (api first, `MOCK=1`), then point `web/vercel.json` at the api URL if it is not `aweare-api.vercel.app`.
 4. A: phone test with TalkBack now, without deploy: api with `MOCK=1`, then `npm run dev:phone` and open the Network URL on a phone on the same Wi-Fi.
 
@@ -41,7 +41,7 @@ so keep it short: history goes to CHANGELOG.md.
 - [ ] "πιο αργά", "πιο γρήγορα", "σταμάτα", vibration (A)
 
 **Step 2: Real-time & reliability**
-- [ ] Live detection + framing hints: the "perfect photo" (B). Ultralytics YOLOE / YOLO-World, frames over
+- [ ] Live detection + framing hints: the "perfect photo" (B). Started early with a fast LLM on `b/live-mode`. Ultralytics YOLOE / YOLO-World, frames over
   WebSocket; brings back `bbox`, filled by the detector, never by the LLM
 - [ ] Wrinkled → "θέλει σιδέρωμα"; inside-out via seams (C). Brings back `Garment.condition`
 - [ ] Own dataset (Roboflow, our flat-lay photos) + fine-tune (B)
