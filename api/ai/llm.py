@@ -34,6 +34,12 @@ LIVE_MODEL = os.getenv("LLM_LIVE_MODEL", "gemini-3.5-flash-lite")
 DEADLINE_S = 25.0
 # A retry that can't finish in time only turns a clear error into a timeout.
 MIN_RETRY_S = 6.0
+# A busy model can hang until the deadline (504 DEADLINE_EXCEEDED): the first attempt leaves this much for the
+# fallback. [PROVISIONAL]
+FALLBACK_RESERVE_S = 8.0
+# Google's advice for 429 and 503: wait a little before trying again.
+BACKOFF_S = 1.0
+_sleep = time.sleep  # replaced in tests
 MAX_TOKENS = 8000
 # Gemini refuses a request whose declared deadline is shorter (400 INVALID_ARGUMENT); ours stays shorter.
 MIN_SERVER_TIMEOUT_S = 10
@@ -70,13 +76,15 @@ def complete(
     """
     deadline = time.monotonic() + deadline_s
     failure = ErrorCode.LLM_INVALID_JSON
-    for attempt in range(2 if retry else 1):
+    attempts = 2 if retry else 1
+    for attempt in range(attempts):
         remaining = deadline - time.monotonic()
         if attempt and remaining < MIN_RETRY_S:
             break
         started, outcome = time.monotonic(), "ok"
+        timeout = remaining - FALLBACK_RESERVE_S if retry and not attempt else remaining
         try:
-            result = _call(system, prompt, output, model, effort, images, remaining)
+            result = _call(system, prompt, output, model, effort, images, timeout)
             if check:
                 check(result)
             return result
@@ -88,8 +96,9 @@ def complete(
                 raise
         finally:
             log_model_call(model, outcome, (time.monotonic() - started) * 1000)
-        if failure == ErrorCode.UPSTREAM_UNAVAILABLE:
+        if failure == ErrorCode.UPSTREAM_UNAVAILABLE and attempt + 1 < attempts:
             model = FALLBACK_MODEL
+            _sleep(max(0.0, min(BACKOFF_S, deadline - time.monotonic() - MIN_RETRY_S)))
     raise AiError(failure)
 
 
