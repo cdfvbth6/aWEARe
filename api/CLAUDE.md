@@ -1,6 +1,6 @@
 # Backend & privacy (D)
 
-## Contract v0.12 (`models.py`, the only definition of every shape)
+## Contract v0.13 (`models.py`, the only definition of every shape)
 - `POST /api/analyze` `{images_b64, lang}` → `Inventory`. One to `MAX_FRAMES` frames of the same view from a
   short video; zones refer to the first. All frames together stay under `MAX_IMAGES_B64_CHARS`, below
   Vercel's 4.5 MB body limit.
@@ -16,10 +16,12 @@
   numbered `STAIN_GRID` by `STAIN_GRID` grid drawn by the web; `cell` is a code, null when no stain is visible.
 - `POST /api/care` `{inventory, lang}` → `CarePlan {garments, loads}`: per garment the wash group, temperature,
   detergent, ironing and, for a stain, whether to rub it and how to treat it; `loads` are built by code.
-- `GET /api/health` → `{status, mock, commit, ai}`: `commit` is the deployed commit (Vercel's
+- `GET /api/health` → `{status, mock, commit, ai, key}`: `commit` is the deployed commit (Vercel's
   `VERCEL_GIT_COMMIT_SHA`, short), so a push can be checked from outside. With `?ai=1`, `ai` is an `AiStatus`
-  code from one tiny model call cached for a minute (`llm.check_ai()`): `ok`, `no_key`, `invalid_key`,
-  `no_credits`, `no_access`, `model_not_found`, `busy`, `bad_request`, `unreachable`. With `MOCK=1` analyze, recommend,
+  code from one tiny model call cached for a minute (`llm.check_ai()`): `ok`, `no_key`, `malformed_key`,
+  `invalid_key`, `no_credits`, `no_access`, `model_not_found`, `busy`, `bad_request`, `unreachable`; and `key`
+  is the key the backend has, masked as the provider console shows it (first 16 and last 4 characters, and
+  its length), to compare with the console. Never more of it. With `MOCK=1` analyze, recommend,
   care-label, live, stain and care return `api/fixtures/` (care still runs the laundry rules).
 - Every failure: non 2xx with `ApiError {code, retryable}`, built by `error_response()`. Never a stack trace,
   never the request echoed back. A new `ErrorCode` needs a phrase in both languages in `web/src/i18n/`.

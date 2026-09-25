@@ -1,6 +1,7 @@
 """The only way the api talks to a language model, through `complete()`.
 
-LLM_PROVIDER picks it: "anthropic" (default, Claude Haiku 4.5 for every call, key in ANTHROPIC_API_KEY) or
+LLM_PROVIDER picks it: "anthropic" (default: Claude Sonnet 5, with Haiku 4.5 for the live view and as the
+fallback; key in ANTHROPIC_API_KEY) or
 "gemini" (key in GEMINI_API_KEY; its free tier lets Google use what we send). LLM_MODEL is for analyze,
 recommend, care, care labels and stains, LLM_FALLBACK_MODEL for the retry when that one is busy,
 LLM_LIVE_MODEL for the live view while filming; each defaults per provider (`DEFAULTS`).
@@ -9,6 +10,7 @@ LLM_LIVE_MODEL for the live view while filming; each defaults per provider (`DEF
 import base64
 import math
 import os
+import re
 import time
 from collections.abc import Callable, Sequence
 from typing import TypeVar
@@ -30,7 +32,9 @@ PROVIDER = os.getenv("LLM_PROVIDER", "anthropic")
 # (main, fallback, live) per provider. Gemini: the newest model is the first to answer 503 to the free tier,
 # so the retry goes elsewhere. A view that arrives late is useless, so live is the fastest model. [PROVISIONAL]
 DEFAULTS: dict[str, tuple[str, str, str]] = {
-    "anthropic": ("claude-haiku-4-5-20251001", "claude-haiku-4-5-20251001", "claude-haiku-4-5-20251001"),
+    # Sonnet recognises garments and stains better than Haiku (the team's phone test); Haiku stays where speed
+    # matters, and takes over when Sonnet is busy.
+    "anthropic": ("claude-sonnet-5", "claude-haiku-4-5-20251001", "claude-haiku-4-5-20251001"),
     "gemini": ("gemini-3.8-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite"),
 }
 MODEL = os.getenv("LLM_MODEL", DEFAULTS[PROVIDER][0])
@@ -268,6 +272,20 @@ def _call_gemini(
 # `/api/health?ai=1`: one tiny call, cached so that the public endpoint can never cost more than a call a minute.
 CHECK_TTL_S = 60.0
 _checked: tuple[float, AiStatus] | None = None
+# What a key looks like once a stray space is cut: anything else was pasted wrong (quotes, "NAME=", a hidden
+# character from a chat or a document).
+KEY_SHAPE = {"anthropic": re.compile(r"sk-ant-[A-Za-z0-9_-]{20,}"), "gemini": re.compile(r"[A-Za-z0-9_-]{20,}")}
+
+
+def _key() -> str:
+    return (os.getenv("ANTHROPIC_API_KEY" if PROVIDER == "anthropic" else "GEMINI_API_KEY") or "").strip()
+
+
+def key_hint() -> str | None:
+    """The key the backend really has, masked the way the provider's console shows it (the first 16 and the last
+    4 characters) plus its length, so the team can compare it with the console. Never more of it."""
+    key = _key()
+    return f"{key[:16]}...{key[-4:]}, {len(key)} characters" if key else None
 
 
 def check_ai() -> AiStatus:
@@ -275,7 +293,14 @@ def check_ai() -> AiStatus:
     global _checked
     now = time.monotonic()
     if _checked is None or now - _checked[0] >= CHECK_TTL_S:
-        _checked = (now, _check_anthropic() if PROVIDER == "anthropic" else _check_gemini())
+        key = _key()
+        if not key:
+            status = AiStatus.NO_KEY
+        elif not KEY_SHAPE[PROVIDER].fullmatch(key):
+            status = AiStatus.MALFORMED_KEY
+        else:
+            status = _check_anthropic() if PROVIDER == "anthropic" else _check_gemini()
+        _checked = (now, status)
     return _checked[1]
 
 

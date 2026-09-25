@@ -3,7 +3,8 @@
 ## Map
 - `llm.py`: the only way to call a model. `complete()` returns a validated Pydantic object, retries once
   (invalid output or unavailable upstream) inside a 25 s deadline, and raises `AiError(code)`.
-  `LLM_PROVIDER` picks the provider: `anthropic` (default: Claude Haiku 4.5 for every call, key from
+  `LLM_PROVIDER` picks the provider: `anthropic` (default: Claude Sonnet 5 with each call's effort and adaptive
+  thinking, Haiku 4.5 for the live view and as the fallback; key from
   `ANTHROPIC_API_KEY` (whitespace cut), `messages.parse` with the Pydantic model as `output_format`; a refusal
   logs the provider's error type and message, never the request; Haiku takes no effort
   or adaptive thinking, so they are sent only to other models; a missing key is `llm_failed` with a log

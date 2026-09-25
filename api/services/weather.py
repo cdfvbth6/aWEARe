@@ -1,12 +1,13 @@
 """Today's weather for a place the user named, from Open-Meteo (no API key).
 
-Two calls: geocoding (the spoken place → coordinates and its name in the user's language) and the forecast
-for the rest of the day. Everything is best effort inside `budget_s`: any failure returns None and the
+Geocoding (the spoken place → coordinates and its name in the user's language, trying a few forms of what was
+said) and the forecast for the rest of the day. Everything is best effort inside `budget_s`: any failure returns None and the
 recommendation goes on without weather. The place is never logged.
 """
 
 import time
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from statistics import mean
 
 import httpx
@@ -15,15 +16,25 @@ from models import Lang, Weather
 
 GEOCODING_URL = "https://geocoding-api.open-meteo.com/v1/search"
 FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
-# Both calls together; the recommendation must still fit in the web client's 30 s.
-BUDGET_S = 3.0
+# All calls together; the recommendation must still fit in the web client's 30 s. Open-Meteo can take 3 to 4 s
+# per call, so 3 s for both was never enough. [PROVISIONAL]
+BUDGET_S = 8.0
+# One call never takes the whole budget, so a slow geocoder still leaves time for the forecast.
+CALL_S = 5.0
+# Names tried with the geocoder, all at once: the place as said, then its words, then genitives made nominative.
+MAX_TRIES = 3
 EVENING_HOURS = range(19, 23)
 
-# Words people put around a place name: "θα είμαι στη Θεσσαλονίκη", "in Athens".
+# Words people put around a place name: "θα είμαι στη Θεσσαλονίκη σήμερα", "στο κέντρο της Αθήνας", "in Athens".
 _FILLER = {
     "θα", "ειμαι", "είμαι", "είμαστε", "ειμαστε", "στη", "στην", "στο", "στον", "στα", "στις", "στους", "σε",
-    "i", "will", "be", "i'll", "im", "i'm", "in", "at", "the",
+    "η", "ο", "το", "τη", "την", "της", "του", "σήμερα", "σημερα", "αύριο", "αυριο", "απόψε", "αποψε",
+    "κέντρο", "κεντρο", "πόλη", "πολη", "πόλης", "πολης",
+    "i", "will", "be", "i'll", "im", "i'm", "in", "at", "the", "of", "today", "tomorrow", "tonight",
+    "center", "centre", "downtown", "city",
 }
+# Genitive endings people say after "κέντρο της", "Ηράκλειο Κρήτης": the geocoder knows the nominative.
+_GENITIVES = (("ας", "α"), ("ης", "η"), ("ου", "ο"))
 
 Get = Callable[[str, dict, float], dict]
 
@@ -35,24 +46,42 @@ def _get(url: str, params: dict, timeout: float) -> dict:
 
 
 def place_name(spoken: str) -> str:
-    """The place without the words around it: "θα είμαι στη Θεσσαλονίκη." → "Θεσσαλονίκη"."""
-    words = spoken.strip().rstrip(".!?").split()
-    while words and words[0].lower() in _FILLER:
-        words.pop(0)
-    return " ".join(words)
+    """The place without the words around it: "θα είμαι στη Θεσσαλονίκη σήμερα." → "Θεσσαλονίκη"."""
+    words = (word.strip(".,!?;:«»\"'") for word in spoken.split())
+    return " ".join(word for word in words if word and word.lower() not in _FILLER)
+
+
+def _nominative(word: str) -> str:
+    for genitive, nominative in _GENITIVES:
+        if len(word) > 4 and word.endswith(genitive):
+            return word[: -len(genitive)] + nominative
+    return word
+
+
+def candidates(spoken: str) -> list[str]:
+    """Names to try in order: "Ηράκλειο Κρήτης" → the whole, "Ηράκλειο", "Κρήτης", "Κρήτη"."""
+    name = place_name(spoken)
+    words = name.split()
+    tries = [name, *(words if len(words) > 1 else []), *(_nominative(word) for word in words)]
+    return [n for n in dict.fromkeys(tries) if n]
 
 
 def forecast(spoken_place: str, lang: Lang, get: Get = _get, budget_s: float = BUDGET_S) -> Weather | None:
     deadline = time.monotonic() + budget_s
-    name = place_name(spoken_place)
-    if not name:
+    names = candidates(spoken_place)[:MAX_TRIES]
+    if not names:
         return None
+
+    def lookup(name: str) -> dict | None:
+        found = get(GEOCODING_URL, {"name": name, "count": 1, "language": lang, "format": "json"}, CALL_S)
+        return (found.get("results") or [None])[0]
+
     try:
-        found = get(GEOCODING_URL, {"name": name, "count": 1, "language": lang, "format": "json"}, budget_s)
-        places = found.get("results") or []
-        if not places:
+        # All names at once, since each call can take seconds; the first name in order that is found wins.
+        with ThreadPoolExecutor(max_workers=len(names)) as pool:
+            place = next((p for p in pool.map(lookup, names) if p), None)
+        if place is None:
             return None
-        place = places[0]
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             return None
@@ -66,7 +95,7 @@ def forecast(spoken_place: str, lang: Lang, get: Get = _get, budget_s: float = B
                 "timezone": "auto",
                 "forecast_days": 1,
             },
-            remaining,
+            min(remaining, CALL_S),
         )
         return _today(place["name"], data)
     except (httpx.HTTPError, KeyError, TypeError, ValueError):

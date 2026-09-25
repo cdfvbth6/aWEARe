@@ -455,8 +455,8 @@ def test_anthropic_refusal_and_cut_answers(monkeypatch):
         anthropic_call(monkeypatch, FakeMessages(stop="max_tokens"))
 
 
-def test_the_provider_defaults_to_anthropic_haiku():
-    assert llm.DEFAULTS["anthropic"] == ("claude-haiku-4-5-20251001",) * 3
+def test_the_provider_defaults_to_sonnet_with_haiku_for_live_and_fallback():
+    assert llm.DEFAULTS["anthropic"] == ("claude-sonnet-5", "claude-haiku-4-5-20251001", "claude-haiku-4-5-20251001")
 
 
 def test_a_missing_anthropic_key_is_a_clear_failure(monkeypatch):
@@ -481,6 +481,7 @@ def test_a_missing_anthropic_key_is_a_clear_failure(monkeypatch):
 def test_the_ai_check_names_what_is_wrong(monkeypatch, error, status):
     monkeypatch.setattr(llm, "PROVIDER", "anthropic")
     monkeypatch.setattr(llm, "_checked", None)
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-api03-a-well-shaped-test-value")
     monkeypatch.setattr(llm, "_anthropic_client", type("Client", (), {"messages": FakeMessages(error=error)})())
     assert llm.check_ai() == status
 
@@ -503,4 +504,30 @@ def test_a_refusal_logs_the_providers_reason_not_the_request(monkeypatch, caplog
         llm.complete(system="s", prompt="the user's own words", output=LlmProposal, effort=None)
     assert "400 invalid_request_error: Your credit balance is too low" in caplog.text
     assert "the user's own words" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("value", "status"),
+    [
+        ('"sk-ant-api03-abcdefghijklmnopqrstuvwxyz"', "malformed_key"),
+        ("ANTHROPIC_API_KEY=sk-ant-api03-abcdefghijklmnopqrstuvwxyz", "malformed_key"),
+        ("sk-ant-api03-abcdefghij\u200bklmnopqrstuvwxyz", "malformed_key"),  # a hidden zero-width space
+        ("  sk-ant-api03-abcdefghijklmnopqrstuvwxyz \n", "ok"),  # spaces around are cut
+    ],
+)
+def test_a_key_pasted_wrong_is_told_apart_from_a_rejected_one(monkeypatch, value, status):
+    monkeypatch.setattr(llm, "PROVIDER", "anthropic")
+    monkeypatch.setattr(llm, "_checked", None)
+    monkeypatch.setattr(llm, "_anthropic_client", type("Client", (), {"messages": FakeMessages()})())
+    monkeypatch.setenv("ANTHROPIC_API_KEY", value)
+    assert llm.check_ai() == status
+
+
+def test_the_key_hint_shows_only_what_the_console_shows(monkeypatch):
+    monkeypatch.setattr(llm, "PROVIDER", "anthropic")
+    key = "sk-ant-api03-Ss3" + "x" * 88 + "RQAA"
+    monkeypatch.setenv("ANTHROPIC_API_KEY", key)
+    assert llm.key_hint() == "sk-ant-api03-Ss3...RQAA, 108 characters"
+    monkeypatch.delenv("ANTHROPIC_API_KEY")
+    assert llm.key_hint() is None
 

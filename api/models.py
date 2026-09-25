@@ -1,4 +1,4 @@
-"""API contract v0.12: the single source of truth for request and response shapes.
+"""API contract v0.13: the single source of truth for request and response shapes.
 
 Change it only in its own PR, and in that PR regenerate web/src/api/schema.ts (npm run gen:api)
 and update api/fixtures/.
@@ -455,6 +455,7 @@ class AiStatus(StrEnum):
 
     OK = "ok"
     NO_KEY = "no_key"  # the provider's key is not set in the backend env
+    MALFORMED_KEY = "malformed_key"  # set, but not shaped like a key: quotes, "NAME=", spaces or hidden characters
     INVALID_KEY = "invalid_key"  # 401: wrong, revoked or mistyped
     NO_CREDITS = "no_credits"  # the account has no credit balance left
     NO_ACCESS = "no_access"  # 403: the key may not use this model
@@ -469,3 +470,8 @@ class Health(BaseModel):
     mock: bool
     commit: str | None = Field(default=None, description="the deployed git commit, short; None when run locally")
     ai: AiStatus | None = Field(default=None, description="only with ?ai=1: one tiny model call, cached for a minute")
+    key: str | None = Field(
+        default=None,
+        description='only with ?ai=1: the key the backend has, masked as the provider console shows it, e.g. '
+        '"sk-ant-api03-Ss3...RQAA, 108 characters"',
+    )
