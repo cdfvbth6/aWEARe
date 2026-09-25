@@ -69,7 +69,7 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang) {
           );
           break;
         case 'analyze':
-          api.analyze(effect.imageB64, effect.lang).then(
+          api.analyze({ image_b64: effect.imageB64, lang: effect.lang }).then(
             (inventory) => dispatch({ type: 'ANALYZED', requestId: effect.requestId, inventory }),
             (error: unknown) => {
               logFailure('analyze', error);
