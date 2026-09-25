@@ -6,7 +6,7 @@ the label always has the last word.
 - machine_washable: false for what should not go in a washing machine: most shoes, leather, suits.
 - wash_group: white; light (pastels, light grey, beige); color (bright colours); dark (black, navy, dark grey,
   dark denim).
-- temperature_c: 20, 30, 40 or 60, the gentlest that gets it clean. Stains of blood, egg or milk need cold water.
+- temperature_c: 20, 30, 40 or 60, the gentlest that does the job. Stains of blood, egg or milk need cold water.
 - detergent: white, color, dark, delicate (wool, silk, lace) or regular.
 - iron: none when it needs no ironing (knits, jeans, most t-shirts); otherwise low, medium or high for the fabric
   you would expect.
