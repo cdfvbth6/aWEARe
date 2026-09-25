@@ -1,0 +1,57 @@
+"""The occasion eval scores with the stylist's own rules: no network, no model."""
+
+import math
+
+from ai import eval_occasion as ev
+from models import Garment
+
+
+def garment(category: str, formality: int) -> Garment:
+    return Garment(id="g1", category=category, color="μαύρο", color_family="black", pattern="solid",
+                   fabric="cotton", formality=formality, tactile_cue="", zone="center", condition=[],
+                   stain={"level": "none"})
+
+
+def test_auroc_counts_ties_as_half():
+    assert ev.auroc([3, 2], [1, 0]) == 1.0
+    assert ev.auroc([1], [1]) == 0.5
+    assert ev.auroc([0], [1]) == 0.0
+    assert math.isnan(ev.auroc([], [1]))
+
+
+def test_pyjamas_suit_home_and_score_lowest_for_coffee():
+    pyjamas, blazer = garment("sleepwear", 1), garment("jacket", 4)
+    assert ev.suitability(pyjamas, "σπίτι") == 0
+    assert ev.suitability(pyjamas, "καφές") < ev.suitability(blazer, "καφές") <= -1
+    assert ev.suitability(None, "σπίτι") < ev.suitability(pyjamas, "καφές")
+
+
+def test_every_dataset_label_suits_known_occasions():
+    assert all(set(occasions) <= set(ev.OCCASIONS) for occasions in ev.SUITS.values())
+
+
+def test_score_reports_auroc_and_the_two_costly_mistakes():
+    photos = [ev.Photo(ev.Path(f"{i}.jpg"), occasions) for i, occasions in
+              enumerate([["σπίτι"], ["σπίτι"], ["καφές", "δουλειά"], ["δουλειά", "γάμος"]])]
+    # The second pyjama was taken for a t-shirt to go out in: a leak.
+    garments = [garment("sleepwear", 1), garment("tshirt", 2), garment("shirt", 3), None]
+    metrics = ev.score(photos, garments)
+    assert metrics["auroc_σπίτι"] == 1.0
+    assert metrics["found"] == 0.75
+    assert metrics["home_leak"] == 0.5
+    assert metrics["kept_home"] == 0.0
+
+
+def test_dataset_sample_keeps_listed_adult_labels_and_is_repeatable(tmp_path):
+    (tmp_path / "images").mkdir()
+    rows = ["image,sender_id,label,kids"]
+    for i in range(5):
+        for label, kids in (("Blazer", "False"), ("Hat", "False"), ("T-Shirt", "True")):
+            name = f"{label}-{kids}-{i}"
+            rows.append(f"{name},1,{label},{kids}")
+            (tmp_path / "images" / f"{name}.jpg").write_bytes(b"\xff\xd8\xff")
+    (tmp_path / "images.csv").write_text("\n".join(rows), encoding="utf-8")
+    photos = ev.dataset_photos(tmp_path, per_label=3)
+    assert len(photos) == 3
+    assert all(p.occasions == ev.SUITS["Blazer"] for p in photos)
+    assert photos == ev.dataset_photos(tmp_path, per_label=3)

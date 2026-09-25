@@ -116,7 +116,7 @@ def formality_range(occasion: str) -> FormalityRange:
     return DEFAULT_RANGE
 
 
-def _distance(garment: Garment, allowed: FormalityRange) -> int:
+def distance(garment: Garment, allowed: FormalityRange) -> int:
     low, high = allowed
     return max(low - garment.formality, 0, garment.formality - high)
 
@@ -164,7 +164,7 @@ def _pick(candidates: list[Garment], outfit: list[Garment], allowed: FormalityRa
     wrinkled. Ties keep inventory order."""
     return min(
         candidates,
-        key=lambda g: (STAIN_RANK[g.stain.level], len(clashes([*outfit, g])), _distance(g, allowed), _wrinkled(g)),
+        key=lambda g: (STAIN_RANK[g.stain.level], len(clashes([*outfit, g])), distance(g, allowed), _wrinkled(g)),
     )
 
 
@@ -198,7 +198,7 @@ def _unclash(outfit: list[Garment], inventory: Inventory, allowed: FormalityRang
                 if STAIN_RANK[other.stain.level] > STAIN_RANK[garment.stain.level]:
                     continue
                 trial = [*outfit[:i], other, *outfit[i + 1 :]]
-                key = (len(clashes(trial)), STAIN_RANK[other.stain.level], _distance(other, allowed), _wrinkled(other))
+                key = (len(clashes(trial)), STAIN_RANK[other.stain.level], distance(other, allowed), _wrinkled(other))
                 if key[0] < len(clashes(outfit)) and (best is None or key < best[0]):
                     best = (key, trial)
         if best is None:
@@ -278,7 +278,7 @@ def rules_outfit(inventory: Inventory, lang: Lang, allowed: FormalityRange) -> R
         key=lambda o: (
             sum(STAIN_RANK[g.stain.level] for g in o),
             len(clashes(o)),
-            sum(_distance(g, allowed) for g in o),
+            sum(distance(g, allowed) for g in o),
             sum(_wrinkled(g) for g in o),
         ),
     )
@@ -318,7 +318,7 @@ def day_rules(
     main = [g for g in outfit if g.category != Category.SHOES]
     if not outfit and inventory.items and not wearable(inventory, allowed).items:
         gaps.append(Gap(kind=GapKind.MORE_FORMAL))
-    if main and all(_distance(g, allowed) > 0 for g in main):
+    if main and all(distance(g, allowed) > 0 for g in main):
         kind = GapKind.MORE_FORMAL if all(g.formality < allowed[0] for g in main) else GapKind.MORE_CASUAL
         gaps.append(Gap(kind=kind))
         warnings.append(_gap_warning(kind, lang))
