@@ -107,3 +107,4 @@ updated if shapes changed.
   errors, stain level instead of a float, ids assigned by the backend.
 - 2026-09-25: own TTS is the only speech channel; the on-screen transcript is not announced.
 - 2026-09-25: cross-area edits are allowed with the owner's agreement and recorded in CHANGELOG.md.
+- 2026-09-25: LLM provider Anthropic, model `claude-opus-5`, behind `api/ai/llm.py`. [PROVISIONAL]
