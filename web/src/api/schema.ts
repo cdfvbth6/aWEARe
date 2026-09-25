@@ -320,10 +320,16 @@ export interface components {
             fabric: components["schemas"]["Fabric"];
             /**
              * Formality
-             * @description 1 only at home or in bed … 5 formal
+             * @description how dressy: 1 pyjamas, sportswear … 5 formal
              * @enum {integer}
              */
             formality: 1 | 2 | 3 | 4 | 5;
+            /**
+             * Wear
+             * @description every kind of occasion it suits; empty when unknown
+             * @default []
+             */
+            wear: components["schemas"]["Wear"][];
             /**
              * Tactile Cue
              * @description what the hand can feel, e.g. "κουμπάκια στον γιακά"
@@ -619,6 +625,12 @@ export interface components {
             /** Garment Ids */
             garment_ids: string[];
         };
+        /**
+         * Wear
+         * @description A kind of occasion a garment is meant for; most garments suit several.
+         * @enum {string}
+         */
+        Wear: "home" | "sport" | "casual" | "work" | "evening" | "formal";
         /**
          * Weather
          * @description The rest of today where the user will be, from Open-Meteo. Whole degrees Celsius.

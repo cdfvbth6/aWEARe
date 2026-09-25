@@ -6,12 +6,14 @@ The model proposes an outfit (ai/recommend.py) with its own taste; these rules d
 - one garment per category, and a top gets a bottom, and shoes, when there are any;
 - no clash: at most one patterned garment and one strong colour (neutrals and denim go with anything),
   fixed with another garment of the same category when one is free, said as a warning otherwise;
-- clothes for home (sleepwear, formality 1) never go out of the house, whatever the model chose.
-Apart from that last rule, formality alone never overrules the model's choice. When a swap changes how the
+- clothes for home (sleepwear, or wear home alone) never go out of the house, whatever the model chose.
+Apart from that last rule, fit to the occasion never overrules the model's choice; it only ranks the
+garments the rules pick themselves (`mismatch`). When a swap changes how the
 outfit looks, the model's rationale is replaced, so the user never hears about a garment they are not wearing.
 """
 
 import unicodedata
+from typing import NamedTuple
 
 from models import (
     Category,
@@ -27,24 +29,37 @@ from models import (
     Recommendation,
     StainLevel,
     StainSide,
+    Wear,
     Weather,
 )
 
-FormalityRange = tuple[int, int]
 
-# Occasion words (accent-free, lowercase prefixes) → allowed formality. First match wins [PROVISIONAL]. Only
-# staying home starts at 1: every other occasion, and one not understood, leaves the clothes for home out.
-OCCASIONS: list[tuple[tuple[str, ...], FormalityRange]] = [
-    (("γαμ", "κουμπαρ", "βαπτισ", "κηδει", "συνεντευξ", "wedding", "funeral", "interview", "gala"), (4, 5)),
-    (("δουλει", "γραφει", "συναντησ", "συσκεψ", "work", "office", "meeting"), (3, 4)),
-    (("εξοδ", "βραδ", "δειπν", "ραντεβου", "θεατρ", "παρτι", "dinner", "date", "night", "party", "theat"), (2, 4)),
-    (("βολτ", "καφε", "ψωνι", "σχολ", "casual", "walk", "coffee", "shopping", "school"), (2, 3)),
-    (("γυμναστ", "τρεξ", "προπονησ", "αθλησ", "gym", "run", "workout", "sport"), (2, 2)),
-    (("σπιτ", "υπν", "κοιμ", "home", "sleep", "bed", "lounge"), (1, 2)),
+class Occasion(NamedTuple):
+    """What the user named, as the rules see it: the formality occasion and the kind of occasion."""
+
+    low: int
+    high: int
+    wear: Wear | None = None  # None: not understood, taken as going out
+
+
+# Occasion words (accent-free, lowercase prefixes) → occasion. First match wins [PROVISIONAL].
+OCCASIONS: list[tuple[tuple[str, ...], Occasion]] = [
+    (
+        ("γαμ", "κουμπαρ", "βαπτισ", "κηδει", "συνεντευξ", "wedding", "funeral", "interview", "gala"),
+        Occasion(4, 5, Wear.FORMAL),
+    ),
+    (("δουλει", "γραφει", "συναντησ", "συσκεψ", "work", "office", "meeting"), Occasion(3, 4, Wear.WORK)),
+    (
+        ("εξοδ", "βραδ", "δειπν", "ραντεβου", "θεατρ", "παρτι", "dinner", "date", "night", "party", "theat"),
+        Occasion(2, 4, Wear.EVENING),
+    ),
+    (("βολτ", "καφε", "ψωνι", "σχολ", "casual", "walk", "coffee", "shopping", "school"), Occasion(1, 3, Wear.CASUAL)),
+    (("γυμναστ", "τρεξ", "προπονησ", "αθλησ", "gym", "run", "workout", "sport"), Occasion(1, 2, Wear.SPORT)),
+    (("σπιτ", "υπν", "κοιμ", "home", "sleep", "bed", "lounge"), Occasion(1, 2, Wear.HOME)),
 ]
-# Clothes for home: sleepwear, and whatever the model rated this formality ("only at home or in bed").
-HOME_ONLY_FORMALITY = 1
-DEFAULT_RANGE: FormalityRange = (2, 4)
+DEFAULT_OCCASION = Occasion(2, 4)
+# A garment not meant for the kind of occasion ranks below one up to this many formality steps away.
+WEAR_MISS = 3
 
 # Weather rules [PROVISIONAL]: at or below this the evening needs a jacket; from this chance of rain, an umbrella.
 COOL_EVENING_C = 17
@@ -108,26 +123,32 @@ def _plain(text: str) -> str:
     return "".join(c for c in decomposed if not unicodedata.combining(c))
 
 
-def formality_range(occasion: str) -> FormalityRange:
-    words = _plain(occasion).split()
-    for prefixes, allowed in OCCASIONS:
+def read_occasion(text: str) -> Occasion:
+    words = _plain(text).split()
+    for prefixes, occasion in OCCASIONS:
         if any(word.startswith(prefixes) for word in words):
-            return allowed
-    return DEFAULT_RANGE
+            return occasion
+    return DEFAULT_OCCASION
 
 
-def distance(garment: Garment, allowed: FormalityRange) -> int:
-    low, high = allowed
-    return max(low - garment.formality, 0, garment.formality - high)
+def distance(garment: Garment, occasion: Occasion) -> int:
+    return max(occasion.low - garment.formality, 0, garment.formality - occasion.high)
+
+
+def mismatch(garment: Garment, occasion: Occasion) -> int:
+    """How badly the garment fits the occasion, 0 best: its formality distance, plus WEAR_MISS when it is
+    not meant for this kind of occasion. A garment or an occasion of unknown kind is never marked down."""
+    missed = bool(occasion.wear and garment.wear and occasion.wear not in garment.wear)
+    return distance(garment, occasion) + WEAR_MISS * missed
 
 
 def home_only(garment: Garment) -> bool:
-    return garment.category == Category.SLEEPWEAR or garment.formality == HOME_ONLY_FORMALITY
+    return garment.category == Category.SLEEPWEAR or garment.wear == [Wear.HOME]
 
 
-def wearable(inventory: Inventory, allowed: FormalityRange) -> Inventory:
+def wearable(inventory: Inventory, occasion: Occasion) -> Inventory:
     """The garments the occasion allows: for anything but staying home, the clothes for home are left out."""
-    if allowed[0] <= HOME_ONLY_FORMALITY:
+    if occasion.wear == Wear.HOME:
         return inventory
     return inventory.model_copy(update={"items": [g for g in inventory.items if not home_only(g)]})
 
@@ -159,16 +180,16 @@ def clashes(outfit: list[Garment]) -> list[str]:
     return found
 
 
-def _pick(candidates: list[Garment], outfit: list[Garment], allowed: FormalityRange) -> Garment:
+def _pick(candidates: list[Garment], outfit: list[Garment], occasion: Occasion) -> Garment:
     """The candidate that fits best next to `outfit`: least stain, fewest clashes, closest formality, not
     wrinkled. Ties keep inventory order."""
     return min(
         candidates,
-        key=lambda g: (STAIN_RANK[g.stain.level], len(clashes([*outfit, g])), distance(g, allowed), _wrinkled(g)),
+        key=lambda g: (STAIN_RANK[g.stain.level], len(clashes([*outfit, g])), mismatch(g, occasion), _wrinkled(g)),
     )
 
 
-def _complete(outfit: list[Garment], inventory: Inventory, allowed: FormalityRange) -> list[Garment]:
+def _complete(outfit: list[Garment], inventory: Inventory, occasion: Occasion) -> list[Garment]:
     """A top gets a bottom (and a bottom a top) unless there is a dress, and shoes go on when there are any."""
     outfit = list(outfit)
 
@@ -179,14 +200,14 @@ def _complete(outfit: list[Garment], inventory: Inventory, allowed: FormalityRan
     if Category.DRESS not in has:
         for present, missing in ((TOPS, BOTTOMS), (BOTTOMS, TOPS)):
             if has & present and not has & missing and free(missing):
-                outfit.append(_pick(free(missing), outfit, allowed))
+                outfit.append(_pick(free(missing), outfit, occasion))
                 has.add(outfit[-1].category)
     if outfit and Category.SHOES not in has and free({Category.SHOES}):
-        outfit.append(_pick(free({Category.SHOES}), outfit, allowed))
+        outfit.append(_pick(free({Category.SHOES}), outfit, occasion))
     return outfit
 
 
-def _unclash(outfit: list[Garment], inventory: Inventory, allowed: FormalityRange) -> tuple[list[Garment], bool]:
+def _unclash(outfit: list[Garment], inventory: Inventory, occasion: Occasion) -> tuple[list[Garment], bool]:
     """Swaps garments for others of the same category, never more stained, while that removes a clash."""
     repaired = False
     while clashes(outfit):
@@ -198,7 +219,7 @@ def _unclash(outfit: list[Garment], inventory: Inventory, allowed: FormalityRang
                 if STAIN_RANK[other.stain.level] > STAIN_RANK[garment.stain.level]:
                     continue
                 trial = [*outfit[:i], other, *outfit[i + 1 :]]
-                key = (len(clashes(trial)), STAIN_RANK[other.stain.level], distance(other, allowed), _wrinkled(other))
+                key = (len(clashes(trial)), STAIN_RANK[other.stain.level], mismatch(other, occasion), _wrinkled(other))
                 if key[0] < len(clashes(outfit)) and (best is None or key < best[0]):
                     best = (key, trial)
         if best is None:
@@ -225,10 +246,10 @@ def _finish(outfit: list[Garment], rationale: str, lang: Lang) -> Recommendation
 
 
 def enforce(
-    inventory: Inventory, proposal: list[str], rationale: str, lang: Lang, allowed: FormalityRange
+    inventory: Inventory, proposal: list[str], rationale: str, lang: Lang, occasion: Occasion
 ) -> Recommendation:
     """Applies the hard rules to the model's proposal (see the module docstring)."""
-    usable = wearable(inventory, allowed)
+    usable = wearable(inventory, occasion)
     by_id = {g.id: g for g in usable.items}
     left_home = any(g.id in proposal and g not in usable.items for g in inventory.items)
     outfit: list[Garment] = []
@@ -241,15 +262,15 @@ def enforce(
         cleaner = [g for g in free if STAIN_RANK[g.stain.level] < STAIN_RANK[garment.stain.level]]
         if cleaner:
             twins = [g for g in cleaner if _twins(g, garment)]
-            choice = twins[0] if twins else _pick(cleaner, outfit, allowed)
+            choice = twins[0] if twins else _pick(cleaner, outfit, occasion)
             reason = reason or ("twin_stain" if twins else "other_stain")
         elif _wrinkled(garment):
             smooth = [g for g in free if _twins(g, garment) and not _wrinkled(g) and g.stain == garment.stain]
             choice = smooth[0] if smooth else garment
         outfit.append(choice)
-    outfit, repaired = _unclash(_complete(outfit, usable, allowed), usable, allowed)
+    outfit, repaired = _unclash(_complete(outfit, usable, occasion), usable, occasion)
     if not outfit:
-        return rules_outfit(inventory, lang, allowed)  # nothing the model chose can go out
+        return rules_outfit(inventory, lang, occasion)  # nothing the model chose can go out
     if left_home and reason is None:
         reason = "home_only"
     if repaired and reason is None:
@@ -257,12 +278,12 @@ def enforce(
     return _finish(outfit, RATIONALES[reason][lang] if reason else rationale, lang)
 
 
-def rules_outfit(inventory: Inventory, lang: Lang, allowed: FormalityRange) -> Recommendation:
+def rules_outfit(inventory: Inventory, lang: Lang, occasion: Occasion) -> Recommendation:
     """Outfit without the model, used when the model fails: the top and bottom (or dress) that go together
     best, then shoes, and a jacket for formal occasions. Nothing, said so, when all is for home."""
-    if inventory.items and not wearable(inventory, allowed).items:
+    if inventory.items and not wearable(inventory, occasion).items:
         return _finish([], RATIONALES["all_home_only"][lang], lang)
-    inventory = wearable(inventory, allowed)
+    inventory = wearable(inventory, occasion)
 
     def of(categories: set[Category]) -> list[Garment]:
         return [g for g in inventory.items if g.category in categories]
@@ -278,14 +299,14 @@ def rules_outfit(inventory: Inventory, lang: Lang, allowed: FormalityRange) -> R
         key=lambda o: (
             sum(STAIN_RANK[g.stain.level] for g in o),
             len(clashes(o)),
-            sum(distance(g, allowed) for g in o),
+            sum(mismatch(g, occasion) for g in o),
             sum(_wrinkled(g) for g in o),
         ),
     )
-    for extra, wanted in ((Category.SHOES, True), (Category.JACKET, allowed[0] >= 3)):
+    for extra, wanted in ((Category.SHOES, True), (Category.JACKET, occasion.low >= 3)):
         candidates = [g for g in of({extra}) if g not in outfit]
         if wanted and candidates:
-            outfit = [*outfit, _pick(candidates, outfit, allowed)]
+            outfit = [*outfit, _pick(candidates, outfit, occasion)]
     return _finish(outfit, RATIONALES["rules"][lang], lang)
 
 
@@ -302,7 +323,7 @@ def _gap_warning(kind: GapKind, lang: Lang) -> str:
 
 
 def day_rules(
-    result: Recommendation, inventory: Inventory, weather: Weather | None, lang: Lang, allowed: FormalityRange
+    result: Recommendation, inventory: Inventory, weather: Weather | None, lang: Lang, occasion: Occasion
 ) -> Recommendation:
     """The whole day on top of any outfit: a jacket for a cool evening when one is free, an umbrella for likely
     rain, and what the clothes could not cover (`gaps`: the occasion's formality, warmth, rain, a stain), each
@@ -312,23 +333,23 @@ def day_rules(
     warnings = list(result.warnings)
     gaps: list[Gap] = []
 
-    # The occasion: the main pieces (not shoes) all outside the allowed formality means nothing closer was there,
+    # The occasion: the main pieces (not shoes) all outside the occasion formality means nothing closer was there,
     # and no outfit from clothes that were all for home means something to wear out is missing (the rationale
     # says so, no warning).
     main = [g for g in outfit if g.category != Category.SHOES]
-    if not outfit and inventory.items and not wearable(inventory, allowed).items:
+    if not outfit and inventory.items and not wearable(inventory, occasion).items:
         gaps.append(Gap(kind=GapKind.MORE_FORMAL))
-    if main and all(distance(g, allowed) > 0 for g in main):
-        kind = GapKind.MORE_FORMAL if all(g.formality < allowed[0] for g in main) else GapKind.MORE_CASUAL
+    if main and all(distance(g, occasion) > 0 for g in main):
+        kind = GapKind.MORE_FORMAL if all(g.formality < occasion.low for g in main) else GapKind.MORE_CASUAL
         gaps.append(Gap(kind=kind))
         warnings.append(_gap_warning(kind, lang))
 
     if weather is not None:
         coldest = min(weather.evening_c, weather.min_c)
         has_jacket = any(g.category == Category.JACKET for g in outfit)
-        jackets = [g for g in wearable(inventory, allowed).items if g.category == Category.JACKET and g not in outfit]
+        jackets = [g for g in wearable(inventory, occasion).items if g.category == Category.JACKET and g not in outfit]
         if coldest <= COOL_EVENING_C and not has_jacket and jackets:
-            jacket = _pick(jackets, outfit, allowed)
+            jacket = _pick(jackets, outfit, occasion)
             outfit.append(jacket)
             warnings.append(
                 f"Θα πέσει στους {coldest} βαθμούς, γι' αυτό πρόσθεσα και τη ζακέτα σου, τη {jacket.color}."

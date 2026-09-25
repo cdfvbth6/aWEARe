@@ -26,6 +26,7 @@ def raw_garment(zone: str, category: str = "shirt", score: float = 0.0, color: s
         "pattern": "solid",
         "fabric": "cotton",
         "formality": 3,
+        "wear": ["casual", "work"],
         "tactile_cue": "κουμπάκια στον γιακά",
         "zone": zone,
         "condition": [],
@@ -344,6 +345,12 @@ def test_analyze_passes_the_condition_through(client, replies):
     replies.append({"garments": [raw_garment("center", condition=["wrinkled", "inside_out"])], "frame_issues": []})
     body = client.post("/api/analyze", json={"images_b64": [JPEG]}).json()
     assert body["items"][0]["condition"] == ["wrinkled", "inside_out"]
+
+
+def test_analyze_passes_wear_through_and_drops_an_unknown_kind(client, replies):
+    replies.append({"garments": [raw_garment("center", wear=["home", "picnic", "sport"])], "frame_issues": []})
+    body = client.post("/api/analyze", json={"images_b64": [JPEG]}).json()
+    assert body["items"][0]["wear"] == ["home", "sport"]
 
 
 STAINED = INVENTORY["items"][0]  # g1: coffee on the right sleeve

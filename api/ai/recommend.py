@@ -5,7 +5,7 @@ import time
 from ai import prompts
 from ai.llm import DEADLINE_S, AiError, complete
 from ai.schemas import LlmProposal, require_language
-from ai.stylist import day_rules, enforce, formality_range, rules_outfit
+from ai.stylist import day_rules, enforce, read_occasion, rules_outfit
 from models import Recommendation, RecommendRequest, Weather
 from services.weather import forecast
 
@@ -22,22 +22,22 @@ def weather_line(weather: Weather) -> str:
 def recommend_outfit(request: RecommendRequest) -> Recommendation:
     started = time.monotonic()
     weather = forecast(request.place, request.lang) if request.place else None
-    allowed = formality_range(request.occasion)
+    occasion = read_occasion(request.occasion)
     garments = request.inventory.model_dump_json(include={"items"}, exclude_none=True)
     lines = [f"Occasion: {request.occasion}", *([weather_line(weather)] if weather else []), f"Garments: {garments}"]
     try:
         proposal = complete(
-            system=prompts.load("recommend", request.lang, min_formality=allowed[0], max_formality=allowed[1]),
+            system=prompts.load("recommend", request.lang, min_formality=occasion.low, max_formality=occasion.high),
             prompt="\n".join(lines),
             output=LlmProposal,
             effort=EFFORT,
             check=lambda result: require_language(request.lang, [result.rationale]),
             deadline_s=DEADLINE_S - (time.monotonic() - started),  # the weather already used part of it
         )
-        result = enforce(request.inventory, proposal.outfit, proposal.rationale, request.lang, allowed)
+        result = enforce(request.inventory, proposal.outfit, proposal.rationale, request.lang, occasion)
     except AiError:
         # Unlike analysis, a recommendation can always be made from rules alone.
-        result = rules_outfit(request.inventory, request.lang, allowed)
+        result = rules_outfit(request.inventory, request.lang, occasion)
     if not result.outfit:
-        result = rules_outfit(request.inventory, request.lang, allowed)
-    return day_rules(result, request.inventory, weather, request.lang, allowed)
+        result = rules_outfit(request.inventory, request.lang, occasion)
+    return day_rules(result, request.inventory, weather, request.lang, occasion)

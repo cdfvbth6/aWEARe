@@ -6,9 +6,9 @@ from ai import eval_occasion as ev
 from models import Garment
 
 
-def garment(category: str, formality: int) -> Garment:
+def garment(category: str, formality: int, wear: tuple = ()) -> Garment:
     return Garment(id="g1", category=category, color="μαύρο", color_family="black", pattern="solid",
-                   fabric="cotton", formality=formality, tactile_cue="", zone="center", condition=[],
+                   fabric="cotton", formality=formality, wear=list(wear), tactile_cue="", zone="center", condition=[],
                    stain={"level": "none"})
 
 
@@ -55,3 +55,11 @@ def test_dataset_sample_keeps_listed_adult_labels_and_is_repeatable(tmp_path):
     assert len(photos) == 3
     assert all(p.occasions == ev.SUITS["Blazer"] for p in photos)
     assert photos == ev.dataset_photos(tmp_path, per_label=3)
+
+
+def test_the_kind_of_occasion_counts_more_than_formality():
+    hoodie = garment("tshirt", 1, ("home", "sport", "casual"))
+    shirt = garment("shirt", 2, ("casual", "work"))
+    assert ev.suitability(hoodie, "γυμναστήριο") > ev.suitability(shirt, "γυμναστήριο")
+    assert ev.suitability(shirt, "δουλειά") > ev.suitability(hoodie, "δουλειά")
+    assert ev.suitability(hoodie, "καφές") > -ev.KEPT_HOME  # formality 1, still wearable out
