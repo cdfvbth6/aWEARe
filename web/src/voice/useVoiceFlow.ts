@@ -1,0 +1,136 @@
+// Runs the pure flow (flow.ts) against the browser: speech, mic, earcons, camera and api.
+// The reducer is driven through a ref instead of useReducer so each transition's effects run exactly once.
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { strings, type Lang } from '../i18n';
+import type { VoiceDeps } from './deps';
+import { createEarcons } from './earcons';
+import { initialState, isBusy, transition, type Effect, type FlowEvent, type FlowState } from './flow';
+import { createListener } from './stt';
+import { createSpeaker } from './tts';
+
+export const IDLE_TIMEOUT_MS = 10 * 60 * 1000; // [PROVISIONAL]
+/** Golden rule 3: never silent for more than 2 s while waiting. */
+export const WORKING_TICK_MS = 1500;
+
+export function useVoiceFlow(deps: VoiceDeps, lang: Lang) {
+  const [state, setState] = useState<FlowState>(() => initialState(lang));
+  const [live, setLive] = useState('');
+  const stateRef = useRef(state);
+  const depsRef = useRef(deps);
+  depsRef.current = deps;
+
+  const io = useRef<ReturnType<typeof createIo> | null>(null);
+  io.current ??= createIo(strings(lang).speechLang);
+
+  const dispatch = useCallback((event: FlowEvent) => {
+    const { state: next, effects } = transition(stateRef.current, event);
+    stateRef.current = next;
+    setState(next);
+    for (const effect of effects) run(effect);
+  }, []);
+
+  const run = useCallback(
+    (effect: Effect) => {
+      const { speaker, listener, earcons } = io.current!;
+      const api = depsRef.current;
+      switch (effect.type) {
+        case 'speak':
+          setLive(effect.texts.join(' '));
+          effect.texts.forEach((text) => speaker.speak(text));
+          break;
+        case 'stopSpeech':
+          speaker.cancel();
+          break;
+        case 'earcon':
+          earcons.play(effect.name);
+          break;
+        case 'listen':
+          earcons.play('listening');
+          void listener.listen().then((result) =>
+            dispatch(
+              result.ok
+                ? { type: 'HEARD', alternatives: result.alternatives }
+                : { type: 'LISTEN_FAILED', reason: result.reason },
+            ),
+          );
+          break;
+        case 'stopListening':
+          listener.abort();
+          break;
+        case 'capture':
+          api.capture().then(
+            (result) =>
+              dispatch(
+                result.ok
+                  ? { type: 'CAPTURED', imageB64: result.imageB64 }
+                  : { type: 'CAPTURE_FAILED', reason: result.reason },
+              ),
+            () => dispatch({ type: 'CAPTURE_FAILED', reason: 'error' }),
+          );
+          break;
+        case 'analyze':
+          api.analyze(effect.imageB64, effect.lang).then(
+            (inventory) => dispatch({ type: 'ANALYZED', requestId: effect.requestId, inventory }),
+            (error: unknown) => {
+              logFailure('analyze', error);
+              dispatch({ type: 'ANALYZE_FAILED', requestId: effect.requestId });
+            },
+          );
+          break;
+        case 'recommend':
+          api.recommend({ occasion: effect.occasion, inventory: effect.inventory, lang: effect.lang }).then(
+            (recommendation) => dispatch({ type: 'RECOMMENDED', requestId: effect.requestId, recommendation }),
+            (error: unknown) => {
+              logFailure('recommend', error);
+              dispatch({ type: 'RECOMMEND_FAILED', requestId: effect.requestId });
+            },
+          );
+          break;
+      }
+    },
+    [dispatch],
+  );
+
+  // Keep ticking while waiting on the camera or the backend.
+  const busy = isBusy(state);
+  useEffect(() => {
+    if (!busy) return;
+    const id = setInterval(() => io.current!.earcons.play('working'), WORKING_TICK_MS);
+    return () => clearInterval(id);
+  }, [busy]);
+
+  // Wipe the session after inactivity; any state change restarts the timer.
+  useEffect(() => {
+    if (state.phase === 'IDLE') return;
+    const id = setTimeout(() => dispatch({ type: 'IDLE_TIMEOUT' }), IDLE_TIMEOUT_MS);
+    return () => clearTimeout(id);
+  }, [state, dispatch]);
+
+  useEffect(
+    () => () => {
+      io.current?.speaker.cancel();
+      io.current?.listener.abort();
+    },
+    [],
+  );
+
+  return {
+    state,
+    live,
+    tap: useCallback(() => dispatch({ type: 'TAP' }), [dispatch]),
+    longPress: useCallback(() => dispatch({ type: 'LONG_PRESS' }), [dispatch]),
+  };
+}
+
+function createIo(speechLang: string) {
+  return {
+    speaker: createSpeaker(speechLang),
+    listener: createListener(speechLang),
+    earcons: createEarcons(),
+  };
+}
+
+/** Error type only: never log request data, images or transcripts (golden rule 2). */
+function logFailure(call: string, error: unknown) {
+  console.warn(`${call} failed:`, error instanceof Error ? error.name : typeof error);
+}

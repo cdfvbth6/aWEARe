@@ -1,0 +1,20 @@
+import { el } from './el';
+import { en } from './en';
+import type { Messages } from './types';
+
+export type { Messages } from './types';
+export type Lang = 'el' | 'en';
+
+export const DEFAULT_LANG: Lang = 'el'; // [PROVISIONAL] demo language still open
+
+const MESSAGES: Record<Lang, Messages> = { el, en };
+
+export function strings(lang: Lang): Messages {
+  return MESSAGES[lang];
+}
+
+/** `?lang=en` switches the language for the demo; anything else falls back to the default. */
+export function langFromUrl(search: string = window.location.search): Lang {
+  const value = new URLSearchParams(search).get('lang');
+  return value === 'el' || value === 'en' ? value : DEFAULT_LANG;
+}

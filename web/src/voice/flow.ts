@@ -1,0 +1,321 @@
+// The app flow as a pure transition function: (state, event) → (state, effects).
+// useVoiceFlow runs the effects (speech, mic, camera, api), so everything here is testable without a browser.
+import { strings, type Lang } from '../i18n';
+import { matchCommand } from './commands';
+import type {
+  CaptureFailure,
+  Command,
+  Earcon,
+  Garment,
+  Inventory,
+  ListenFailure,
+  Phase,
+  Recommendation,
+} from './types';
+
+export type FlowState = {
+  phase: Phase;
+  lang: Lang;
+  listening: boolean;
+  capturing: boolean;
+  occasion: string | null;
+  inventory: Inventory | null;
+  recommendation: Recommendation | null;
+  locateIndex: number;
+  /** What "επανάλαβε" repeats. */
+  lastSpoken: string[];
+  /** Request id the current ANALYZING/RECOMMEND phase waits for; stale results are dropped. */
+  pendingRequest: number | null;
+  /** Monotonic request counter; survives wipes so results from a wiped session never match. */
+  seq: number;
+};
+
+export type FlowEvent =
+  | { type: 'TAP' }
+  | { type: 'LONG_PRESS' }
+  | { type: 'HEARD'; alternatives: string[] }
+  | { type: 'LISTEN_FAILED'; reason: ListenFailure }
+  | { type: 'CAPTURED'; imageB64: string }
+  | { type: 'CAPTURE_FAILED'; reason: CaptureFailure }
+  | { type: 'ANALYZED'; requestId: number; inventory: Inventory }
+  | { type: 'ANALYZE_FAILED'; requestId: number }
+  | { type: 'RECOMMENDED'; requestId: number; recommendation: Recommendation }
+  | { type: 'RECOMMEND_FAILED'; requestId: number }
+  | { type: 'IDLE_TIMEOUT' };
+
+export type Effect =
+  | { type: 'speak'; texts: string[] }
+  | { type: 'stopSpeech' }
+  | { type: 'earcon'; name: Earcon }
+  | { type: 'listen' }
+  | { type: 'stopListening' }
+  | { type: 'capture' }
+  | { type: 'analyze'; requestId: number; imageB64: string; lang: Lang }
+  | { type: 'recommend'; requestId: number; occasion: string; inventory: Inventory; lang: Lang };
+
+export type Transition = { state: FlowState; effects: Effect[] };
+
+const GLOBAL_COMMANDS: readonly Command[] = ['end', 'repeat', 'help'];
+const PHASE_COMMANDS: Partial<Record<Phase, readonly Command[]>> = {
+  CAPTURE: ['shoot'],
+  CONFIRM: ['no', 'yes'],
+  LOCATE: ['next'],
+};
+
+export function initialState(lang: Lang, seq = 0): FlowState {
+  return {
+    phase: 'IDLE',
+    lang,
+    listening: false,
+    capturing: false,
+    occasion: null,
+    inventory: null,
+    recommendation: null,
+    locateIndex: -1,
+    lastSpoken: [],
+    pendingRequest: null,
+    seq,
+  };
+}
+
+// Helpers
+
+const STOP_SPEECH: Effect = { type: 'stopSpeech' };
+const earcon = (name: Earcon): Effect => ({ type: 'earcon', name });
+const stay = (state: FlowState, ...effects: Effect[]): Transition => ({ state, effects });
+
+/** Speak and remember it for "επανάλαβε". */
+function prompt(state: FlowState, texts: string[], ...before: Effect[]): Transition {
+  return { state: { ...state, lastSpoken: texts }, effects: [...before, { type: 'speak', texts }] };
+}
+
+/** Speak without replacing what "επανάλαβε" repeats (errors, help, "still working"). */
+function note(state: FlowState, texts: string[], ...before: Effect[]): Transition {
+  return { state, effects: [...before, { type: 'speak', texts }] };
+}
+
+/** Wipe the session (golden rule 2) and say goodbye. */
+function finish(state: FlowState, text: string, ...before: Effect[]): Transition {
+  const wiped: FlowState = { ...initialState(state.lang, state.seq), phase: 'DONE' };
+  return prompt(wiped, [text], ...before, { type: 'stopListening' }, earcon('done'));
+}
+
+function listen(state: FlowState, ...before: Effect[]): Transition {
+  return stay({ ...state, listening: true }, ...before, { type: 'listen' });
+}
+
+function capture(state: FlowState, ...before: Effect[]): Transition {
+  if (state.capturing) return stay(state, ...before);
+  return stay({ ...state, capturing: true }, ...before, earcon('working'), { type: 'capture' });
+}
+
+function outfitItems(state: FlowState): Garment[] {
+  const ids = state.recommendation?.outfit ?? [];
+  const items = state.inventory?.items ?? [];
+  return ids.flatMap((id) => items.filter((item) => item.id === id));
+}
+
+function nextItem(state: FlowState, ...before: Effect[]): Transition {
+  const s = strings(state.lang);
+  const items = outfitItems(state);
+  const index = state.locateIndex + 1;
+  if (index >= items.length) return finish(state, s.allDone, ...before);
+  return prompt({ ...state, locateIndex: index }, [s.locateItem(items[index])], ...before);
+}
+
+function askRecommendation(state: FlowState): Transition {
+  const s = strings(state.lang);
+  if (!state.inventory) return prompt({ ...state, phase: 'CAPTURE' }, [s.captureInstructions]);
+  const requestId = state.seq + 1;
+  return stay(
+    { ...state, phase: 'RECOMMEND', seq: requestId, pendingRequest: requestId, lastSpoken: [s.thinking] },
+    earcon('working'),
+    { type: 'speak', texts: [s.thinking] },
+    {
+      type: 'recommend',
+      requestId,
+      occasion: state.occasion ?? '',
+      inventory: state.inventory,
+      lang: state.lang,
+    },
+  );
+}
+
+// Events
+
+function onTap(state: FlowState): Transition {
+  const s = strings(state.lang);
+  // Any tap stops TTS; a tap while listening just closes the mic.
+  if (state.listening) return stay({ ...state, listening: false }, STOP_SPEECH, { type: 'stopListening' });
+
+  switch (state.phase) {
+    case 'IDLE':
+    case 'DONE':
+      return prompt({ ...initialState(state.lang, state.seq), phase: 'ASK_OCCASION' }, [s.askOccasion], STOP_SPEECH);
+    case 'ASK_OCCASION':
+    case 'CONFIRM':
+      return listen(state, STOP_SPEECH);
+    case 'CAPTURE':
+      return capture(state, STOP_SPEECH);
+    case 'ANALYZING':
+    case 'RECOMMEND':
+      return note(state, [s.stillWorking], STOP_SPEECH);
+    case 'LOCATE':
+      return nextItem(state, STOP_SPEECH);
+  }
+}
+
+function onLongPress(state: FlowState): Transition {
+  if (state.listening) return stay({ ...state, listening: false }, STOP_SPEECH, { type: 'stopListening' });
+  return listen(state, STOP_SPEECH);
+}
+
+function onHeard(state: FlowState, alternatives: string[]): Transition {
+  const s = strings(state.lang);
+  const allowed = [...GLOBAL_COMMANDS, ...(PHASE_COMMANDS[state.phase] ?? [])];
+  const command = matchCommand(alternatives, s.commands, allowed);
+
+  switch (command) {
+    case 'end':
+      return finish(state, s.goodbye);
+    case 'repeat':
+      return note(state, state.lastSpoken.length ? state.lastSpoken : [s.help[state.phase]]);
+    case 'help':
+      return note(state, [s.help[state.phase]]);
+    case 'yes':
+      return askRecommendation(state);
+    case 'no':
+      return prompt({ ...state, phase: 'CAPTURE', inventory: null }, [s.captureInstructions]);
+    case 'next':
+      return nextItem(state);
+    case 'shoot':
+      return capture(state);
+    case null:
+      break;
+  }
+
+  switch (state.phase) {
+    case 'ASK_OCCASION': {
+      const occasion = alternatives[0]?.trim();
+      if (!occasion) return note(state, [s.didntHear], earcon('error'));
+      return prompt({ ...state, phase: 'CAPTURE', occasion }, [`${s.occasionAck(occasion)} ${s.captureInstructions}`]);
+    }
+    case 'CONFIRM':
+      return note(state, [s.yesOrNo], earcon('error'));
+    default:
+      return note(state, [s.didntUnderstand], earcon('error'));
+  }
+}
+
+function onListenFailed(state: FlowState, reason: ListenFailure): Transition {
+  const s = strings(state.lang);
+  const messages: Record<Exclude<ListenFailure, 'aborted'>, string> = {
+    'no-speech': s.didntHear,
+    'not-allowed': s.micDenied,
+    unsupported: s.sttUnsupported,
+    network: s.listenError,
+    error: s.listenError,
+  };
+  if (reason === 'aborted') return stay(state);
+  return note(state, [messages[reason]], earcon('error'));
+}
+
+function onCaptureFailed(state: FlowState, reason: CaptureFailure): Transition {
+  const s = strings(state.lang);
+  const messages: Record<CaptureFailure, string> = {
+    too_dark: s.tooDark,
+    no_camera: s.noCamera,
+    error: s.captureError,
+  };
+  return note({ ...state, capturing: false }, [messages[reason]], earcon('error'));
+}
+
+function onAnalyzed(state: FlowState, inventory: Inventory): Transition {
+  const s = strings(state.lang);
+  const next = { ...state, pendingRequest: null };
+  if (inventory.items.length === 0) return prompt({ ...next, phase: 'CAPTURE' }, [s.noClothes], earcon('error'));
+
+  const texts = [
+    s.inventorySummary(inventory.items),
+    ...inventory.frame_issues.slice(0, 1).map(s.frameIssue),
+    s.confirmQuestion,
+  ];
+  return prompt({ ...next, phase: 'CONFIRM', inventory }, texts, earcon('done'));
+}
+
+function onRecommended(state: FlowState, recommendation: Recommendation): Transition {
+  const s = strings(state.lang);
+  const next: FlowState = { ...state, pendingRequest: null, recommendation, locateIndex: -1 };
+  // Ids are validated server-side too (golden rule 6); unknown ids are dropped here.
+  const items = outfitItems(next);
+  if (items.length === 0) return finish(next, s.noOutfit);
+
+  const summary = [s.recommendation(items), recommendation.rationale].filter(Boolean).join(' ');
+  const texts = [summary, ...recommendation.warnings, s.locatePrompt];
+  const validated = { ...recommendation, outfit: items.map((item) => item.id) };
+  return prompt({ ...next, phase: 'LOCATE', recommendation: validated }, texts, earcon('done'));
+}
+
+export function transition(state: FlowState, event: FlowEvent): Transition {
+  const s = strings(state.lang);
+  const waitingFor = (phase: Phase, requestId: number) =>
+    state.phase === phase && state.pendingRequest === requestId;
+
+  switch (event.type) {
+    case 'TAP':
+      return onTap(state);
+    case 'LONG_PRESS':
+      return onLongPress(state);
+
+    case 'HEARD':
+      if (!state.listening) return stay(state);
+      return onHeard({ ...state, listening: false }, event.alternatives);
+    case 'LISTEN_FAILED':
+      if (!state.listening) return stay(state);
+      return onListenFailed({ ...state, listening: false }, event.reason);
+
+    case 'CAPTURED': {
+      if (state.phase !== 'CAPTURE' || !state.capturing) return stay(state);
+      const requestId = state.seq + 1;
+      return stay(
+        { ...state, phase: 'ANALYZING', capturing: false, seq: requestId, pendingRequest: requestId },
+        earcon('working'),
+        { type: 'speak', texts: [s.analyzing] },
+        { type: 'analyze', requestId, imageB64: event.imageB64, lang: state.lang },
+      );
+    }
+    case 'CAPTURE_FAILED':
+      if (!state.capturing) return stay(state);
+      return onCaptureFailed(state, event.reason);
+
+    case 'ANALYZED':
+      if (!waitingFor('ANALYZING', event.requestId)) return stay(state);
+      return onAnalyzed(state, event.inventory);
+    case 'ANALYZE_FAILED':
+      if (!waitingFor('ANALYZING', event.requestId)) return stay(state);
+      return prompt(
+        { ...state, phase: 'CAPTURE', pendingRequest: null },
+        [s.analyzeError],
+        earcon('error'),
+      );
+
+    case 'RECOMMENDED':
+      if (!waitingFor('RECOMMEND', event.requestId)) return stay(state);
+      return onRecommended(state, event.recommendation);
+    case 'RECOMMEND_FAILED':
+      if (!waitingFor('RECOMMEND', event.requestId)) return stay(state);
+      return prompt(
+        { ...state, phase: 'CONFIRM', pendingRequest: null },
+        [s.recommendError],
+        earcon('error'),
+      );
+
+    case 'IDLE_TIMEOUT':
+      if (state.phase === 'IDLE') return stay(state);
+      return note(initialState(state.lang, state.seq), [s.timeout], STOP_SPEECH, { type: 'stopListening' });
+  }
+}
+
+/** Phases where the app is waiting on the backend and must keep making sound (golden rule 3). */
+export const isBusy = (state: FlowState) =>
+  state.capturing || state.phase === 'ANALYZING' || state.phase === 'RECOMMEND';
