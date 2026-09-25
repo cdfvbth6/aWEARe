@@ -48,7 +48,7 @@ export const en: Messages = {
   listening: 'Listening…',
   help: {
     IDLE: 'Tap the screen to start. At any time, press and hold and say "slower", "faster" or "stop".',
-    ASK_OCCASION: 'Tap the screen and say the occasion, for example "work" or "night out".',
+    ASK_OCCASION: 'Tap the screen and say the occasion and, if you like, how you want to feel, for example "work" or "night out, something comfy".',
     CAPTURE:
       'Lay the clothes on a surface and hold the phone above them, screen facing you. Tap to record and hold the phone still until I say I am done. Press and hold for a command.',
     ANALYZING: 'Analyzing the clothes, one moment.',
@@ -70,7 +70,7 @@ export const en: Messages = {
     shoot: ['shoot', 'photo', 'take photo', 'take a photo', 'ready', 'go'],
   },
 
-  askOccasion: 'What is the occasion? Tap the screen and tell me.',
+  askOccasion: 'What is the occasion, and how do you want to feel? Tap the screen and tell me.',
   occasionAck: (occasion) => `Okay: ${occasion}.`,
   captureInstructions: 'Lay the clothes on a surface, hold the phone still above them and tap the screen.',
   tooDark: 'It is too dark. Turn on a light and tap again.',
