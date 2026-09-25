@@ -97,6 +97,9 @@ cd api && MOCK=1 uvicorn main:app --reload --port 8000 --no-access-log   # Power
 `--no-access-log`: uvicorn's access log records client IPs and query strings; our own log keeps only timings.
 
 ## Deploy (Vercel, two projects from this repo, Git push deploys)
+**Paused until the team lifts it:** `"git": {"deploymentEnabled": false}` in `web/vercel.json` and
+`api/vercel.json` stops every automatic deploy. Keep it on every pushed branch; delete it from both files
+to deploy again.
 - `aweare-api`: Root Directory `api`, FastAPI preset (entrypoint `main.py`), config in `api/vercel.json`,
   Python from `api/.python-version`, runtime deps only from `api/requirements.txt`. Env: `MOCK`, and
   `ANTHROPIC_API_KEY` when `MOCK` is off (set in the Vercel dashboard, never in the repo).
