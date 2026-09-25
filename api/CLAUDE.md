@@ -3,7 +3,7 @@
 ## Contract v0.1 (`models.py`, the only definition of every shape)
 - `POST /api/analyze` `{image_b64, lang}` → `Inventory`
 - `POST /api/recommend` `{occasion, inventory, lang}` → `Recommendation`
-- `GET /api/health`. With `MOCK=1` analyze and recommend return `contracts/fixtures/`.
+- `GET /api/health`. With `MOCK=1` analyze and recommend return `api/fixtures/`.
 - Every failure: non 2xx with `ApiError {code, retryable}`, built by `error_response()`. Never a stack trace,
   never the request echoed back. A new `ErrorCode` needs a phrase in both languages in `web/src/i18n/`.
 - Enums stay English and are translated in `web/src/i18n/`. Free-text fields come back in the request's
