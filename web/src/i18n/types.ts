@@ -37,33 +37,37 @@ export type Messages = {
   captureError: string;
   /** Live guidance while filming, at most one every few seconds. Framing problems use frameIssues. */
   captureHints: Record<DeviceIssue | 'recording', string>;
-  /** How many garments the live view sees while filming. */
-  liveCount: (garments: number) => string;
+  /** While filming, each garment the live view sees as it comes in ("ρούχο τρία"), `before` the count said last. */
+  liveCount: (garments: number, before: number) => string;
   analyzing: string;
   stillWorking: string;
   noClothes: string;
-  inventorySummary: (items: Garment[]) => string;
+  /** CONFIRM: the garments one by one, each with its number and where it lies. */
+  inventoryIntro: string;
+  inventoryItem: (item: Garment, n: number) => string;
   frameIssues: Record<FrameIssue, string>;
   confirmQuestion: string;
   yesOrNo: string;
   thinking: string;
-  recommendation: (items: Garment[]) => string;
-  locatePrompt: string;
+  /** The outfit by number and name: "το ρούχο ένα, … ταιριάζει με το ρούχο τρία, …". `numbers[i]` is items[i]'s. */
+  recommendation: (items: Garment[], numbers: number[]) => string;
+  /** Then the hand guidance, starting with garment `first`. */
+  locatePrompt: (first: number) => string;
   /** Garment number `n` (its place in the inventory, counted from the top left) and where it is. */
   locateItem: (item: Garment, n: number) => string;
   /** The session's numbering: said once with the inventory, then "λίστα" and a number work everywhere. */
   numbers: NumberWords;
   numberingNote: string;
-  /** "λίστα": one utterance per category with the garments' numbers, to sort them by. */
-  inventoryByNumber: (items: Garment[]) => string[];
   noSuchGarment: (total: number) => string;
   notInOutfit: string;
   /** "πού ήμασταν" before any garment was talked about. */
   nowhereYet: string;
   /** The hand reached a garment asked for by number (outside LOCATE and CARE, where a tap moves on). */
   guideHere: string;
-  /** LOCATE: which way to move the hand, and what is said once the fingertip rests on the garment. */
-  guideHints: Record<GuideHint, string>;
+  /** LOCATE: which way to move the hand. */
+  guideHints: Record<Exclude<GuideHint, 'found'>, string>;
+  /** LOCATE and CARE: the fingertip rests on garment `n`, named again so the user knows which it is. */
+  garmentFound: (item: Garment, n: number) => string;
   allDone: string;
   /** STAIN: "βρες τον λεκέ". Where it is, the close-up, the search, the pointing and the tip at the spot. */
   needsInventory: string;

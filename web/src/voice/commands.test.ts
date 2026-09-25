@@ -86,6 +86,7 @@ describe('call command', () => {
 describe('matchNumber', () => {
   it('understands ordinals, feminine ones too, and digits as STT writes them', () => {
     expect(matchNumber(['γύρνα στο τρίτο'], el.numbers)).toBe(3);
+    expect(matchNumber(['ρούχο τρία'], el.numbers)).toBe(3);
     expect(matchNumber(['η δεύτερη'], el.numbers)).toBe(2);
     expect(matchNumber(['το 3ο ρούχο'], el.numbers)).toBe(3);
     expect(matchNumber(['12'], el.numbers)).toBe(12);

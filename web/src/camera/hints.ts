@@ -30,7 +30,7 @@ export function pickHint(issue: GuidanceIssue | null, view: LiveView | null, spo
   if (!view) return null;
   const [frameIssue] = view.frame_issues;
   if (frameIssue) return { kind: 'frame', issue: frameIssue };
-  if (view.garment_count !== spokenCount) return { kind: 'count', garments: view.garment_count };
+  if (view.garment_count !== spokenCount) return { kind: 'count', garments: view.garment_count, before: spokenCount ?? 0 };
   return null;
 }
 

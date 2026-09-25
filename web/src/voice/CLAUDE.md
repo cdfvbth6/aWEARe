@@ -20,12 +20,15 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → FLIP → ANALYZ
   stain can be behind. The front frames wait in memory only (`frontFrames`) and leave the state when both go
   to analyze. "προσπέρασε" analyses the front alone, and the inventory then says honestly that only the
   front was looked at. A stain on the back is said as such, and stain pointing asks to turn the garment over.
-- CONFIRM: read the inventory grouped by category, then that the garments are numbered from the top left;
-  "ναι" continues, "όχι" re-captures.
+- CONFIRM: the garments one by one from the top left, each with its number, what it is and where it lies
+  ("Ρούχο ένα: πουκάμισο γαλάζιο, πάνω αριστερά."), never "I see five garments"; "ναι" continues, "όχι"
+  re-captures.
 - Garment numbers: a garment's number is its place in the inventory (the backend's reading order), the same
-  all session. Every garment is said with it ("Το τρίτο ρούχο: …", loads "το πρώτο και το δεύτερο"). In
-  CONFIRM, LOCATE and CARE: "λίστα" reads them by category with their numbers; "το τρίτο", "νούμερο τρία"
-  or "3ο" goes to that garment (in LOCATE and CARE the walk carries on from it). A bare cardinal is not a
+  all session, and said the same way everywhere so the user can keep it in mind: "ρούχο τρία" (live count,
+  list, outfit, hand guidance, care, loads with the garment's name: "το ρούχο ένα, το τζιν"). The outfit says
+  what goes with what by number ("Το ρούχο ένα, … ταιριάζει με το ρούχο τρία, …"), and the hand guidance
+  starts from its first garment and names each one again when the fingertip reaches it. "λίστα" reads them
+  one by one again; "ρούχο τρία", "το τρίτο", "νούμερο τρία" or "3ο" goes to that garment (in LOCATE and CARE the walk carries on from it). A bare cardinal is not a
   number ("βρες ένα τζιν"). The session remembers the garment the user is on (`current`): "πού ήμασταν"
   and the end of a detour (STAIN) go back to it. Wiped with the session, like everything else.
 - LOCATE: per item, zone + tactile cue: "Το πουκάμισο, γαλάζιο, πάνω αριστερά, με κουμπάκια στον γιακά."
@@ -73,7 +76,7 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → FLIP → ANALYZ
 - The screen stays on during a session (`wakeLock.ts`): when it sleeps, both speech APIs stop.
 - No hard-coded strings: everything goes through `web/src/i18n/`. Default lang `el-GR` [PROVISIONAL].
 - Numbers are spoken as words with the right gender: Greek TTS reads "3 μπλούζες" as "τρία μπλούζες".
-- Read counts grouped: "Βλέπω επτά ρούχα: τρεις μπλούζες, δύο παντελόνια και δύο ζακέτες."
+- Garments one at a time, by number, never a count ("Βλέπω επτά ρούχα"): the user asked for a narrative.
 - Never comment on the user's body or appearance.
 - Tone: natural and warm, like a friend helping out, speaking to the user directly. Never gendered words for
   the user ("Ντύθηκες, μπράβο!", not "Έτοιμος!"); garments get their own pronoun ("βάλ' το", "βάλ' τη").

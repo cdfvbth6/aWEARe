@@ -1,5 +1,5 @@
 import type { Category, Condition, Detergent, GapKind, Garment, Iron, WashGroup, Zone } from '../api/client';
-import { capitalize, euros as price, groupByCategory, joinList } from './format';
+import { capitalize, euros as price, joinList } from './format';
 import type { Messages } from './types';
 
 type Noun = { one: string; many: string; bare: string };
@@ -92,10 +92,11 @@ const IRON: Record<Iron, string> = {
   high: 'and give it an iron on high',
 };
 const named = (item: Garment) => `the ${item.color} ${noun(item).bare}`;
-// Garment numbers.
+// Garment numbers, said the same way everywhere: "item three". Ordinals are understood too ("the third").
 const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth'];
-const nth = (n: number) => (n <= ORDINALS.length ? `the ${ORDINALS[n - 1]}` : `number ${n}`);
-const garmentNth = (n: number) => (n <= ORDINALS.length ? `the ${ORDINALS[n - 1]} item` : `item number ${n}`);
+const garmentName = (n: number) => `item ${number(n)}`;
+/** "item one, the blue shirt": the number and what it is, to tell the garments apart. */
+const numbered = (item: Garment, n: number) => `${garmentName(n)}, ${named(item)}`;
 
 export const en: Messages = {
   speechLang: 'en-US',
@@ -184,19 +185,17 @@ export const en: Messages = {
     shaky: 'Hold the phone steadier.',
     recording: 'Recording, keep still.',
   },
-  liveCount: (garments) =>
-    garments === 0 ? 'I do not see any clothes yet.' : `I see ${number(garments)} ${garments === 1 ? 'item' : 'items'}.`,
+  liveCount: (garments, before) => {
+    if (garments === 0) return 'I do not see any clothes yet.';
+    if (garments < before) return 'An item left the frame.';
+    const seen = Array.from({ length: garments - before }, (_, i) => garmentName(before + i + 1));
+    return `${capitalize(seen.join(', '))}.`;
+  },
   analyzing: 'Analyzing the clothes…',
   stillWorking: 'Still working, one moment.',
   noClothes: 'I do not see any clothes. Lay them under the phone and tap again.',
-  inventorySummary: (items) => {
-    const total = `${number(items.length)} ${items.length === 1 ? 'item' : 'items'}`;
-    const groups = groupByCategory(items).map(({ category, count }) => {
-      const n = NOUNS[category];
-      return `${number(count)} ${count === 1 ? n.one : n.many}`;
-    });
-    return `I see ${total}: ${joinList(groups, 'and')}.`;
-  },
+  inventoryIntro: 'Here they are one by one, from the top left.',
+  inventoryItem: (item, n) => `${capitalize(garmentName(n))}: ${named(item)}, ${ZONES[item.zone]}.`,
   frameIssues: {
     cut_off_left: 'Note: an item is cut off on the left.',
     cut_off_right: 'Note: an item is cut off on the right.',
@@ -209,15 +208,9 @@ export const en: Messages = {
   numbers: {
     ordinals: ORDINALS.map((word) => [word]),
     cardinals: [['one'], ['two'], ['three'], ['four'], ['five'], ['six'], ['seven'], ['eight'], ['nine'], ['ten'], ['eleven'], ['twelve']],
-    prefixes: ['number'],
+    prefixes: ['item', 'number'],
   },
-  numberingNote: 'I counted them from the top left. Say "list" to hear them in order, or ask by number, like "the third".',
-  inventoryByNumber: (items) =>
-    groupByCategory(items).map(({ category, count }) => {
-      const n = NOUNS[category];
-      const numbers = items.flatMap((item, i) => (item.category === category ? [nth(i + 1)] : []));
-      return `${capitalize(number(count))} ${count === 1 ? n.one : n.many}: ${joinList(numbers, 'and')}.`;
-    }),
+  numberingNote: 'To hear them again, say "list", or ask by number, like "item three".',
   noSuchGarment: (total) => `I only see ${number(total)} ${total === 1 ? 'item' : 'items'}. Say "list" to hear them.`,
   notInOutfit: 'That one is not in the outfit I suggested.',
   nowhereYet: 'We have not been to any item yet. Say "list" to hear them.',
@@ -225,15 +218,15 @@ export const en: Messages = {
   confirmQuestion: 'Is that right? Tap and say yes or no.',
   yesOrNo: 'I did not understand. Tap and say yes or no.',
   thinking: 'Great. Thinking about what you could wear…',
-  recommendation: (items) =>
-    `I suggest: ${joinList(
-      items.map((item) => `the ${item.color} ${noun(item).bare}`),
-      'and',
-    )}.`,
-  locatePrompt: 'Tap the screen and I will tell you where each one is. Hold the phone above them and I will guide your hand.',
+  recommendation: (items, numbers) => {
+    const [first, ...rest] = items.map((item, i) => numbered(item, numbers[i]));
+    return rest.length ? `${capitalize(first)}, goes with ${joinList(rest, 'and')}.` : `I suggest ${first}.`;
+  },
+  locatePrompt: (first) =>
+    `Tap the screen and let us find them, starting with ${garmentName(first)}. Hold the phone above them and I will guide your hand.`,
   locateItem: (item, n) => {
     const cue = item.tactile_cue ? `, with ${item.tactile_cue}` : '';
-    const where = `${capitalize(garmentNth(n))}: ${named(item)}, ${ZONES[item.zone]}${cue}.`;
+    const where = `${capitalize(garmentName(n))}: ${named(item)}, ${ZONES[item.zone]}${cue}.`;
     const condition = item.condition.map((code) => CONDITIONS[code]);
     return condition.length ? `${where} ${capitalize(joinList(condition, 'and'))}.` : where;
   },
@@ -243,12 +236,12 @@ export const en: Messages = {
     up: 'Further up.',
     down: 'Further down.',
     noHand: 'I do not see your hand. Reach under the phone.',
-    found: 'That is it. Tap for the next one.',
   },
+  garmentFound: (item, n) => `That is ${numbered(item, n)}. Tap for the next one.`,
   needsInventory: 'First I need to film the clothes.',
   stainNone: 'I did not see a stain on the clothes.',
   stainIntro: (item, n) =>
-    `The stain is on ${garmentNth(n)}, ${named(item)}${item.stain.side === 'back' ? ', on the back' : ''}${item.stain.location ? `: ${item.stain.location}` : ''}. I will guide your hand to it.`,
+    `The stain is on ${garmentName(n)}, ${named(item)}${item.stain.side === 'back' ? ', on the back' : ''}${item.stain.location ? `: ${item.stain.location}` : ''}. I will guide your hand to it.`,
   stainCloseup: (item) =>
     item.stain.side === 'back'
       ? 'Turn it over to its back, hold the phone steady a hand above it, and tap the screen.'
@@ -264,7 +257,7 @@ export const en: Messages = {
   careIntro: 'Let us go through the clothes one by one for washing. One moment while I get the advice ready…',
   careLabelNote: 'A small note before we start: if a care label says something different, do what the label says.',
   careItem: (item, care, n) => {
-    const where = `${capitalize(garmentNth(n))}, ${named(item)}, ${ZONES[item.zone]}.`;
+    const where = `${capitalize(garmentName(n))}, ${named(item)}, ${ZONES[item.zone]}.`;
     if (!care.machine_washable) return `${where} It does not go in the washing machine: wipe it with a damp cloth.`;
     return `${where} Wash it at ${care.temperature_c} degrees with ${DETERGENT[care.detergent]}, together with ${GROUP[care.wash_group].with}, ${IRON[care.iron]}.`;
   },
@@ -276,8 +269,12 @@ export const en: Messages = {
   careFindStain: (item) =>
     `${item.stain.side === 'back' ? 'The stain is on the back. ' : ''}If you want me to guide you to it, press and hold and say "find the stain".`,
   careLoads: (plan, items) => {
-    // By number, the one each garment was given: the user sorts them into piles by it.
-    const names = (ids: string[]) => ids.map((id) => items.findIndex((item) => item.id === id) + 1).filter(Boolean).map(nth);
+    // By number and name: the user sorts them into piles by it, and hears again which one is which.
+    const names = (ids: string[]) =>
+      ids.flatMap((id) => {
+        const index = items.findIndex((item) => item.id === id);
+        return index < 0 ? [] : [numbered(items[index], index + 1)];
+      });
     const texts = ['And now, how to split them for the washing machine, by their numbers.'];
     for (const load of plan.loads) {
       texts.push(`${GROUP[load.group].name} together, at ${load.temperature_c} degrees: ${joinList(names(load.garment_ids), 'and')}.`);

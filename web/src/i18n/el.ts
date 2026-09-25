@@ -1,5 +1,5 @@
 import type { Category, Condition, Detergent, GapKind, Garment, GarmentCare, Iron, WashGroup, Zone } from '../api/client';
-import { capitalize, euros as price, groupByCategory, joinList } from './format';
+import { capitalize, euros as price, joinList } from './format';
 import type { Messages } from './types';
 
 type Noun = {
@@ -123,11 +123,12 @@ const IRON: Record<Iron, string> = {
   high: 'και θέλει ένα σιδέρωμα σε υψηλή θερμοκρασία',
 };
 
-// Garment numbers. Neuter ordinals are spoken ("το τρίτο ρούχο"); feminine ones are understood too ("η τρίτη").
+// Garment numbers, said the same way everywhere so the user can keep them in mind: "ρούχο τρία". Ordinals
+// are understood too ("το τρίτο", "η τρίτη").
 const ORDINALS = ['πρώτο', 'δεύτερο', 'τρίτο', 'τέταρτο', 'πέμπτο', 'έκτο', 'έβδομο', 'όγδοο', 'ένατο', 'δέκατο', 'ενδέκατο', 'δωδέκατο'];
-const nth = (n: number) => (n <= ORDINALS.length ? `το ${ORDINALS[n - 1]}` : `το ρούχο νούμερο ${n}`);
-const garmentNth = (n: number) => (n <= ORDINALS.length ? `το ${ORDINALS[n - 1]} ρούχο` : `το ρούχο νούμερο ${n}`);
-const atGarmentNth = (n: number) => (n <= ORDINALS.length ? `στο ${ORDINALS[n - 1]} ρούχο` : `στο ρούχο νούμερο ${n}`);
+const garmentName = (n: number) => `ρούχο ${number(n, 'n')}`;
+/** "το ρούχο ένα, το πουκάμισο": the number and what it is, to tell the garments apart. */
+const numbered = (item: Garment, n: number) => `το ${garmentName(n)}, ${noun(item).the}`;
 
 export const el: Messages = {
   speechLang: 'el-GR',
@@ -219,21 +220,17 @@ export const el: Messages = {
     shaky: 'Κράτα το κινητό πιο σταθερά.',
     recording: 'Τραβάω, μην το κουνάς.',
   },
-  liveCount: (garments) =>
-    garments === 0
-      ? 'Δεν βλέπω ρούχα ακόμα.'
-      : `Βλέπω ${number(garments, 'n')} ${garments === 1 ? 'ρούχο' : 'ρούχα'}.`,
+  liveCount: (garments, before) => {
+    if (garments === 0) return 'Δεν βλέπω ρούχα ακόμα.';
+    if (garments < before) return 'Ένα ρούχο βγήκε από το κάδρο.';
+    const seen = Array.from({ length: garments - before }, (_, i) => garmentName(before + i + 1));
+    return `${capitalize(seen.join(', '))}.`;
+  },
   analyzing: 'Αναλύω τα ρούχα…',
   stillWorking: 'Δουλεύω ακόμα, περίμενε λίγο.',
   noClothes: 'Δεν βλέπω ρούχα. Άπλωσέ τα κάτω από το κινητό και πάτα ξανά.',
-  inventorySummary: (items) => {
-    const total = `${number(items.length, 'n')} ${items.length === 1 ? 'ρούχο' : 'ρούχα'}`;
-    const groups = groupByCategory(items).map(({ category, count }) => {
-      const n = NOUNS[category];
-      return `${number(count, n.gender)} ${count === 1 ? n.one : n.many}`;
-    });
-    return `Βλέπω ${total}: ${joinList(groups, 'και')}.`;
-  },
+  inventoryIntro: 'Σου τα λέω ένα ένα, από πάνω αριστερά.',
+  inventoryItem: (item, n) => `${capitalize(garmentName(n))}: ${noun(item).bare} ${item.color}, ${ZONES[item.zone]}.`,
   frameIssues: {
     cut_off_left: 'Προσοχή: ένα ρούχο κόβεται αριστερά.',
     cut_off_right: 'Προσοχή: ένα ρούχο κόβεται δεξιά.',
@@ -246,15 +243,9 @@ export const el: Messages = {
   numbers: {
     ordinals: ORDINALS.map((word) => [word, `${word.slice(0, -1)}η`]),
     cardinals: [['ένα', 'μία', 'μια'], ['δύο'], ['τρία', 'τρεις'], ['τέσσερα', 'τέσσερις'], ['πέντε'], ['έξι'], ['επτά', 'εφτά'], ['οκτώ', 'οχτώ'], ['εννιά', 'εννέα'], ['δέκα'], ['έντεκα'], ['δώδεκα']],
-    prefixes: ['νούμερο', 'αριθμό', 'αριθμός'],
+    prefixes: ['ρούχο', 'νούμερο', 'αριθμό', 'αριθμός'],
   },
-  numberingNote: 'Τα μέτρησα από πάνω αριστερά. Πες «λίστα» για να τα ακούσεις με τη σειρά, ή ρώτα με τον αριθμό, όπως «το τρίτο».',
-  inventoryByNumber: (items) =>
-    groupByCategory(items).map(({ category, count }) => {
-      const n = NOUNS[category];
-      const numbers = items.flatMap((item, i) => (item.category === category ? [nth(i + 1)] : []));
-      return `${capitalize(number(count, n.gender))} ${count === 1 ? n.one : n.many}: ${joinList(numbers, 'και')}.`;
-    }),
+  numberingNote: 'Για να τα ξανακούσεις, πες «λίστα», ή ρώτα με τον αριθμό, όπως «ρούχο τρία».',
   noSuchGarment: (total) => `Βλέπω μόνο ${number(total, 'n')} ${total === 1 ? 'ρούχο' : 'ρούχα'}. Πες «λίστα» για να τα ακούσεις.`,
   notInOutfit: 'Αυτό δεν είναι στο σύνολο που σου πρότεινα.',
   nowhereYet: 'Δεν έχουμε πιάσει ακόμα κάποιο ρούχο. Πες «λίστα» για να τα ακούσεις.',
@@ -262,15 +253,15 @@ export const el: Messages = {
   confirmQuestion: 'Σωστά; Πάτα και πες ναι ή όχι.',
   yesOrNo: 'Δεν κατάλαβα. Πάτα και πες ναι ή όχι.',
   thinking: 'Ωραία. Σκέφτομαι τι να φορέσεις…',
-  recommendation: (items) =>
-    `Σου προτείνω: ${joinList(
-      items.map((item) => `${noun(item).bare} ${item.color}`),
-      'και',
-    )}.`,
-  locatePrompt: 'Πάτα την οθόνη για να σου πω πού είναι το καθένα. Κράτα το κινητό από πάνω τους και θα οδηγώ το χέρι σου.',
+  recommendation: (items, numbers) => {
+    const [first, ...rest] = items.map((item, i) => `το ${garmentName(numbers[i])}, ${noun(item).bare} ${item.color}`);
+    return rest.length ? `${capitalize(first)}, ταιριάζει με ${joinList(rest, 'και')}.` : `Σου προτείνω ${first}.`;
+  },
+  locatePrompt: (first) =>
+    `Πάτα την οθόνη και πάμε να τα βρεις, ξεκινώντας από το ${garmentName(first)}. Κράτα το κινητό από πάνω τους και θα οδηγώ το χέρι σου.`,
   locateItem: (item, n) => {
     const cue = item.tactile_cue ? `, με ${item.tactile_cue}` : '';
-    const where = `${capitalize(garmentNth(n))}: ${noun(item).the}, ${item.color}, ${ZONES[item.zone]}${cue}.`;
+    const where = `${capitalize(garmentName(n))}: ${noun(item).the}, ${item.color}, ${ZONES[item.zone]}${cue}.`;
     const condition = item.condition.map((code) => CONDITIONS[code]);
     return condition.length ? `${where} ${capitalize(joinList(condition, 'και'))}.` : where;
   },
@@ -280,12 +271,12 @@ export const el: Messages = {
     up: 'Πιο πάνω.',
     down: 'Πιο κάτω.',
     noHand: 'Δεν βλέπω το χέρι σου. Άπλωσέ το κάτω από το κινητό.',
-    found: 'Εκεί είναι. Πάτα για το επόμενο.',
   },
+  garmentFound: (item, n) => `Εκεί είναι ${numbered(item, n)}. Πάτα για το επόμενο.`,
   needsInventory: 'Πρώτα χρειάζομαι λήψη των ρούχων.',
   stainNone: 'Δεν είδα λεκέ στα ρούχα.',
   stainIntro: (item, n) =>
-    `Ο λεκές είναι ${atGarmentNth(n)}, ${noun(item).at}, ${item.color}${item.stain.side === 'back' ? ', στην πίσω πλευρά' : ''}${item.stain.location ? `: ${item.stain.location}` : ''}. Θα οδηγήσω το χέρι σου στο ρούχο.`,
+    `Ο λεκές είναι στο ${garmentName(n)}, ${noun(item).at}, ${item.color}${item.stain.side === 'back' ? ', στην πίσω πλευρά' : ''}${item.stain.location ? `: ${item.stain.location}` : ''}. Θα οδηγήσω το χέρι σου στο ρούχο.`,
   stainCloseup: (item) =>
     item.stain.side === 'back'
       ? `Γύρισε ${noun(item).the} από την πίσω πλευρά, κράτα το κινητό σταθερά μια παλάμη από πάνω, και πάτα την οθόνη.`
@@ -302,7 +293,7 @@ export const el: Messages = {
   careLabelNote: 'Μια μικρή σημείωση πριν ξεκινήσουμε: αν η ετικέτα κάποιου ρούχου λέει κάτι άλλο, κάνε ό,τι λέει η ετικέτα.',
   careItem: (item, care, number) => {
     const n = noun(item);
-    const where = `${capitalize(garmentNth(number))}, ${n.the}, ${item.color}, είναι ${ZONES[item.zone]}.`;
+    const where = `${capitalize(garmentName(number))}, ${n.the}, ${item.color}, είναι ${ZONES[item.zone]}.`;
     if (!care.machine_washable) return `${where} Δεν ${n.it} βάζουμε στο πλυντήριο: καθάρισέ ${n.it} με ένα υγρό πανί.`;
     const wash = `στους ${DEGREES[care.temperature_c]} με ${DETERGENT[care.detergent]}, μαζί με ${GROUP[care.wash_group].with}`;
     return `${where} Βάλ' ${n.it} στο πλυντήριο ${wash}, ${IRON[care.iron]}.`;
@@ -315,8 +306,12 @@ export const el: Messages = {
   careFindStain: (item) =>
     `${item.stain.side === 'back' ? 'Ο λεκές είναι στην πίσω πλευρά. ' : ''}Αν θες να σε οδηγήσω ως αυτόν, κράτα πατημένο και πες «βρες τον λεκέ».`,
   careLoads: (plan, items) => {
-    // By number, the one each garment was given: the user sorts them into piles by it.
-    const names = (ids: string[]) => ids.map((id) => items.findIndex((item) => item.id === id) + 1).filter(Boolean).map(nth);
+    // By number and name: the user sorts them into piles by it, and hears again which one is which.
+    const names = (ids: string[]) =>
+      ids.flatMap((id) => {
+        const index = items.findIndex((item) => item.id === id);
+        return index < 0 ? [] : [numbered(items[index], index + 1)];
+      });
     const texts = ['Και τώρα, πώς τα χωρίζεις στο πλυντήριο, με τους αριθμούς τους.'];
     for (const load of plan.loads) {
       texts.push(`${GROUP[load.group].name} μαζί, στους ${DEGREES[load.temperature_c]}: ${joinList(names(load.garment_ids), 'και')}.`);

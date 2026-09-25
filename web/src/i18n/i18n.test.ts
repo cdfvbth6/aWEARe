@@ -4,67 +4,40 @@ import { el } from './el';
 import { en } from './en';
 import { langFromUrl } from './index';
 
-describe('inventorySummary', () => {
-  it('reads counts grouped by category with Greek number gender', () => {
-    const items = [
-      garment('g1', 'tshirt', 'άσπρη'),
-      garment('g2', 'trousers', 'μαύρο'),
-      garment('g3', 'tshirt', 'μπλε'),
-      garment('g4', 'cardigan', 'γκρι'),
-      garment('g5', 'tshirt', 'κόκκινη'),
-      garment('g6', 'trousers', 'μπεζ'),
-      garment('g7', 'cardigan', 'μαύρη'),
-    ];
-    expect(el.inventorySummary(items)).toBe('Βλέπω επτά ρούχα: τρεις μπλούζες, δύο παντελόνια και δύο ζακέτες.');
+describe('inventory, one by one', () => {
+  it('says each garment with its number, what it is and where it lies', () => {
+    expect(el.inventoryItem(garment('g1', 'tshirt', 'άσπρη', { zone: 'top-left' }), 1)).toBe('Ρούχο ένα: μπλούζα άσπρη, πάνω αριστερά.');
+    expect(el.inventoryItem(garment('g2', 'jumpsuit', 'μαύρη'), 7)).toBe('Ρούχο επτά: ολόσωμη φόρμα μαύρη, στο κέντρο.');
+    expect(en.inventoryItem(garment('g1', 'shirt', 'blue', { zone: 'top-left' }), 3)).toBe('Item three: the blue shirt, top left.');
   });
 
-  it('counts the newer kinds with their own words and gender', () => {
-    const items = [
-      garment('g1', 'sweater', 'γκρι'),
-      garment('g2', 'sweater', 'μπλε'),
-      garment('g3', 'shorts', 'μπεζ'),
-      garment('g4', 'jumpsuit', 'μαύρη'),
-      garment('g5', 'belt', 'καφέ'),
-      garment('g6', 'bag', 'κόκκινη'),
-    ];
-    expect(el.inventorySummary(items)).toBe(
-      'Βλέπω έξι ρούχα: δύο πουλόβερ, ένα σορτς, μία ολόσωμη φόρμα, μία ζώνη και μία τσάντα.',
-    );
-    expect(en.inventorySummary(items)).toBe(
-      'I see six items: two sweaters, one pair of shorts, one jumpsuit, one belt and one bag.',
-    );
-  });
-
-  it('handles a single item and the "other" category', () => {
-    expect(el.inventorySummary([garment('g1', 'other', 'κόκκινο')])).toBe('Βλέπω ένα ρούχο: ένα άλλο ρούχο.');
-    expect(el.inventorySummary([garment('g1', 'tshirt', 'άσπρη')])).toBe('Βλέπω ένα ρούχο: μία μπλούζα.');
-  });
-
-  it('works in English', () => {
-    expect(en.inventorySummary(DEMO_INVENTORY.items)).toBe(
-      'I see five items: two shirts, one cardigan, one pair of jeans and one pair of shoes.',
-    );
+  it('while filming, names each garment as it comes into view, never "I see three"', () => {
+    expect(el.liveCount(3, 0)).toBe('Ρούχο ένα, ρούχο δύο, ρούχο τρία.');
+    expect(el.liveCount(4, 3)).toBe('Ρούχο τέσσερα.');
+    expect(el.liveCount(2, 3)).toBe('Ένα ρούχο βγήκε από το κάδρο.');
+    expect(el.liveCount(0, 2)).toBe('Δεν βλέπω ρούχα ακόμα.');
+    expect(en.liveCount(2, 1)).toBe('Item two.');
   });
 });
 
 describe('locateItem', () => {
   it('gives the garment number, position and tactile cue in one sentence', () => {
     expect(el.locateItem(DEMO_INVENTORY.items[0], 1)).toBe(
-      'Το πρώτο ρούχο: το πουκάμισο, γαλάζιο, πάνω αριστερά, με κουμπάκια στον γιακά.',
+      'Ρούχο ένα: το πουκάμισο, γαλάζιο, πάνω αριστερά, με κουμπάκια στον γιακά.',
     );
   });
 
   it('leaves out the tactile cue when there is none', () => {
     const item = garment('g1', 'skirt', 'μαύρη', { zone: 'mid-left' });
-    expect(el.locateItem(item, 3)).toBe('Το τρίτο ρούχο: η φούστα, μαύρη, αριστερά στη μέση.');
+    expect(el.locateItem(item, 3)).toBe('Ρούχο τρία: η φούστα, μαύρη, αριστερά στη μέση.');
   });
 
   it('adds the condition as a second, hedged sentence', () => {
     const wrinkled = garment('g2', 'skirt', 'μαύρη', { zone: 'mid-left', condition: ['wrinkled'] });
-    expect(el.locateItem(wrinkled, 2)).toBe('Το δεύτερο ρούχο: η φούστα, μαύρη, αριστερά στη μέση. Ίσως θέλει σιδέρωμα.');
+    expect(el.locateItem(wrinkled, 2)).toBe('Ρούχο δύο: η φούστα, μαύρη, αριστερά στη μέση. Ίσως θέλει σιδέρωμα.');
     const both = garment('g2', 'shirt', 'white', { zone: 'center', condition: ['wrinkled', 'inside_out'] });
     expect(en.locateItem(both, 2)).toBe(
-      'The second item: the white shirt, in the center. It may need ironing and it seems to be inside out.',
+      'Item two: the white shirt, in the center. It may need ironing and it seems to be inside out.',
     );
   });
 });
@@ -95,7 +68,7 @@ describe('care', () => {
   it('fits the pronoun to the garment and says temperatures in words', () => {
     const shirt = garment('g1', 'shirt', 'γαλάζιο', { zone: 'top-right' });
     expect(el.careItem(shirt, care, 1)).toBe(
-      'Το πρώτο ρούχο, το πουκάμισο, γαλάζιο, είναι πάνω δεξιά. Βάλ\' το στο πλυντήριο στους σαράντα με απορρυπαντικό για χρωματιστά, ' +
+      'Ρούχο ένα, το πουκάμισο, γαλάζιο, είναι πάνω δεξιά. Βάλ\' το στο πλυντήριο στους σαράντα με απορρυπαντικό για χρωματιστά, ' +
         'μαζί με τα ανοιχτόχρωμα, και θέλει ένα σιδέρωμα σε μέτρια θερμοκρασία.',
     );
     expect(el.careItem(garment('g2', 'tshirt', 'λευκή'), care, 2)).toContain("Βάλ' τη στο πλυντήριο");
@@ -125,23 +98,27 @@ describe('care', () => {
 });
 
 describe('garment numbers', () => {
-  it('lists the garments by category with their numbers, to sort them by', () => {
-    expect(el.inventoryByNumber(DEMO_INVENTORY.items)).toEqual([
-      'Δύο πουκάμισα: το πρώτο και το δεύτερο.',
-      'Μία ζακέτα: το τρίτο.',
-      'Ένα τζιν: το τέταρτο.',
-      'Ένα ζευγάρι παπούτσια: το πέμπτο.',
-    ]);
+  it('names the outfit by number, what goes with what', () => {
+    const [, shirt, , jeans, shoes] = DEMO_INVENTORY.items;
+    expect(el.recommendation([shirt, jeans, shoes], [2, 4, 5])).toBe(
+      'Το ρούχο δύο, πουκάμισο γαλάζιο, ταιριάζει με το ρούχο τέσσερα, τζιν σκούρο μπλε και το ρούχο πέντε, παπούτσια λευκά.',
+    );
+    expect(el.recommendation([shirt], [2])).toBe('Σου προτείνω το ρούχο δύο, πουκάμισο γαλάζιο.');
+    expect(en.recommendation([shirt], [2])).toMatch(/^I suggest item two, the /);
+  });
+
+  it('names the garment again when the hand reaches it', () => {
+    expect(el.garmentFound(DEMO_INVENTORY.items[3], 4)).toBe('Εκεί είναι το ρούχο τέσσερα, το τζιν. Πάτα για το επόμενο.');
   });
 
   it('numbers past the ordinals it knows', () => {
-    expect(el.locateItem(DEMO_INVENTORY.items[0], 13)).toMatch(/^Το ρούχο νούμερο 13: /);
+    expect(el.locateItem(DEMO_INVENTORY.items[0], 13)).toMatch(/^Ρούχο 13: /);
   });
 
-  it('says the loads by number', () => {
+  it('says the loads by number and name, so the user hears which one is which', () => {
     const loads = el.careLoads(DEMO_CARE_PLAN, DEMO_INVENTORY.items);
-    expect(loads).toContain('Τα ανοιχτόχρωμα μαζί, στους σαράντα: το πρώτο και το δεύτερο.');
-    expect(loads).toContain('Εκτός πλυντηρίου μένει το πέμπτο.');
+    expect(loads).toContain('Τα ανοιχτόχρωμα μαζί, στους σαράντα: το ρούχο ένα, το πουκάμισο και το ρούχο δύο, το πουκάμισο.');
+    expect(loads).toContain('Εκτός πλυντηρίου μένει το ρούχο πέντε, τα παπούτσια.');
   });
 });
 
