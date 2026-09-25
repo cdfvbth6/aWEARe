@@ -124,7 +124,7 @@ updated if shapes changed.
 - 2026-09-25: contract v0.3: `/api/care-label` returns care symbols as codes (said by i18n) and only temperatures printed on labels.
 - 2026-09-25: contract v0.5: the user says where they will be; `/api/recommend` looks up today's weather for that
   place (Open-Meteo) and returns it. No location permission, no coordinates from the phone.
-- 2026-09-25: Google Gemini is the only model provider (free tier): `gemini-3.8-flash`, and `gemini-3.8-flash-lite`
+- 2026-09-25: Google Gemini is the only model provider (free tier): `gemini-3.8-flash`, and `gemini-3.5-flash-lite`
   for the live view. Anthropic removed. The free tier may use what we send, so only our own test photos. [PROVISIONAL]
 - 2026-09-25: video instead of a photo. Contract v0.2: analyze takes 1 to 4 frames of the same view from the
   live video (the model gets images, not video); zones from the first frame. Live spoken feedback while

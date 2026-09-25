@@ -1,7 +1,7 @@
 """The only way the api talks to a language model: Google Gemini, through `complete()`.
 
 Configured by env: GEMINI_API_KEY, LLM_MODEL (default "gemini-3.8-flash") for analyze, recommend and care
-labels, LLM_LIVE_MODEL (default "gemini-3.8-flash-lite") for the live view while filming.
+labels, LLM_LIVE_MODEL (default "gemini-3.5-flash-lite") for the live view while filming.
 The free tier lets Google use what we send to improve its products: only our own test photos go through it.
 """
 
@@ -17,6 +17,7 @@ from google.genai import errors as genai_errors
 from google.genai import types as genai_types
 from pydantic import BaseModel, ValidationError
 
+from logs import log_upstream
 from models import ErrorCode
 
 T = TypeVar("T", bound=BaseModel)
@@ -24,7 +25,7 @@ Image = tuple[str, str]  # (media type, base64 data)
 
 MODEL = os.getenv("LLM_MODEL", "gemini-3.8-flash")
 # A view that arrives late is useless: the user has moved on. [PROVISIONAL]
-LIVE_MODEL = os.getenv("LLM_LIVE_MODEL", "gemini-3.8-flash-lite")
+LIVE_MODEL = os.getenv("LLM_LIVE_MODEL", "gemini-3.5-flash-lite")
 # The web client gives up at 30 s (API_TIMEOUT_MS in web/src/api/client.ts): answer, even with an error, before.
 DEADLINE_S = 25.0
 # A retry that can't finish in time only turns a clear error into a timeout.
@@ -127,6 +128,8 @@ def _call(
     except httpx.TransportError as error:
         raise AiError(ErrorCode.UPSTREAM_UNAVAILABLE) from error
     except genai_errors.APIError as error:
+        # Only the status: a wrong model name (404), a bad key (400, 403) or the quota (429) look alike to the user.
+        log_upstream(model, error.code, error.status)
         # 429 is also the free tier's quota: worth one retry, then the user can try again later.
         busy = error.code == 429 or error.code >= 500
         raise AiError(ErrorCode.UPSTREAM_UNAVAILABLE if busy else ErrorCode.LLM_FAILED) from error

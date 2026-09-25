@@ -6,7 +6,7 @@
   Google Gemini only: `LLM_MODEL` (default `gemini-3.8-flash`), key from `GEMINI_API_KEY`. The JSON schema
   of the Pydantic model goes as `response_json_schema` (`response_schema` refuses enums of numbers such as
   formality), and the answer is validated with Pydantic. `effort` sets the thinking level; `effort=None`
-  is the fast live view (`LLM_LIVE_MODEL`, default `gemini-3.8-flash-lite`) with the model's own thinking.
+  is the fast live view (`LLM_LIVE_MODEL`, default `gemini-3.5-flash-lite`) with the model's own thinking.
   A 429 (free tier quota) counts as unavailable: one retry, then a typed error.
 - `schemas.py`: what the model returns (`LlmAnalysis`, `LlmProposal`), the stain thresholds (defined
   only here), and the Greek-only check for free text.

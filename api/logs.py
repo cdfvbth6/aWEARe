@@ -25,3 +25,8 @@ def log_request(
     if error_type:
         fields += f" error={error_type}"
     _log.log(logging.ERROR if status >= 500 else logging.INFO, fields)
+
+
+def log_upstream(model: str, status: int, reason: str | None) -> None:
+    """A model provider's refusal: its HTTP status and status name (e.g. 429 RESOURCE_EXHAUSTED), never its message."""
+    _log.warning(f"upstream {model} {status} {reason or ''}".rstrip())
