@@ -38,13 +38,15 @@ PROMPTS = Path(__file__).resolve().parent / "prompts"
 OCCASIONS = ["σπίτι", "καφές", "γυμναστήριο", "δουλειά", "γάμος"]
 HOME, OUT = "σπίτι", "καφές"
 # Clothing dataset label → the occasions it suits. Labels not listed (shoes, hats, "Not sure") are skipped.
-# [PROVISIONAL] coarse: a label covers many garments ("Pants" is jeans, trousers and joggers alike).
+# [PROVISIONAL] coarse: a label covers many garments ("Pants" is jeans, trousers and joggers alike), and some
+# photos are mislabelled (a denim shirt as "Blazer"). The dataset has no sleepwear: its "Undershirt" is a
+# sleeveless top worn out too, so `home_leak` comes from our own photos only.
 SUITS: dict[str, list[str]] = {
     "T-Shirt": ["σπίτι", "καφές", "γυμναστήριο"],
     "Longsleeve": ["σπίτι", "καφές"],
     "Hoodie": ["σπίτι", "καφές", "γυμναστήριο"],
     "Shorts": ["σπίτι", "καφές", "γυμναστήριο"],
-    "Undershirt": ["σπίτι"],
+    "Undershirt": ["σπίτι", "καφές", "γυμναστήριο"],
     "Top": ["καφές"],
     "Pants": ["καφές", "δουλειά"],
     "Skirt": ["καφές", "δουλειά"],
