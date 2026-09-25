@@ -119,7 +119,7 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang) {
           );
           break;
         case 'recommend':
-          api.recommend({ occasion: effect.occasion, inventory: effect.inventory, lang: effect.lang }).then(
+          api.recommend({ occasion: effect.occasion, place: effect.place, inventory: effect.inventory, lang: effect.lang }).then(
             (recommendation) => dispatch({ type: 'RECOMMENDED', requestId: effect.requestId, recommendation }),
             (error: unknown) =>
               dispatch({ type: 'RECOMMEND_FAILED', requestId: effect.requestId, code: failureCode('recommend', error) }),

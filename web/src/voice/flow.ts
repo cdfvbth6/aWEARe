@@ -24,6 +24,8 @@ export type FlowState = {
   listening: boolean;
   capturing: boolean;
   occasion: string | null;
+  /** Where the user will be today, as they said it, for the weather. */
+  place: string | null;
   inventory: Inventory | null;
   recommendation: Recommendation | null;
   locateIndex: number;
@@ -75,7 +77,7 @@ export type Effect =
   /** Runs once the speech queue is empty, so TalkBack can read the browser's dialog undisturbed. */
   | { type: 'requestAccess' }
   | { type: 'analyze'; requestId: number; framesB64: string[]; lang: Lang }
-  | { type: 'recommend'; requestId: number; occasion: string; inventory: Inventory; lang: Lang };
+  | { type: 'recommend'; requestId: number; occasion: string; place: string | null; inventory: Inventory; lang: Lang };
 
 export type Transition = { state: FlowState; effects: Effect[] };
 
@@ -85,6 +87,7 @@ const PHASE_COMMANDS: Partial<Record<Phase, readonly Command[]>> = {
   CONFIRM: ['no', 'yes'],
   LOCATE: ['next'],
   LABEL: ['shoot', 'back'],
+  ASK_PLACE: ['skip'],
 };
 
 /** A fresh session. `keep` carries what survives a wipe. */
@@ -98,6 +101,7 @@ export function initialState(
     listening: false,
     capturing: false,
     occasion: null,
+    place: null,
     inventory: null,
     recommendation: null,
     locateIndex: -1,
@@ -206,6 +210,7 @@ function askRecommendation(state: FlowState): Transition {
       type: 'recommend',
       requestId,
       occasion: state.occasion ?? '',
+      place: state.place,
       inventory: state.inventory,
       lang: state.lang,
     },
@@ -260,6 +265,7 @@ function onTap(state: FlowState): Transition {
       if (state.requestingAccess) return stay(state, STOP_SPEECH);
       return stay({ ...state, requestingAccess: true }, STOP_SPEECH, earcon('working'), { type: 'requestAccess' });
     case 'ASK_OCCASION':
+    case 'ASK_PLACE':
     case 'CONFIRM':
       return listen(state, STOP_SPEECH);
     case 'CAPTURE':
@@ -333,6 +339,8 @@ function onHeard(state: FlowState, alternatives: string[]): Transition {
       return startLabel(state);
     case 'back':
       return leaveLabel(state, state.labelReturn?.lastSpoken ?? []);
+    case 'skip':
+      return prompt({ ...state, phase: 'CAPTURE', place: null }, [s.captureInstructions]);
     case null:
       break;
   }
@@ -341,7 +349,12 @@ function onHeard(state: FlowState, alternatives: string[]): Transition {
     case 'ASK_OCCASION': {
       const occasion = alternatives[0]?.trim();
       if (!occasion) return note(state, [s.didntHear], earcon('error'));
-      return prompt({ ...state, phase: 'CAPTURE', occasion }, [`${s.occasionAck(occasion)} ${s.captureInstructions}`]);
+      return prompt({ ...state, phase: 'ASK_PLACE', occasion }, [`${s.occasionAck(occasion)} ${s.askPlace}`]);
+    }
+    case 'ASK_PLACE': {
+      const place = alternatives[0]?.trim();
+      if (!place) return note(state, [s.didntHear], earcon('error'));
+      return prompt({ ...state, phase: 'CAPTURE', place }, [`${s.occasionAck(place)} ${s.captureInstructions}`]);
     }
     case 'CONFIRM':
       return note(state, [s.yesOrNo], earcon('error'));
@@ -394,7 +407,13 @@ function onRecommended(state: FlowState, recommendation: Recommendation): Transi
   if (items.length === 0) return finish(next, s.noOutfit);
 
   const summary = [s.recommendation(items), recommendation.rationale].filter(Boolean).join(' ');
-  const texts = [summary, ...recommendation.warnings, s.locatePrompt];
+  // The day's weather first, when a place was given: the warnings after the outfit build on it.
+  const weather = recommendation.weather
+    ? [s.weatherSummary(recommendation.weather)]
+    : state.place
+      ? [s.weatherUnknown]
+      : [];
+  const texts = [...weather, summary, ...recommendation.warnings, s.locatePrompt];
   const validated = { ...recommendation, outfit: items.map((item) => item.id) };
   return prompt({ ...next, phase: 'LOCATE', recommendation: validated }, texts, earcon('done'));
 }
