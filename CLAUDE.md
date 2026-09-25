@@ -73,7 +73,7 @@ With 3 people: C also owns D's backend, B owns deploy.
 | Frontend | React + Vite + TypeScript in the phone browser (demo: Android + Chrome) | 0 |
 | Speech | Web Speech API (SpeechRecognition) + speechSynthesis, lang from config | 0 |
 | Backend | FastAPI, Pydantic v2, httpx | 0 |
-| Vision LLM | One multimodal LLM behind `api/ai/llm.py`; env `LLM_PROVIDER`, `LLM_MODEL` | 0 |
+| Vision LLM | Google Gemini only, behind `api/ai/llm.py`; env `GEMINI_API_KEY`, `LLM_MODEL`, `LLM_LIVE_MODEL` | 0 |
 | Types | Pydantic is the source of truth; `openapi-typescript` generates `web/src/api/schema.ts` | 0 |
 | Deploy | Vercel (web), Render or Railway (api). Camera and mic need HTTPS | 0 |
 | Weather | Open-Meteo (no API key) + browser Geolocation | 1 |
@@ -99,7 +99,7 @@ cd api && MOCK=1 uvicorn main:app --reload --port 8000 --no-access-log   # Power
 ## Deploy (Vercel, two projects from this repo, Git push deploys)
 - `aweare-api`: Root Directory `api`, FastAPI preset (entrypoint `main.py`), config in `api/vercel.json`,
   Python from `api/.python-version`, runtime deps only from `api/requirements.txt`. Env: `MOCK`, and
-  `ANTHROPIC_API_KEY` when `MOCK` is off (set in the Vercel dashboard, never in the repo).
+  `GEMINI_API_KEY` when `MOCK` is off (set in the Vercel dashboard, never in the repo).
 - Hobby plan: Vercel deploys only commits authored by the owner (`cdfvbth6`). Pushes by others wait until
   the owner merges or redeploys them.
 - `aweare`: Root Directory `web`, Vite preset. `web/vercel.json` proxies `/api/*` to the api project, so
@@ -123,12 +123,13 @@ updated if shapes changed.
 - 2026-09-25: contract v0.3: `/api/care-label` returns care symbols as codes (said by i18n) and only temperatures printed on labels.
 - 2026-09-25: contract v0.5: the user says where they will be; `/api/recommend` looks up today's weather for that
   place (Open-Meteo) and returns it. No location permission, no coordinates from the phone.
-- 2026-09-25: LLM provider Anthropic, model `claude-opus-5`, behind `api/ai/llm.py`. [PROVISIONAL]
+- 2026-09-25: Google Gemini is the only model provider (free tier): `gemini-3.8-flash`, and `gemini-3.8-flash-lite`
+  for the live view. Anthropic removed. The free tier may use what we send, so only our own test photos. [PROVISIONAL]
 - 2026-09-25: video instead of a photo. Contract v0.2: analyze takes 1 to 4 frames of the same view from the
   live video (the model gets images, not video); zones from the first frame. Live spoken feedback while
   filming comes after, as short HTTP calls (no WebSocket on Vercel).
 - 2026-09-25: contract v0.4, live mode: `/api/live` gets one small frame every few seconds and a fast model
-  (`claude-haiku-4-5`) returns the garment count and frame issues. The capture waits for a clean frame, and
+  (`LLM_LIVE_MODEL`) returns the garment count and frame issues. The capture waits for a clean frame, and
   goes on without it if live fails. [PROVISIONAL]
 - 2026-09-25: camera and microphone are asked for once, at the start, announced by voice first; no browser
   dialog in the middle of the flow. The phone always opens the rear camera.

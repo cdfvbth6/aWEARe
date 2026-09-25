@@ -1,26 +1,30 @@
-"""The only way the api talks to a language model. Provider-agnostic entry point: `complete()`.
+"""The only way the api talks to a language model: Google Gemini, through `complete()`.
 
-Configured by env: LLM_PROVIDER (default "anthropic"), LLM_MODEL (default "claude-opus-5") for analyze and
-recommend, LLM_LIVE_MODEL (default "claude-haiku-4-5") for the live view while filming.
+Configured by env: GEMINI_API_KEY, LLM_MODEL (default "gemini-3.8-flash") for analyze, recommend and care
+labels, LLM_LIVE_MODEL (default "gemini-3.8-flash-lite") for the live view while filming.
+The free tier lets Google use what we send to improve its products: only our own test photos go through it.
 """
 
+import base64
 import os
 import time
 from collections.abc import Callable, Sequence
 from typing import TypeVar
 
-import anthropic
-from pydantic import BaseModel
+import httpx
+from google import genai
+from google.genai import errors as genai_errors
+from google.genai import types as genai_types
+from pydantic import BaseModel, ValidationError
 
 from models import ErrorCode
 
 T = TypeVar("T", bound=BaseModel)
 Image = tuple[str, str]  # (media type, base64 data)
 
-PROVIDER = os.getenv("LLM_PROVIDER", "anthropic")
-MODEL = os.getenv("LLM_MODEL", "claude-opus-5")
+MODEL = os.getenv("LLM_MODEL", "gemini-3.8-flash")
 # A view that arrives late is useless: the user has moved on. [PROVISIONAL]
-LIVE_MODEL = os.getenv("LLM_LIVE_MODEL", "claude-haiku-4-5")
+LIVE_MODEL = os.getenv("LLM_LIVE_MODEL", "gemini-3.8-flash-lite")
 # The web client gives up at 30 s (API_TIMEOUT_MS in web/src/api/client.ts): answer, even with an error, before.
 DEADLINE_S = 25.0
 # A retry that can't finish in time only turns a clear error into a timeout.
@@ -53,9 +57,9 @@ def complete(
     """One structured answer, validated against `output` and `check`, retried once within `deadline_s`
     unless `retry` is False.
 
-    `effort` None is for a fast model without reasoning (Haiku 4.5 takes no effort and no adaptive thinking).
+    `effort` ("low", "medium", "high") sets the thinking level; None leaves it to the model, for the fast
+    live view.
     """
-    call = _PROVIDERS[PROVIDER]
     deadline = time.monotonic() + deadline_s
     failure = ErrorCode.LLM_INVALID_JSON
     for attempt in range(2 if retry else 1):
@@ -63,7 +67,7 @@ def complete(
         if attempt and remaining < MIN_RETRY_S:
             break
         try:
-            result = call(system, prompt, output, model, effort, images, remaining)
+            result = _call(system, prompt, output, model, effort, images, remaining)
             if check:
                 check(result)
             return result
@@ -76,10 +80,10 @@ def complete(
     raise AiError(failure)
 
 
-_anthropic_client: anthropic.Anthropic | None = None
+_client: genai.Client | None = None
 
 
-def _call_anthropic(
+def _call(
     system: str,
     prompt: str,
     output: type[T],
@@ -88,55 +92,51 @@ def _call_anthropic(
     images: Sequence[Image],
     timeout: float,
 ) -> T:
-    global _anthropic_client
-    if _anthropic_client is None:
-        # Credentials from ANTHROPIC_API_KEY (backend env only). Retries are ours, inside the deadline.
-        _anthropic_client = anthropic.Anthropic(max_retries=0)
+    global _client
+    if _client is None:
+        # Credentials from GEMINI_API_KEY (backend env only). Retries are ours, inside the deadline.
+        _client = genai.Client(
+            http_options=genai_types.HttpOptions(retry_options=genai_types.HttpRetryOptions(attempts=1))
+        )
 
     # Frames first, in order: the prompt refers to "the first frame".
-    content: list[dict] = [
-        {"type": "image", "source": {"type": "base64", "media_type": media_type, "data": data}}
-        for media_type, data in images
+    parts = [
+        genai_types.Part.from_bytes(data=base64.b64decode(data), mime_type=media_type) for media_type, data in images
     ]
-    content.append({"type": "text", "text": prompt})
-
-    # A fast model (effort None) takes none of these: they would be rejected.
-    reasoning: dict = (
-        {}
-        if effort is None
-        else {
-            "thinking": {"type": "adaptive"},
-            "output_config": {"effort": effort},
-            # If a safety classifier declines, the api re-runs the request on its recommended fallback model.
-            "betas": ["server-side-fallback-2026-07-01"],
-            "fallbacks": "default",
-        }
+    parts.append(genai_types.Part.from_text(text=prompt))
+    thinking = (
+        None if effort is None else genai_types.ThinkingConfig(thinking_level=genai_types.ThinkingLevel(effort.upper()))
     )
+
     try:
-        response = _anthropic_client.beta.messages.parse(
+        response = _client.models.generate_content(
             model=model,
-            max_tokens=MAX_TOKENS,
-            system=system,
-            messages=[{"role": "user", "content": content}],
-            output_format=output,
-            timeout=timeout,
-            **reasoning,
+            contents=parts,
+            config=genai_types.GenerateContentConfig(
+                system_instruction=system,
+                response_mime_type="application/json",
+                # JSON Schema, not response_schema: the latter refuses enums of numbers (formality 1 to 5).
+                response_json_schema=output.model_json_schema(),
+                thinking_config=thinking,
+                max_output_tokens=MAX_TOKENS,
+                http_options=genai_types.HttpOptions(timeout=int(timeout * 1000)),  # milliseconds
+            ),
         )
-    except anthropic.APITimeoutError as error:
+    except httpx.TimeoutException as error:
         raise AiError(ErrorCode.TIMEOUT) from error
-    except (anthropic.APIConnectionError, anthropic.RateLimitError) as error:
+    except httpx.TransportError as error:
         raise AiError(ErrorCode.UPSTREAM_UNAVAILABLE) from error
-    except anthropic.APIStatusError as error:
-        code = ErrorCode.UPSTREAM_UNAVAILABLE if error.status_code >= 500 else ErrorCode.LLM_FAILED
-        raise AiError(code) from error
-    except ValueError as error:  # the answer did not parse into `output`
-        raise InvalidOutput from error
+    except genai_errors.APIError as error:
+        # 429 is also the free tier's quota: worth one retry, then the user can try again later.
+        busy = error.code == 429 or error.code >= 500
+        raise AiError(ErrorCode.UPSTREAM_UNAVAILABLE if busy else ErrorCode.LLM_FAILED) from error
 
-    if response.stop_reason == "refusal":
-        raise AiError(ErrorCode.LLM_FAILED)
-    if response.stop_reason == "max_tokens" or response.parsed_output is None:
+    finish = response.candidates[0].finish_reason if response.candidates else None
+    if finish == genai_types.FinishReason.MAX_TOKENS:
         raise InvalidOutput
-    return response.parsed_output
-
-
-_PROVIDERS: dict[str, Callable] = {"anthropic": _call_anthropic}
+    if finish != genai_types.FinishReason.STOP:  # blocked by a safety filter, or no answer at all
+        raise AiError(ErrorCode.LLM_FAILED)
+    try:
+        return output.model_validate_json(response.text or "")
+    except ValidationError as error:
+        raise InvalidOutput from error

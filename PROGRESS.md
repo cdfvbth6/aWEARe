@@ -58,5 +58,7 @@ volunteer network (Supabase). Needs accounts + DB, so it must be a separate opt-
 from the user's own clothes must never be influenced by sponsored content.
 
 ## Open questions
+- Gemini free tier: Google may use what we send to improve its products. Fine for our own test photos;
+  before real users, a paid key (not used for training) or another decision.
 - Handwritten notes: "wrinkled / needs ironing" and "inside-out / seams" were read with some doubt, and
   "Μαζί όλα και…" was unreadable. Clarify and fix the Roadmap.
