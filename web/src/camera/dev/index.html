@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>aWEARe · camera dev</title>
+    <style>
+      body { font: 16px/1.4 system-ui, sans-serif; margin: 0; padding: 12px; background: #111; color: #eee; }
+      video, img { display: block; width: 100%; max-height: 45vh; object-fit: contain; background: #000; }
+      .row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; align-items: center; }
+      button, select { font-size: 18px; padding: 10px 14px; }
+      pre { white-space: pre-wrap; background: #222; padding: 8px; margin: 8px 0; }
+      a { color: #8cf; }
+      .note { color: #aaa; font-size: 14px; }
+    </style>
+  </head>
+  <body>
+    <p class="note">Camera module test page (role B). Not part of the app. Use it only with our own clothes.</p>
+    <video id="video" muted playsinline></video>
+    <div class="row">
+      <button id="start">Start camera</button>
+      <button id="shoot" disabled>Capture now</button>
+      <button id="again" hidden>Scan again</button>
+      <button id="torch" disabled>Torch</button>
+    </div>
+    <div class="row">
+      <label><input type="checkbox" id="auto" checked /> Auto-capture</label>
+      <label>
+        Source
+        <select id="source">
+          <option value="video">video frames</option>
+          <option value="photo">takePhoto()</option>
+        </select>
+      </label>
+    </div>
+    <pre id="info"></pre>
+    <pre id="live" aria-live="off"></pre>
+    <pre id="result"></pre>
+    <img id="photo" alt="Last captured photo" hidden />
+    <p><a id="save" hidden>Save JPEG (test fixtures only)</a></p>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
