@@ -190,3 +190,17 @@ def test_eval_scores_stains_per_category(monkeypatch, tmp_path):
                         {"category": "jeans", "stained": True}]}
     assert ev.score(labels) == {"count_accuracy": 0.0, "category_accuracy": 2 / 3,
                                 "stain_precision": 1.0, "stain_recall": 0.5}
+
+
+def test_recommend_passes_the_whole_utterance_with_the_mood(client, replies, monkeypatch):
+    seen = {}
+
+    def fake(system, prompt, output, effort, images, timeout):
+        seen["system"], seen["prompt"] = system, prompt
+        return output.model_validate({"outfit": ["g2", "g4", "g5"], "rationale": "Άνετο για τη δουλειά."})
+
+    monkeypatch.setitem(llm._PROVIDERS, "anthropic", fake)
+    client.post("/api/recommend", json={"occasion": "δουλειά, κάτι άνετο", "inventory": INVENTORY})
+    assert "Occasion: δουλειά, κάτι άνετο" in seen["prompt"]
+    assert "how they want to feel" in seen["system"]
+    assert "formality 3 to 4" in seen["system"]  # the mood never widens the occasion's range
