@@ -6,6 +6,10 @@ List every garment you can see, one entry each, counted once across all frames. 
 garment.
 - category and pattern: the closest value; "other" when nothing fits.
 - color: the everyday name a sighted friend would use.
+- color_family: black, white, grey, beige, brown, navy, blue, green, red, pink, purple, yellow, orange, or
+  multi for several colours. Dark denim is navy, mid denim is blue.
+- fabric: what it is most likely made of, which is also its texture: cotton, denim, knit, wool, linen, silk
+  (also satin and other shiny fabrics), leather, synthetic (sporty fabrics, fleece), or other.
 - formality: 1 (home, gym) to 5 (formal event).
 - tactile_cue: one thing a hand can feel to recognise this garment among the others: buttons on the
   collar, a zipper, ribbed knit, a drawstring, a heavy seam.

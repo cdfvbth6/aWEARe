@@ -1,4 +1,4 @@
-"""API contract v0.6: the single source of truth for request and response shapes.
+"""API contract v0.7: the single source of truth for request and response shapes.
 
 Change it only in its own PR, and in that PR regenerate web/src/api/schema.ts (npm run gen:api)
 and update api/fixtures/.
@@ -42,6 +42,39 @@ class Pattern(StrEnum):
     STRIPED = "striped"
     CHECKED = "checked"
     PRINTED = "printed"
+    OTHER = "other"
+
+
+class ColorFamily(StrEnum):
+    """The colour's family, for matching an outfit in code. `color` keeps the everyday name that is spoken."""
+
+    BLACK = "black"
+    WHITE = "white"
+    GREY = "grey"
+    BEIGE = "beige"
+    BROWN = "brown"
+    NAVY = "navy"
+    BLUE = "blue"
+    GREEN = "green"
+    RED = "red"
+    PINK = "pink"
+    PURPLE = "purple"
+    YELLOW = "yellow"
+    ORANGE = "orange"
+    MULTI = "multi"
+
+
+class Fabric(StrEnum):
+    """What the garment is probably made of, which is also how it looks and feels: its texture."""
+
+    COTTON = "cotton"
+    DENIM = "denim"
+    KNIT = "knit"
+    WOOL = "wool"
+    LINEN = "linen"
+    SILK = "silk"
+    LEATHER = "leather"
+    SYNTHETIC = "synthetic"
     OTHER = "other"
 
 
@@ -131,24 +164,35 @@ class Stain(BaseModel):
     kind: str | None = None
 
 
+# What an unexpected label becomes. An unknown colour counts as a strong one: the safe side when matching.
+UNKNOWN_LABEL: dict[str, tuple[type[StrEnum], str]] = {
+    "category": (Category, Category.OTHER),
+    "pattern": (Pattern, Pattern.OTHER),
+    "color_family": (ColorFamily, ColorFamily.MULTI),
+    "fabric": (Fabric, Fabric.OTHER),
+}
+
+
 class GarmentBase(BaseModel):
     """Garment fields shared by the api and the vision model's output (api/ai/schemas.py)."""
 
     category: Category
     color: str = Field(description='in the request lang, e.g. "σκούρο μπλε"')
+    color_family: ColorFamily
     pattern: Pattern
+    fabric: Fabric = Field(description="also the texture: knit, denim, leather, shiny silk or satin")
     formality: Literal[1, 2, 3, 4, 5] = Field(description="1 home/gym … 5 formal")
     tactile_cue: str = Field(description='what the hand can feel, e.g. "κουμπάκια στον γιακά"')
     zone: Zone
     condition: Conditions = Field(description="only what is clearly visible; empty when unsure")
     cleaning_tip: str | None = None
 
-    @field_validator("category", "pattern", mode="before")
+    @field_validator("category", "pattern", "color_family", "fabric", mode="before")
     @classmethod
     def unknown_is_other(cls, value: object, info: ValidationInfo) -> object:
         # An unexpected label from the model must not fail the whole analysis.
-        allowed = Category if info.field_name == "category" else Pattern
-        return value if value in {*allowed} else "other"
+        allowed, fallback = UNKNOWN_LABEL[info.field_name]
+        return value if value in {*allowed} else fallback
 
 
 class DetectedGarment(GarmentBase):

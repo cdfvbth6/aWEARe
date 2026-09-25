@@ -144,3 +144,6 @@ updated if shapes changed.
   always has the last word. Spoken text is warm and natural, like a friend, never gendered for the user.
 - 2026-09-25: every garment has a number for the session (its place in the inventory, from the top left):
   said with it everywhere, asked for by it, and remembered as where the user is. Session memory only.
+- 2026-09-25: outfits match in colour, pattern and texture: the model gets style guidance and the codes
+  `color_family` and `fabric`; code only fixes clashes (two patterns, two strong colours) and stains, and
+  never overrules the model for formality alone, so the rationale always names what the user wears.

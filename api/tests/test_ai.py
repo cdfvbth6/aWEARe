@@ -23,7 +23,9 @@ def raw_garment(zone: str, category: str = "shirt", score: float = 0.0, color: s
     return {
         "category": category,
         "color": color,
+        "color_family": "blue",
         "pattern": "solid",
+        "fabric": "cotton",
         "formality": 3,
         "tactile_cue": "κουμπάκια στον γιακά",
         "zone": zone,
@@ -180,7 +182,8 @@ def test_eval_scores_stains_per_category(monkeypatch, tmp_path):
     from models import Garment
 
     def found(gid, category, level):
-        return Garment(id=gid, category=category, color="μαύρο", pattern="solid", formality=3,
+        return Garment(id=gid, category=category, color="μαύρο", color_family="black", pattern="solid",
+                       fabric="cotton", formality=3,
                        tactile_cue="κουμπιά", zone="center", condition=[], stain={"level": level})
 
     items = [found("g1", "shirt", "likely"), found("g2", "jeans", "none")]

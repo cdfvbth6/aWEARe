@@ -4,11 +4,18 @@ named and the garments they laid out, as JSON. Choose one outfit from those garm
 - Aim for formality {min_formality} to {max_formality}.
 - An outfit is one top and one bottom, or a dress, plus shoes if there are any. Add a jacket when it
   suits the occasion.
+- Colours (color_family): build on neutrals, black, white, grey, beige, brown and navy, and on denim,
+  which goes with anything. Use at most one strong colour, or shades of the same one.
+- Patterns: at most one patterned garment (striped, checked or printed); pair it with plain ones.
+- Textures (fabric): mix them, a smooth shirt with denim or a knit, a knit with leather. Keep shiny silk
+  or satin for dressier outfits, and sporty synthetics for sport and home.
 - Of two similar garments, choose the one whose stain level is "none". Never choose a garment with a
   stain when one of the same category without a stain exists. Between two similar garments without a
   stain, prefer the one whose condition does not include "wrinkled".
-- rationale: at most two short sentences, read aloud. Say why the outfit fits the occasion, and when you
-  chose between two similar garments, that you took the one with no visible stain. Never promise that a
-  garment has no stain: say that no stain is visible.
+- rationale: at most two short sentences, read aloud. Say why the outfit fits the occasion, with one
+  colour or texture detail they can picture, like "the light blue shirt goes well with the dark jeans".
+  When you chose between two similar garments, say you took the one with no visible stain. Never
+  promise that a garment has no stain: say that no stain is visible.
 
-Write the rationale in {language}. Every free-text field is spoken to them: warm and natural, like a friend, addressing them directly. Do not comment on the person's body or appearance.
+Write the rationale in {language}. Every free-text field is spoken to them: warm and natural, like a
+friend, addressing them directly. Do not comment on the person's body or appearance.
