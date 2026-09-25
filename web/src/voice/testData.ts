@@ -19,6 +19,7 @@ export function garment(
     pattern: 'solid',
     fabric: 'cotton',
     formality: 3,
+    wear: [],
     tactile_cue: '',
     zone: 'center',
     condition: [],

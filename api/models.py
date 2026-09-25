@@ -1,4 +1,4 @@
-"""API contract v0.14: the single source of truth for request and response shapes.
+"""API contract v0.15: the single source of truth for request and response shapes.
 
 Change it only in its own PR, and in that PR regenerate web/src/api/schema.ts (npm run gen:api)
 and update api/fixtures/.
@@ -36,6 +36,17 @@ class Category(StrEnum):
     SHOES = "shoes"
     SLEEPWEAR = "sleepwear"  # pyjamas, nightgown, bathrobe, loungewear: never outside
     OTHER = "other"
+
+
+class Wear(StrEnum):
+    """A kind of occasion a garment is meant for; most garments suit several."""
+
+    HOME = "home"  # at home, in bed, lounging
+    SPORT = "sport"
+    CASUAL = "casual"  # coffee, a walk, shopping, school
+    WORK = "work"
+    EVENING = "evening"  # dinner, a date, a party, the theatre
+    FORMAL = "formal"  # a wedding, a ceremony, an interview
 
 
 class Pattern(StrEnum):
@@ -190,7 +201,8 @@ class GarmentBase(BaseModel):
     color_family: ColorFamily
     pattern: Pattern
     fabric: Fabric = Field(description="also the texture: knit, denim, leather, shiny silk or satin")
-    formality: Literal[1, 2, 3, 4, 5] = Field(description="1 only at home or in bed … 5 formal")
+    formality: Literal[1, 2, 3, 4, 5] = Field(description="how dressy: 1 pyjamas, sportswear … 5 formal")
+    wear: list[Wear] = Field(default=[], description="every kind of occasion it suits; empty when unknown")
     tactile_cue: str = Field(description='what the hand can feel, e.g. "κουμπάκια στον γιακά"')
     zone: Zone
     condition: Conditions = Field(description="only what is clearly visible; empty when unsure")
@@ -202,6 +214,11 @@ class GarmentBase(BaseModel):
         # An unexpected label from the model must not fail the whole analysis.
         allowed, fallback = UNKNOWN_LABEL[info.field_name]
         return value if value in {*allowed} else fallback
+
+    @field_validator("wear", mode="before")
+    @classmethod
+    def unknown_wear_is_dropped(cls, value: object) -> object:
+        return [w for w in value if w in {*Wear}] if isinstance(value, list) else value
 
 
 class DetectedGarment(GarmentBase):

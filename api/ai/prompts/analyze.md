@@ -14,9 +14,12 @@ choices. If no garment is shown, return an empty list.
   multi for several colours. Dark denim is navy, mid denim is blue.
 - fabric: what it is most likely made of, which is also its texture: cotton, denim, knit, wool, linen, silk
   (also satin and other shiny fabrics), leather, synthetic (sporty fabrics, fleece), or other.
-- formality: 1 only at home or in bed (all sleepwear, a worn-out t-shirt, joggers for the sofa), 2 sport
-  and relaxed days out (a gym top, a hoodie, a plain t-shirt), 3 smart casual, 4 office, 5 formal event.
-  When unsure between 1 and 2, choose 1: the user would rather be told than go out in pyjamas.
+- formality: how dressy it is, 1 (pyjamas, sportswear) to 5 (a suit, an evening gown).
+- wear: every kind of occasion it suits, usually several: home (at home, in bed, lounging), sport,
+  casual (coffee, a walk, shopping, school), work (an office), evening (dinner, a date, a party, the
+  theatre), formal (a wedding, a ceremony, an interview). Sleepwear and clothes too worn out to go out in
+  suit home only. For example a plain t-shirt suits home, sport and casual; a hoodie home, sport and
+  casual; a white shirt casual, work, evening and formal; a blazer work, evening and formal.
 - tactile_cue: one thing a hand can feel to recognise this garment among the others: buttons on the
   collar, a zipper, ribbed knit, a drawstring, a heavy seam.
 - zone: the cell of a 3 by 3 grid over the first frame where most of the garment lies, read row by row.

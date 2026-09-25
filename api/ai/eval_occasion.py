@@ -40,7 +40,7 @@ FIXTURES = Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "occa
 RUNS = Path(__file__).resolve().parent / "eval_occasion_runs.csv"
 PROMPTS = Path(__file__).resolve().parent / "prompts"
 
-# The occasions scored, as the user would say them: each goes through stylist.formality_range.
+# The occasions scored, as the user would say them: each goes through stylist.read_occasion.
 OCCASIONS = ["σπίτι", "καφές", "γυμναστήριο", "δουλειά", "γάμος"]
 HOME, OUT = "σπίτι", "καφές"
 # Clothing dataset label → the occasions it suits. Labels not listed (shoes, hats, "Not sure") are skipped.
@@ -63,8 +63,8 @@ SUITS: dict[str, list[str]] = {
     "Shirt": ["καφές", "δουλειά", "γάμος"],
     "Blazer": ["δουλειά", "γάμος"],
 }
-# A garment kept home for an occasion out scores this much lower than any formality distance.
-KEPT_HOME = 5
+# A garment kept home for an occasion out scores this much lower than any mismatch.
+KEPT_HOME = 10
 
 
 class Photo(NamedTuple):
@@ -96,12 +96,12 @@ def dataset_photos(folder: Path, per_label: int, seed: int = 0) -> list[Photo]:
 
 
 def suitability(garment: Garment | None, occasion: str) -> int:
-    """Higher is better: minus the formality distance, and much lower when the garment is kept home."""
+    """Higher is better: minus the stylist's own mismatch, and much lower when the garment is kept home."""
     if garment is None:
         return -2 * KEPT_HOME  # nothing found: the lowest score for every occasion
-    allowed = stylist.formality_range(occasion)
-    kept_home = not stylist.wearable(Inventory(items=[garment], frame_issues=[]), allowed).items
-    return -stylist.distance(garment, allowed) - KEPT_HOME * kept_home
+    read = stylist.read_occasion(occasion)
+    kept_home = not stylist.wearable(Inventory(items=[garment], frame_issues=[]), read).items
+    return -stylist.mismatch(garment, read) - KEPT_HOME * kept_home
 
 
 def auroc(positives: list[float], negatives: list[float]) -> float:
