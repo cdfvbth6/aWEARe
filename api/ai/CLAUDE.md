@@ -17,6 +17,8 @@
   The prompt counts each garment once across frames, takes zones from the first frame, and tells a stain
   (same spot in every frame) from glare (moves between frames).
 - `live.py`: one live frame → `LiveView` (garment count and frame issues) with the fast model, 6 s, no retry.
+- `stain.py`: one close-up with a numbered grid → `StainSpot` (cell, kind, tip), main model, low effort.
+  A cell number is a code, like a zone: the only kind of position a prompt may ask for.
 - `recommend.py`: the model proposes, `stylist.enforce()` decides; if the model fails, `stylist.rules_outfit()`.
 - `stylist.py`: pure rules, no network: weather (`weather_rules`: jacket for a cool evening, umbrella for rain),
   occasion → formality range (default for anything unmapped), duplicate without a visible stain wins, then
@@ -25,13 +27,21 @@
 - `prompts/*.md`: one per call, filled by `prompts.load()`. `eval.py`: accuracy on our own photos.
 
 ## Rules
-- Prompts never ask for coordinates (use `Zone`), ids, or prose frame problems (use `FrameIssue`), and
+- Prompts never ask for coordinates (use `Zone`, or a cell of a drawn grid), ids, or prose frame problems (use `FrameIssue`), and
   never claim an item is clean: "no visible stain".
 - The model reports `stain_score`; only `schemas.stain_level()` turns it into a `StainLevel`.
 - Analyze failures are typed errors (there is no rule-based image analysis); recommend always answers.
 - Stay under the web client's 30 s: `llm.DEADLINE_S` covers every attempt.
 - Effort per call is a constant in `analyze.py` / `recommend.py` [PROVISIONAL]; change it with eval data.
 - Tests use a fake provider (`tests/test_ai.py`); never call the real api from tests.
+
+## Stain eval and dataset
+- `python -m ai.eval_stain` (costs API calls): labelled close-ups in `api/tests/fixtures/stains/`, made on
+  the web dataset page (`web/src/camera/dev/stain.html`). Reports hit (a cell the stain touches), near
+  (one cell away, within reach of a searching fingertip), missed, and false alarms on clean close-ups;
+  appends to `eval_stain_runs.csv`. Run it after every change to `stain.md`, the effort or the grid.
+- `python -m ai.stain_dataset coco OUT`: the same close-ups as COCO (`images/`, `labels.json`, id 0 the
+  background) for MediaPipe Model Maker or Roboflow: the stain detector of our own.
 
 ## Eval (`python -m ai.eval --long-edge 1280 --quality 0.85`, from `api/`, costs API calls)
 - Needs 15 to 30 photos of our own clothes in `api/tests/fixtures/` and `labels.json` there (format in

@@ -139,3 +139,8 @@ updated if shapes changed.
 - 2026-09-25: a person helps through a video call: a fresh meet.jit.si room, its link sent with the phone's
   share menu to someone the user chooses, opened as a full page (embedded meet.jit.si ends after 5 min).
   Offered on "θέλω άνθρωπο" and after the second wrong inventory. No volunteer network yet (Step 4).
+- 2026-09-25: filming is a tap, then the guided scan shoots by itself once the view is good; live hints use
+  their own codes (`CaptureHint`), not `FrameIssue`. `stubCapture` deleted.
+- 2026-09-25: stain pointing is a priority. Claude locates the stain once as a cell of a numbered grid (a
+  code, not coordinates), MediaPipe guides the fingertip on the device; our own stain detector (MediaPipe
+  Model Maker) later. Steps in PROGRESS.md > Roadmap > Step 2.

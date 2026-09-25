@@ -12,7 +12,7 @@ export async function captureCloseUp({ signal }: CloseUpOptions): Promise<Captur
   if (!opened.ok) return opened;
   try {
     if (signal.aborted) return { ok: false, reason: 'error' }; // aborted while the camera was opening
-    const result = await captureBest(opened.camera, 'photo');
+    const result = await captureBest(opened.camera, { source: 'photo' });
     return result.ok ? { ok: true, framesB64: result.shot.framesB64 } : result;
   } finally {
     opened.camera.stop();

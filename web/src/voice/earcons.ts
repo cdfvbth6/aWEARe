@@ -21,6 +21,8 @@ const TONES: Record<Earcon, Tone[]> = {
     { hz: 300, at: 0, seconds: 0.15 },
     { hz: 220, at: 0.18, seconds: 0.25 },
   ],
+  // Stain pointing: one short high blip, repeated faster as the fingertip nears the stain.
+  near: [{ hz: 1320, at: 0, seconds: 0.04 }],
 };
 
 export const EARCON_VOLUME = 0.2;

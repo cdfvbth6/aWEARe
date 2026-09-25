@@ -6,6 +6,16 @@ import type { DeviceIssue } from '../voice/types';
 /** 'video': a burst of video frames (fast). 'photo': takePhoto() at full sensor resolution (Chrome, slower). */
 export type CaptureSource = 'video' | 'photo';
 
+/** Draws on a frame after scaling, before JPEG encoding (e.g. the stain grid). */
+export type Annotate = (ctx: CanvasRenderingContext2D, width: number, height: number) => void;
+
+/** How to take a shot. Defaults: video frames, FRAMES_SENT of them, nothing drawn. */
+export interface ShotOptions {
+  source?: CaptureSource;
+  frames?: number;
+  annotate?: Annotate;
+}
+
 /** The frames of one shot and what the dev page shows about them. */
 export interface Shot {
   /** JPEGs as base64, without the "data:" prefix, sharpest first: the first one sets the zones. */

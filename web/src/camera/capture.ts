@@ -14,7 +14,7 @@ import {
 import { fitLongEdge, readPixels } from './frame';
 import { encodeJpeg } from './jpeg';
 import { rankSharpest, regionSharpness, toGray } from './sharpness';
-import type { CaptureSource, ShotResult } from './types';
+import type { CaptureSource, ShotOptions, ShotResult } from './types';
 
 // ImageCapture (takePhoto) exists only in Chromium, so TypeScript's DOM types lack it.
 interface PhotoSettingsLike {
@@ -43,10 +43,13 @@ export function canTakePhoto(): boolean {
 
 /**
  * Waits for the camera to settle, checks the light, takes about a second of video and returns its
- * FRAMES_SENT sharpest frames as JPEGs, sharpest first, within MAX_UPLOAD_B64_CHARS. Nothing is sent when
+ * `frames` sharpest frames as JPEGs, sharpest first, within MAX_UPLOAD_B64_CHARS. Nothing is sent when
  * it is too dark. Every frame is released before this returns.
  */
-export async function captureBest(camera: Camera, source: CaptureSource = 'video'): Promise<ShotResult> {
+export async function captureBest(
+  camera: Camera,
+  { source = 'video', frames: wanted = FRAMES_SENT, annotate }: ShotOptions = {},
+): Promise<ShotResult> {
   const warming = camera.startedAt + WARMUP_MS - performance.now();
   if (warming > 0) await sleep(warming);
   if (camera.video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || camera.track.readyState !== 'live') {
@@ -65,8 +68,8 @@ export async function captureBest(camera: Camera, source: CaptureSource = 'video
     const chosen: number[] = [];
     let size = { width: 0, height: 0 };
     let total = 0;
-    for (const index of order.slice(0, FRAMES_SENT)) {
-      const jpeg = await encodeJpeg(frames[index]);
+    for (const index of order.slice(0, wanted)) {
+      const jpeg = await encodeJpeg(frames[index], undefined, undefined, annotate);
       // Sharpest first, so only the least sharp frames are dropped to fit the upload.
       if (total + jpeg.b64.length > MAX_UPLOAD_B64_CHARS) break;
       total += jpeg.b64.length;

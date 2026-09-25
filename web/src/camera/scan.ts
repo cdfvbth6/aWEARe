@@ -3,10 +3,10 @@
 import { measureBrightness } from './brightness';
 import type { Camera } from './camera';
 import { captureBest } from './capture';
-import { GUIDANCE_INTERVAL_MS, READY_HOLD_MS } from './config';
+import { GUIDANCE_INTERVAL_MS, READY_HOLD_MS, SCAN_TIMEOUT_MS } from './config';
 import { findIssue } from './guidance';
 import { startMotion } from './motion';
-import type { CaptureSource, GuidanceState, Shot, ShotResult } from './types';
+import type { GuidanceState, Shot, ShotOptions, ShotResult } from './types';
 
 export interface ScanHandlers {
   /** Every GUIDANCE_INTERVAL_MS. The UI picks the earcon or hint. */
@@ -18,8 +18,8 @@ export interface ScanHandlers {
 }
 
 export interface ScanOptions {
-  /** Default 'video'. */
-  source?: CaptureSource;
+  /** How each shot is taken; see ShotOptions. */
+  shot?: ShotOptions;
   /** Shoot automatically once every check has passed for READY_HOLD_MS. Default true. */
   autoCapture?: boolean;
   /** One more condition for the automatic shot, e.g. the live view sees a clean frame. Default: none. */
@@ -63,7 +63,7 @@ export function startScan(camera: Camera, handlers: ScanHandlers, opts: ScanOpti
     shooting ??= (async (): Promise<ShotResult> => {
       try {
         handlers.onShutter?.();
-        const result = await captureBest(camera, opts.source);
+        const result = await captureBest(camera, opts.shot);
         if (result.ok && !stopped) {
           stop();
           handlers.onCaptured(result.shot);
@@ -87,4 +87,34 @@ export function startScan(camera: Camera, handlers: ScanHandlers, opts: ScanOpti
 
   const timer = setInterval(tick, GUIDANCE_INTERVAL_MS);
   return { captureNow: shoot, stop };
+}
+
+/**
+ * One guided shot for the voice flow: scans until the view is good and shoots, or shoots anyway after
+ * SCAN_TIMEOUT_MS (nobody can fix a view they cannot see forever; the analysis reports what is wrong). Aborting
+ * the signal ends it with 'error'. The caller owns the camera.
+ */
+export function scanOnce(
+  camera: Camera,
+  handlers: Omit<ScanHandlers, 'onCaptured'>,
+  opts: ScanOptions,
+  signal: AbortSignal,
+): Promise<ShotResult> {
+  return new Promise((resolve) => {
+    const scan = startScan(camera, { ...handlers, onCaptured: (shot) => finish({ ok: true, shot }) }, opts);
+    const timer = setTimeout(() => {
+      void scan.captureNow().then((result) => {
+        if (!result.ok) finish(result);
+      });
+    }, SCAN_TIMEOUT_MS);
+    const onAbort = () => finish({ ok: false, reason: 'error' });
+    signal.addEventListener('abort', onAbort, { once: true });
+
+    function finish(result: ShotResult): void {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', onAbort);
+      scan.stop();
+      resolve(result);
+    }
+  });
 }

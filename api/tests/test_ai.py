@@ -339,3 +339,35 @@ def test_analyze_passes_the_condition_through(client, replies):
     replies.append({"garments": [raw_garment("center", condition=["wrinkled", "inside_out"])], "frame_issues": []})
     body = client.post("/api/analyze", json={"images_b64": [JPEG]}).json()
     assert body["items"][0]["condition"] == ["wrinkled", "inside_out"]
+
+
+STAINED = INVENTORY["items"][0]  # g1: coffee on the right sleeve
+
+
+def test_stain_asks_the_main_model_for_a_grid_cell(client, replies, seen):
+    replies.append({"cell": 13, "kind": "καφές", "cleaning_tip": "Κρύο νερό από την ανάποδη."})
+    body = client.post("/api/stain", json={"image_b64": JPEG, "garment": STAINED}).json()
+    assert body == {"cell": 13, "kind": "καφές", "cleaning_tip": "Κρύο νερό από την ανάποδη."}
+    assert seen[0]["model"] == llm.MODEL and seen[0]["effort"] == "low"
+    assert seen[0]["images"] == [("image/jpeg", JPEG)]
+
+
+def test_no_visible_stain_is_no_cell_not_a_guess(client, replies):
+    replies.append({"cell": None, "kind": None, "cleaning_tip": None})
+    body = client.post("/api/stain", json={"image_b64": JPEG, "garment": STAINED}).json()
+    assert body == {"cell": None, "kind": None, "cleaning_tip": None}
+
+
+def test_stain_tip_in_latin_letters_is_retried_for_greek(client, replies):
+    replies += [
+        {"cell": 3, "kind": "coffee", "cleaning_tip": "Cold water."},
+        {"cell": 3, "kind": "καφές", "cleaning_tip": "Κρύο νερό."},
+    ]
+    body = client.post("/api/stain", json={"image_b64": JPEG, "garment": STAINED, "lang": "el"}).json()
+    assert body["kind"] == "καφές"
+
+
+def test_stain_bad_image_never_reaches_the_model(client, replies, seen):
+    response = client.post("/api/stain", json={"image_b64": "not base64!", "garment": STAINED})
+    assert response.json()["code"] == "bad_image"
+    assert seen == []

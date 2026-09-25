@@ -1,10 +1,9 @@
 // Video capture for the voice flow: live spoken guidance while the user films, then the sharpest frames.
 import type { CaptureOptions, CaptureResult } from '../voice/deps';
 import { startCamera, type Camera } from './camera';
-import { SCAN_TIMEOUT_MS } from './config';
 import { hintKey, pickHint, shouldSpeak, type LastHint } from './hints';
 import { grabLiveFrame, startLive, type Look } from './live';
-import { startScan } from './scan';
+import { scanOnce } from './scan';
 import type { ShotResult } from './types';
 
 /**
@@ -26,17 +25,17 @@ export async function capture({ onHint, signal }: CaptureOptions, look?: Look): 
   }
 }
 
-function guidedShot(
+async function guidedShot(
   camera: Camera,
   onHint: CaptureOptions['onHint'],
   signal: AbortSignal,
   look: Look | undefined,
 ): Promise<ShotResult> {
-  return new Promise((resolve) => {
-    const live = look ? startLive(() => grabLiveFrame(camera.video), look) : null;
-    let last: LastHint = null;
-    let spokenCount: number | null = null;
-    const scan = startScan(
+  const live = look ? startLive(() => grabLiveFrame(camera.video), look) : null;
+  let last: LastHint = null;
+  let spokenCount: number | null = null;
+  try {
+    return await scanOnce(
       camera,
       {
         onState({ issue }) {
@@ -48,25 +47,11 @@ function guidedShot(
           onHint(hint);
         },
         onShutter: () => onHint({ kind: 'recording' }),
-        onCaptured: (shot) => finish({ ok: true, shot }),
       },
       { canShoot: live ? () => live.clear() : undefined },
+      signal,
     );
-    // Nobody can fix a view they cannot see forever: shoot anyway, and analyze reports what is wrong.
-    const timer = setTimeout(() => {
-      void scan.captureNow().then((result) => {
-        if (!result.ok) finish(result);
-      });
-    }, SCAN_TIMEOUT_MS);
-    const onAbort = () => finish({ ok: false, reason: 'error' });
-    signal.addEventListener('abort', onAbort, { once: true });
-
-    function finish(result: ShotResult): void {
-      clearTimeout(timer);
-      signal.removeEventListener('abort', onAbort);
-      live?.stop();
-      scan.stop();
-      resolve(result);
-    }
-  });
+  } finally {
+    live?.stop();
+  }
 }
