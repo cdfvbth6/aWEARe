@@ -25,6 +25,7 @@ from models import (
     Pattern,
     Recommendation,
     StainLevel,
+    StainSide,
     Weather,
 )
 
@@ -185,9 +186,12 @@ def _unclash(outfit: list[Garment], inventory: Inventory, allowed: FormalityRang
 def stain_warning(garment: Garment, lang: Lang) -> str:
     likely = garment.stain.level == StainLevel.LIKELY
     where = f": {garment.stain.location}" if garment.stain.location else ""
+    back = garment.stain.side == StainSide.BACK
     if lang == "el":
-        return f"Προσοχή, {'λεκές' if likely else 'πιθανός λεκές'} στο ρούχο χρώματος {garment.color}{where}."
-    return f"Note: {'a stain' if likely else 'a possible stain'} on the {garment.color} item{where}."
+        on = "στην πίσω πλευρά του ρούχου" if back else "στο ρούχο"
+        return f"Προσοχή, {'λεκές' if likely else 'πιθανός λεκές'} {on} χρώματος {garment.color}{where}."
+    on = "on the back of the" if back else "on the"
+    return f"Note: {'a stain' if likely else 'a possible stain'} {on} {garment.color} item{where}."
 
 
 def _finish(outfit: list[Garment], rationale: str, lang: Lang) -> Recommendation:

@@ -89,6 +89,7 @@ export const en: Messages = {
     ASK_OCCASION: 'Speak: say the occasion',
     ASK_PLACE: 'Speak: say the city',
     CAPTURE: 'Record video',
+    FLIP: 'Record the back',
     ANALYZING: 'Please wait, analyzing clothes',
     CONFIRM: 'Speak: yes or no',
     RECOMMEND: 'Please wait, preparing a suggestion',
@@ -109,6 +110,7 @@ export const en: Messages = {
     ASK_PLACE: 'Tap the screen and say which city you will be in today, so I can check the weather. Or say "skip".',
     CAPTURE:
       'Lay the clothes on a surface and hold the phone above them, screen facing you. Tap to record and hold the phone still until I say I am done. Press and hold for a command.',
+    FLIP: 'Turn every item over where it lies and tap for the second recording. To skip it, press and hold and say "skip".',
     ANALYZING: 'Analyzing the clothes, one moment.',
     CONFIRM: 'Tap and say "yes" if the list is right, or "no" to record again.',
     RECOMMEND: 'Preparing the suggestion, one moment.',
@@ -130,12 +132,12 @@ export const en: Messages = {
     faster: ['faster', 'speed up', 'more quickly'],
     label: ['label', 'care label', 'washing label', 'read the label'],
     back: ['back', 'go back', 'cancel'],
-    skip: ['skip', 'no', 'nowhere', 'not sure'],
 
     list: ['list', 'which are they', 'all the clothes'],
     where: ['where were we', 'where am i'],
     // Not "video call": dressing for a video call is an occasion.
     call: ['volunteer', 'human', 'a person', 'someone to help'],
+    skip: ['skip', 'no', 'nowhere', 'not sure', 'front only'],
     shop: ['shopping', 'what to buy', 'shopping ideas'],
     remember: ['remember me', 'keep my profile'],
     forget: ['forget me', 'delete my profile'],
@@ -155,6 +157,8 @@ export const en: Messages = {
   weatherUnknown: 'I could not find the weather for that city, so I am choosing without it.',
   occasionAck: (occasion) => `Okay: ${occasion}.`,
   captureInstructions: 'Lay the clothes on a surface, hold the phone still above them and tap the screen.',
+  flipInstructions: 'Good, that was the front. Now turn every item over where it lies and tap, so I can see the back too.',
+  frontOnlyNote: 'I only looked at the front, so a stain on the back may have escaped me.',
   tooDark: 'It is too dark. Turn on a light and tap again.',
   noCamera: `I cannot access the camera. ${ALLOW_STEPS}`,
   captureError: 'Recording failed. Tap again.',
@@ -228,8 +232,11 @@ export const en: Messages = {
   needsInventory: 'First I need to film the clothes.',
   stainNone: 'I did not see a stain on the clothes.',
   stainIntro: (item, n) =>
-    `The stain is on ${garmentNth(n)}, ${named(item)}${item.stain.location ? `: ${item.stain.location}` : ''}. I will guide your hand to it.`,
-  stainCloseup: 'Hold the phone steady, a hand above the garment, and tap the screen.',
+    `The stain is on ${garmentNth(n)}, ${named(item)}${item.stain.side === 'back' ? ', on the back' : ''}${item.stain.location ? `: ${item.stain.location}` : ''}. I will guide your hand to it.`,
+  stainCloseup: (item) =>
+    item.stain.side === 'back'
+      ? 'Turn it over to its back, hold the phone steady a hand above it, and tap the screen.'
+      : 'Hold the phone steady, a hand above the garment, and tap the screen.',
   stainSearching: 'Looking for the stain…',
   stainPoint: 'Found it. Point with your finger and I will guide you.',
   stainMoved: 'Keep the phone still, as before.',
@@ -250,7 +257,8 @@ export const en: Messages = {
       care.scrub_stain === null ? '' : care.scrub_stain ? ' You can rub it gently.' : ' Do not rub it: dab it gently with a cloth.';
     return `${care.stain_care ?? ''}${rub}`;
   },
-  careFindStain: 'If you want me to guide you to the stain, press and hold and say "find the stain".',
+  careFindStain: (item) =>
+    `${item.stain.side === 'back' ? 'The stain is on the back. ' : ''}If you want me to guide you to it, press and hold and say "find the stain".`,
   careLoads: (plan, items) => {
     // By number, the one each garment was given: the user sorts them into piles by it.
     const names = (ids: string[]) => ids.map((id) => items.findIndex((item) => item.id === id) + 1).filter(Boolean).map(nth);

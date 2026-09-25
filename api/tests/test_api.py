@@ -206,3 +206,12 @@ def test_stain_close_up_over_the_limit_is_bad_image(client: TestClient):
 def test_stain_needs_the_garment(client: TestClient):
     response = client.post("/api/stain", json={"image_b64": SECRET})
     assert response.json() == {"code": "bad_request", "retryable": False}
+
+
+def test_the_back_is_optional_and_both_sides_share_one_size_limit(client: TestClient):
+    assert client.post("/api/analyze", json={"images_b64": [SECRET], "back_images_b64": [SECRET]}).status_code == 200
+    half = "a" * (MAX_IMAGES_B64_CHARS // 2 + 1)  # each side fits, together they don't
+    response = client.post("/api/analyze", json={"images_b64": [half], "back_images_b64": [half]})
+    assert response.json() == {"code": "bad_image", "retryable": False}
+    too_many = client.post("/api/analyze", json={"images_b64": [SECRET], "back_images_b64": [SECRET] * (MAX_FRAMES + 1)})
+    assert too_many.json()["code"] == "bad_image"

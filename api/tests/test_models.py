@@ -66,7 +66,7 @@ def test_the_camera_sends_what_analyze_accepts():
         return int(re.search(rf"export const {name} = ([\d_]+);", config).group(1))
 
     assert 1 <= constant("FRAMES_SENT") <= MAX_FRAMES
-    assert constant("MAX_UPLOAD_B64_CHARS") <= MAX_IMAGES_B64_CHARS
+    assert 2 * constant("MAX_UPLOAD_B64_CHARS") <= MAX_IMAGES_B64_CHARS  # front and back in one request
     assert constant("STAIN_GRID") == STAIN_GRID  # the web draws the grid the prompt describes
 
 

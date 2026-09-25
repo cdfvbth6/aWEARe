@@ -531,3 +531,21 @@ def test_the_key_hint_shows_only_what_the_console_shows(monkeypatch):
     monkeypatch.delenv("ANTHROPIC_API_KEY")
     assert llm.key_hint() is None
 
+
+def test_the_model_sees_the_front_then_the_back_and_says_the_side(client, replies, seen):
+    replies.append({"garments": [raw_garment("center", score=STAIN_LIKELY_FROM, stain_side="back")], "frame_issues": []})
+    body = client.post("/api/analyze", json={"images_b64": [JPEG], "back_images_b64": [PNG]}).json()
+    assert seen[0]["images"] == [("image/jpeg", JPEG), ("image/png", PNG)]
+    assert body["items"][0]["stain"]["side"] == "back"
+
+
+def test_without_the_back_no_stain_can_be_on_the_back(client, replies):
+    replies.append({"garments": [raw_garment("center", score=STAIN_LIKELY_FROM, stain_side="back")], "frame_issues": []})
+    body = client.post("/api/analyze", json={"images_b64": [JPEG]}).json()
+    assert body["items"][0]["stain"]["side"] == "front"
+
+
+def test_a_garment_without_a_stain_has_no_side(client, replies):
+    replies.append({"garments": [raw_garment("center", score=0.0, stain_side="back")], "frame_issues": []})
+    body = client.post("/api/analyze", json={"images_b64": [JPEG], "back_images_b64": [JPEG]}).json()
+    assert "side" not in body["items"][0]["stain"]

@@ -8,7 +8,7 @@ import re
 from pydantic import BaseModel, Field
 
 from ai.llm import InvalidOutput
-from models import DetectedGarment, FrameIssue, GarmentBase, GarmentCare, Lang, Stain, StainLevel
+from models import DetectedGarment, FrameIssue, GarmentBase, GarmentCare, Lang, Stain, StainLevel, StainSide
 
 # Raw score → spoken level. The only definition of these thresholds [PROVISIONAL]: tune them with eval.py.
 STAIN_POSSIBLE_FROM = 0.35
@@ -17,6 +17,7 @@ STAIN_LIKELY_FROM = 0.7
 
 class LlmGarment(GarmentBase):
     stain_score: float = Field(description="0 = no stain seen … 1 = surely a stain")
+    stain_side: StainSide | None = None
     stain_location: str | None = None
     stain_kind: str | None = None
 
@@ -43,13 +44,16 @@ def stain_level(score: float) -> StainLevel:
     return StainLevel.NONE
 
 
-def to_detected(garment: LlmGarment) -> DetectedGarment:
+def to_detected(garment: LlmGarment, back_seen: bool) -> DetectedGarment:
+    """`back_seen`: the back was sent too. Without it no stain can be on the back, whatever the model says."""
     level = stain_level(garment.stain_score)
     stained = level != StainLevel.NONE
+    side = garment.stain_side if back_seen and garment.stain_side else StainSide.FRONT
     return DetectedGarment(
-        **garment.model_dump(exclude={"stain_score", "stain_location", "stain_kind", "cleaning_tip"}),
+        **garment.model_dump(exclude={"stain_score", "stain_side", "stain_location", "stain_kind", "cleaning_tip"}),
         stain=Stain(
             level=level,
+            side=side if stained else None,
             location=garment.stain_location if stained else None,
             kind=garment.stain_kind if stained else None,
         ),
