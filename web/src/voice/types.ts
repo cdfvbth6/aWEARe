@@ -14,13 +14,15 @@ export type Phase =
   | 'LOCATE'
   | 'LABEL'
   | 'READING_LABEL'
+  | 'STAIN'
   | 'CALL'
   | 'DONE';
 
-export type Earcon = 'listening' | 'working' | 'done' | 'error';
+export type Earcon = 'listening' | 'working' | 'done' | 'error' | 'near';
 export type Command =
   | 'end'
   | 'call'
+  | 'stain'
   | 'repeat'
   | 'help'
   | 'stop'
@@ -39,6 +41,8 @@ export type Access = 'unknown' | 'prompt' | 'granted' | 'denied';
 export type CaptureFailure = 'too_dark' | 'no_camera' | 'error';
 /** LOCATE: which way to move the hand to reach the garment, or 'found' once the fingertip rests on it. */
 export type GuideHint = 'left' | 'right' | 'up' | 'down' | 'noHand' | 'found';
+/** How stain pointing ended: touched, no stain on the close-up, stopped, guidance timed out, or a camera failure. */
+export type StainOutcome = 'found' | 'not_found' | 'aborted' | 'timeout' | CaptureFailure;
 /** What the phone's own checks ask the user to fix while filming. */
 export type DeviceIssue = 'dark' | 'tilted' | 'shaky';
 /**

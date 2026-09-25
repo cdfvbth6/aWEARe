@@ -19,6 +19,11 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → ANALYZING → C
   A garment's condition follows as a hedged second sentence: "Ίσως θέλει σιδέρωμα."
   Each item also starts hand guidance (after the speech ends): directions until "Εκεί είναι", which
   ends it. Guidance is extra help: if it cannot start, the spoken location still stands.
+- STAIN, on "βρες τον λεκέ" whenever there is an inventory (not while the backend works): hand guidance to
+  the stained garment's zone (a tap skips it), "κράτα το κινητό… και πάτα", a tap takes the close-up
+  (`camera/stain.ts`), "Ψάχνω τον λεκέ…" with working ticks, then directions and a quickening `near`
+  earcon to the stain, and "Εκεί είναι, μάλλον καφές." plus the tip. A tap then (or "όχι" at any
+  time) goes back where the user was. No stain on the close-up is said as such, never "clean".
 - CALL, from any step on "θέλω άνθρωπο"/"εθελοντής", or after the second miss of the analysis (an "όχι"
   to the inventory, or no clothes seen; network failures don't count): a tap opens
   the share menu with a new call link (`src/call/`), a second tap wipes the session and opens the call.

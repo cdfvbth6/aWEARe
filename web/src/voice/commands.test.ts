@@ -72,6 +72,11 @@ describe('call command', () => {
     expect(matchCommand(['I want a human'], en.commands, all)).toBe('call');
   });
 
+  it('"βρες τον λεκέ" is the stain command', () => {
+    expect(matchCommand(['βρες τον λεκέ'], el.commands, all)).toBe('stain');
+    expect(matchCommand(['find the stain'], en.commands, all)).toBe('stain');
+  });
+
   it('wins over "βοήθεια" when a person is asked for', () => {
     expect(matchCommand(['βοήθεια από άνθρωπο'], el.commands, order)).toBe('call');
     expect(matchCommand(['βοήθεια'], el.commands, order)).toBe('help');

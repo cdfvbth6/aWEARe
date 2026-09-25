@@ -7,6 +7,13 @@
 - Permission (`access.ts`): `watchAccess` reads camera and microphone through the Permissions API, and
   `requestAccess` opens both at once (one browser dialog) and closes them at once. The voice flow decides
   when, so no dialog ever pops up in the middle of filming.
+- Stain pointing (`stain.ts`, Roadmap Step 2 priority): one camera session for the close-up and the
+  pointing, so the frame the stain was found on is the frame the fingertip is guided on. `scanOnce` takes
+  one sharp frame, `grid.ts` draws the numbered `STAIN_GRID` grid on it, `/api/stain` answers the cell,
+  and `followFingertip` (shared with LOCATE) guides to `cellRect(cell)`. The tilt is watched: a phone
+  that moved hears "κράτα το κινητό σταθερό".
+- Stain dataset page (`dev/stain.html`): a close-up of our own clothes, a box dragged around each stain,
+  and three downloads (raw JPEG, the same with the grid, label JSON) for `api/tests/fixtures/stains/`.
 - Live view (`live.ts`, wired in `App.tsx`): a 640 px frame to `/api/live` every 2.5 s, never two at once.
   Its framing problems and garment count become hints (`pickHint` in `hints.ts`: phone fixes first, then
   framing, then the count when it changes), and the automatic shot waits for a fresh clean view. After

@@ -3,6 +3,7 @@ import { createCall } from './call/call';
 import { captureCloseUp } from './camera/closeup';
 import { requestAccess, watchAccess } from './camera/access';
 import { guide } from './camera/hand';
+import { pointStain } from './camera/stain';
 import { capture } from './camera/video';
 import { langFromUrl } from './i18n';
 import type { VoiceDeps } from './voice/deps';
@@ -20,6 +21,8 @@ const deps: VoiceDeps = {
   captureCloseUp,
 
   guide,
+  pointStain: (garment, lang, options) =>
+    pointStain((closeupB64) => api.stain({ image_b64: closeupB64, garment, lang }), options),
   shareCall: call.share,
   joinCall: call.join,
   analyze: api.analyze,

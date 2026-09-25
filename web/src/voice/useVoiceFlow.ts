@@ -6,7 +6,15 @@ import { strings, type Lang } from '../i18n';
 import type { CaptureResult, VoiceDeps } from './deps';
 import { createEarcons } from './earcons';
 import { vibrate } from './haptics';
-import { initialState, isBusy, transition, type Effect, type FlowEvent, type FlowState } from './flow';
+import {
+  initialState,
+  isBusy,
+  isPointingStain,
+  transition,
+  type Effect,
+  type FlowEvent,
+  type FlowState,
+} from './flow';
 import { createListener } from './stt';
 import { createSpeaker } from './tts';
 import type { GuideHint } from './types';
@@ -29,6 +37,8 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang) {
   const filming = useRef<AbortController | null>(null);
   /** The running hand guidance in LOCATE; aborted on the next item or when guidance ends. */
   const guiding = useRef<AbortController | null>(null);
+  /** The running stain pointing camera session; aborted when a new one starts or the flow moves on. */
+  const pointing = useRef<AbortController | null>(null);
 
   const dispatch = useCallback((event: FlowEvent) => {
     const { state: next, effects } = transition(stateRef.current, event);
@@ -116,6 +126,32 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang) {
             .catch(() => console.warn('hand guidance unavailable'));
           break;
         }
+        case 'pointStain': {
+          pointing.current?.abort();
+          const controller = new AbortController();
+          pointing.current = controller;
+          const { signal } = controller;
+          // Events from an aborted session would describe a stain on a frame that is gone: drop them.
+          const send = (event: FlowEvent) => {
+            if (!signal.aborted) dispatch(event);
+          };
+          api
+            .pointStain(effect.garment, effect.lang, {
+              onFix: (issue) => send({ type: 'STAIN_FIX', issue }),
+              onLocating: () => send({ type: 'STAIN_LOCATING' }),
+              onLocated: (spot) => send({ type: 'STAIN_LOCATED', kind: spot.kind, tip: spot.cleaning_tip }),
+              onHint: (hint) => send({ type: 'STAIN_HINT', hint }),
+              onBeep: () => {
+                if (!signal.aborted) earcons.play('near');
+              },
+              signal,
+            })
+            .then(
+              (outcome) => send({ type: 'STAIN_ENDED', outcome }),
+              () => send({ type: 'STAIN_ENDED', outcome: 'error' }),
+            );
+          break;
+        }
         case 'shareCall':
           // Synchronous up to navigator.share(): the share menu opens only inside the tap.
           void api
@@ -184,6 +220,14 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang) {
     guiding.current = null;
   }, [guidingNow]);
 
+  // Stain pointing ends (touched, "όχι", "τέλος", idle timeout): the camera turns off.
+  const pointingNow = isPointingStain(state);
+  useEffect(() => {
+    if (pointingNow) return;
+    pointing.current?.abort();
+    pointing.current = null;
+  }, [pointingNow]);
+
   // Screen stays on from the first tap until the session ends.
   const inSession = state.phase !== 'IDLE' && state.phase !== 'DONE';
   useEffect(() => (inSession ? keepScreenOn() : undefined), [inSession]);
@@ -201,6 +245,7 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang) {
       io.current?.listener.abort();
       filming.current?.abort();
       guiding.current?.abort();
+      pointing.current?.abort();
     },
     [],
   );

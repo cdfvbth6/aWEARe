@@ -20,6 +20,7 @@ from ai.care_label import read_care_label
 from ai.live import look
 from ai.llm import AiError
 from ai.recommend import recommend_outfit
+from ai.stain import locate_stain
 from ai.stylist import formality_range, weather_rules
 from logs import log_request
 from models import (
@@ -36,6 +37,8 @@ from models import (
     LiveView,
     Recommendation,
     RecommendRequest,
+    StainRequest,
+    StainSpot,
     Weather,
     assign_ids,
 )
@@ -72,6 +75,7 @@ class Fixtures(NamedTuple):
     care_label: CareLabel
     live_view: LiveView
     weather: Weather
+    stain_spot: StainSpot
 
 
 def load_fixtures() -> Fixtures:
@@ -86,6 +90,7 @@ def load_fixtures() -> Fixtures:
         care_label=CareLabel.model_validate_json(read("care_label")),
         live_view=LiveView.model_validate_json(read("live")),
         weather=Weather.model_validate_json(read("weather")),
+        stain_spot=StainSpot.model_validate_json(read("stain")),
     )
 
 
@@ -165,6 +170,11 @@ def create_app(mock: bool | None = None, origins: list[str] | None = None) -> Fa
     def live(request: LiveRequest) -> LiveView:
         """Framing feedback while the user films; the web client calls it every few seconds."""
         return fixtures.live_view if fixtures else look(request)
+
+    @app.post("/api/stain", responses=ERROR_RESPONSES)
+    def stain(request: StainRequest) -> StainSpot:
+        """The grid cell of a stain on a close-up, so the web can guide the user's fingertip to it."""
+        return fixtures.stain_spot if fixtures else locate_stain(request)
 
     return app
 

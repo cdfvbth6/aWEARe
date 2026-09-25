@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>aWEARe · stain dataset</title>
+    <style>
+      body { font: 16px/1.4 system-ui, sans-serif; margin: 0; padding: 12px; background: #111; color: #eee; }
+      video, canvas { display: block; width: 100%; max-height: 50vh; object-fit: contain; background: #000; }
+      canvas { touch-action: none; }
+      .row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; align-items: center; }
+      button, select, input { font-size: 18px; padding: 10px 14px; }
+      pre { white-space: pre-wrap; background: #222; padding: 8px; margin: 8px 0; }
+      .note { color: #aaa; font-size: 14px; }
+    </style>
+  </head>
+  <body>
+    <p class="note">
+      Stain dataset page (roles B and C). Not part of the app. Only our own clothes. Hold the phone a hand above
+      the garment, take a close-up, drag a box around each stain (none for a clean close-up), then save. Put the
+      three files in api/tests/fixtures/stains/.
+    </p>
+    <video id="video" muted playsinline></video>
+    <div class="row">
+      <button id="start">Start camera</button>
+      <button id="shoot" disabled>Take close-up</button>
+    </div>
+    <div class="row">
+      <select id="category">
+        <option>shirt</option><option>tshirt</option><option>trousers</option><option>jeans</option>
+        <option>jacket</option><option>dress</option><option>skirt</option><option>shoes</option>
+        <option selected>other</option>
+      </select>
+      <input id="color" placeholder="color, e.g. γαλάζιο" />
+    </div>
+    <canvas id="image" hidden></canvas>
+    <div class="row">
+      <button id="undo" disabled>Undo box</button>
+      <button id="save" disabled>Save sample</button>
+    </div>
+    <pre id="status"></pre>
+    <script type="module" src="./stain.ts"></script>
+  </body>
+</html>
