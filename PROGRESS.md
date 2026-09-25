@@ -15,16 +15,16 @@ Read it before you start a task. Update it in the same PR as your change.
 ## Status board (updated 2026-09-25)
 | Role | Area | Current task | Branch | State |
 |---|---|---|---|---|
-| A | Voice & UX | Step 0: tap-to-talk, STT/TTS, flow, "επανάλαβε" | `main` | In main. 36 tests pass, works in desktop Chrome with stubs. Next: phone test with TalkBack |
+| A | Voice & UX | Step 0: tap-to-talk, STT/TTS, flow, "επανάλαβε" | `main` | In main. Talks to the real `MOCK=1` api (camera still stubbed). Next: phone test with TalkBack |
 | B | Camera & CV | Step 0: capture, brightness check, JPEG | `b-camera` | Branch created, no commits yet |
-| C | AI & stylist | Step 0: analyze prompt, stylist rules | none | Not started |
-| D | Backend | Step 0: scaffold, contract, MOCK mode, deploy | `main` | Web scaffold (drafted by A) is in main without D's review. `api/` and the contract not started |
+| C | AI & stylist | Step 0: analyze prompt, stylist rules | none | Not started. The api answers 503 without `MOCK=1` until `api/ai/` exists |
+| D (same person as A) | Backend | Step 0: scaffold, contract, MOCK mode, deploy | `d/api-mock` | Contract, fixtures, `MOCK=1` api, typed web client done; 9 api tests. Left: HTTPS deploy |
 
 ## Next up (in order, each one unblocks others)
-1. D: review the web scaffold now in `main` (`web/`: package.json, vite.config.ts, tsconfig.json) and fix anything in a follow-up PR.
-2. D: Pydantic contract, `contracts/fixtures/` and the `MOCK=1` api. Then A replaces the voice stubs with the api client.
-3. B: `capture()` in `web/src/camera/`, returning `CaptureResult` from `web/src/voice/deps.ts`.
-4. A: HTTPS tunnel and a phone test with TalkBack.
+1. C: `api/ai/llm.py` + analyze prompt + stylist rules, called from `analyze()` and `recommend()` in `api/main.py` when `MOCK` is off.
+2. B: `capture()` in `web/src/camera/`, returning `CaptureResult` from `web/src/voice/deps.ts`; then swap `stubCapture` in `web/src/App.tsx`.
+3. D: HTTPS deploy (Vercel for web with `VITE_API_URL`, Render or Railway for api with `MOCK=1` and `ALLOWED_ORIGINS`).
+4. A: phone test with TalkBack on the deployed URL.
 
 ## Roadmap (current: Step 0)
 **Step 0: Core loop (demo must-have)**
@@ -71,3 +71,5 @@ volunteer network. Needs accounts + DB, so it must be a separate opt-in product.
 - 2026-09-25 · A · `a/voice-flow` · Replaced dash-line dividers in flow.ts comments (no double dashes rule).
 - 2026-09-25 · docs · `docs/progress` · Added PROGRESS.md and moved the Roadmap and open questions here from CLAUDE.md. New CLAUDE.md rules: single source of truth, no bloat, log every change here, no double dashes.
 - 2026-09-25 · A · `main` · Squash-merged `docs/progress`, `d/web-scaffold` and `a/voice-flow` into main at the team's request, before D's review of the scaffold.
+- 2026-09-25 · D · `d/api-mock` · FastAPI api: Pydantic contract v0 (`api/models.py`), fixtures, `MOCK=1`, CORS from env, timing-only logs, 422 errors never echo the input, 9 tests. The same person now covers A and D.
+- 2026-09-25 · D · `d/api-mock` · Web: `src/api/schema.ts` generated from the contract (`npm run gen:api`) and a typed client with a 30 s timeout. Voice now imports its types from `src/api` and its test data from `contracts/fixtures/` (one source each); analyze/recommend stubs removed. `frame_issues` and `warnings` made required, as in the contract.

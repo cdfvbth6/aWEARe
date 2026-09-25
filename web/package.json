@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "typecheck": "tsc",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "gen:api": "npx -y openapi-typescript@7 http://localhost:8000/openapi.json -o src/api/schema.ts"
   },
   "dependencies": {
     "react": "^19.3.0",

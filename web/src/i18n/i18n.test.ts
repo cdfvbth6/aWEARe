@@ -18,8 +18,8 @@ describe('inventorySummary', () => {
     expect(el.inventorySummary(items)).toBe('Βλέπω επτά ρούχα: τρεις μπλούζες, δύο παντελόνια και δύο ζακέτες.');
   });
 
-  it('handles a single item and unknown categories', () => {
-    expect(el.inventorySummary([garment('g1', 'scarf', 'κόκκινο')])).toBe('Βλέπω ένα ρούχο: ένα άλλο ρούχο.');
+  it('handles a single item and the "other" category', () => {
+    expect(el.inventorySummary([garment('g1', 'other', 'κόκκινο')])).toBe('Βλέπω ένα ρούχο: ένα άλλο ρούχο.');
     expect(el.inventorySummary([garment('g1', 'tshirt', 'άσπρη')])).toBe('Βλέπω ένα ρούχο: μία μπλούζα.');
   });
 

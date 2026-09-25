@@ -155,14 +155,16 @@ See PROGRESS.md: Status board, Next up, Roadmap (Steps 0 to 4), Open questions a
   Decision log updated if a decision changed.
 - Never commit `.env`, photos of real users, or model weights over 50 MB.
 
-## Commands (fill in after the scaffold)
+## Commands
 ```bash
 cd web && npm install && npm run dev -- --host   # phone needs HTTPS: tunnel (cloudflared/ngrok) or Vercel preview
-cd web && npx openapi-typescript http://localhost:8000/openapi.json -o src/api/schema.ts
-cd api && python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
-cd api && MOCK=1 uvicorn main:app --reload --port 8000
+cd web && npm test && npm run typecheck
+cd web && npm run gen:api   # api must be running; regenerates src/api/schema.ts from api/models.py
+cd api && python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt   # Windows: .venv\Scripts\activate
+cd api && MOCK=1 uvicorn main:app --reload --port 8000 --no-access-log   # PowerShell: $env:MOCK=1; uvicorn …
 cd api && pytest
 ```
+`--no-access-log`: uvicorn's access log records client IPs and query strings; our own log keeps only timings.
 
 ## Testing & definition of done
 - `api/tests/fixtures/`: 15–30 photos of our own clothes, incl. two near-identical items, one of them stained.
