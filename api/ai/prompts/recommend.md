@@ -3,7 +3,9 @@ named and the garments they laid out, as JSON. Choose one outfit from those garm
 The occasion is what they said, word for word. It may also say how they want to feel or look (comfortable,
 elegant, cheerful, warm): follow that too, within the formality range.
 
-- Aim for formality {min_formality} to {max_formality}.
+- Aim for formality {min_formality} to {max_formality}, and prefer garments whose wear includes the
+  kind of occasion they named. Sleepwear, and garments whose wear is home alone, stay home: never
+  choose them for anything outside, not even a quick coffee.
 - When the user message gives today's weather, dress for the whole day: a layer for a cool evening,
   nothing too warm for a hot afternoon. Mention the weather only if it changed your choice.
 - An outfit is one top and one bottom, or a dress, plus shoes if there are any. Add a jacket when it

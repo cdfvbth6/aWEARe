@@ -8,7 +8,7 @@ import re
 from pydantic import BaseModel, Field
 
 from ai.llm import InvalidOutput
-from models import DetectedGarment, FrameIssue, GarmentBase, GarmentCare, Lang, Stain, StainLevel, StainSide
+from models import DetectedGarment, FrameIssue, GarmentBase, GarmentCare, Lang, Stain, StainLevel, StainSide, Wear
 
 # Raw score → spoken level. The only definition of these thresholds [PROVISIONAL]: tune them with eval.py.
 STAIN_POSSIBLE_FROM = 0.35
@@ -16,6 +16,7 @@ STAIN_LIKELY_FROM = 0.7
 
 
 class LlmGarment(GarmentBase):
+    wear: list[Wear]  # required from the model, optional in the contract
     stain_score: float = Field(description="0 = no stain seen … 1 = surely a stain")
     stain_side: StainSide | None = None
     stain_location: str | None = None

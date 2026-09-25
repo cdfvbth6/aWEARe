@@ -30,12 +30,16 @@
   (whites never with darks), the load at its gentlest temperature, darks at most 30°, colours and lights
   40°, delicates 30° [PROVISIONAL], a wrinkled garment always ironed, no stain advice without a stain.
 - `recommend.py`: the model proposes, `stylist.enforce()` decides; if the model fails, `stylist.rules_outfit()`.
-- `stylist.py`: pure rules, no network: occasion → formality range (default for anything unmapped). The model
+- `stylist.py`: pure rules, no network: occasion → `Occasion`, a formality range and a kind of occasion
+  (`read_occasion`, default for anything unmapped). The model
   proposes with its own taste; the rules only make sure a stained garment gives way to an unstained one of
   the same category (else a warning), a wrinkled one to its identical twin, one garment per category, a top
   with a bottom and shoes, and no clash (at most one pattern and one strong colour; neutrals and denim go
-  with anything), fixed with a same-category garment or said as a warning. Formality alone never overrules
-  the model, and a swap that changes the look replaces its rationale. `rules_outfit` picks the combination
+  with anything), fixed with a same-category garment or said as a warning. Clothes for home (`sleepwear`,
+  or `wear` home alone) are left out for any occasion but staying home (`wearable`), and the rationale says
+  so; when nothing else is left the outfit is empty, said honestly, with a gap. Otherwise fit never
+  overrules the model: `mismatch` (formality distance, plus `WEAR_MISS` for the wrong kind) only ranks what
+  the rules pick, and a swap that changes the look replaces its rationale. `rules_outfit` picks the combination
   with the least stain and fewest clashes when the model fails. Then the day (`day_rules`): a jacket for a
   cool evening, an umbrella for rain, and `gaps` when the clothes cannot cover the occasion's formality,
   the cold, the rain or a stain, each also said as a warning.
@@ -65,3 +69,8 @@
 - Reports count and category accuracy, stain precision and recall, and appends a row to
   `eval_runs.csv`. Run it after every prompt, threshold, effort or model change; it also settles B's
   image constants.
+- `python -m ai.eval_occasion --dataset DIR --per-label 20` (costs API calls, one per photo): which garment
+  suits which occasion, as AUROC per occasion, plus `home_leak` (clothes for home that would go out) and
+  `kept_home`. Photos: ours in `api/tests/fixtures/occasion/` (occasions per photo in `labels.json`) and,
+  outside the repo, the Clothing dataset (CC0), whose labels map to occasions in `SUITS` [PROVISIONAL].
+  The score is the stylist's own (`distance`, `wearable`), so a rule change is measured too.

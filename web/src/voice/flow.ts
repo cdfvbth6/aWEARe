@@ -867,7 +867,8 @@ function onRecommended(state: FlowState, recommendation: Recommendation): Transi
   const next: FlowState = { ...state, pendingRequest: null, recommendation, locateIndex: -1 };
   // Ids are validated server-side too (golden rule 6); unknown ids are dropped here.
   const items = outfitItems(next);
-  if (items.length === 0) return finish(next, s.noOutfit);
+  // No outfit: the rationale says why (for example, all the clothes are for home) before the usual line.
+  if (items.length === 0) return finish(next, [recommendation.rationale, s.noOutfit].filter(Boolean).join(' '));
 
   const summary = [s.recommendation(items), recommendation.rationale].filter(Boolean).join(' ');
   // The day's weather first, when a place was given: the warnings after the outfit build on it.
