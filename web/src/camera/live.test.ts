@@ -3,7 +3,7 @@ import type { LiveView } from '../api/client';
 import { LIVE_INTERVAL_MS, LIVE_MAX_AGE_MS, LIVE_MAX_FAILURES } from './config';
 import { startLive } from './live';
 
-const shirt = { category: 'shirt', color: 'άσπρο', seen_as: null } as const;
+const shirt = { category: 'shirt', color: 'άσπρο', zone: 'center', seen_as: null } as const;
 const clean: LiveView = { garments: [shirt, shirt, shirt], frame_issues: [], garment_count: 3 };
 const cutOff: LiveView = { ...clean, frame_issues: ['cut_off_left'] };
 const grab = async () => 'frame';

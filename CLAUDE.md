@@ -184,3 +184,6 @@ updated if shapes changed.
   it keeps all session, and remembers it after it leaves the frame (web RAM only, category and colour words).
   The analysis gets that memory and the few live frames showing garments the shot missed, and keeps the
   numbers: "ρούχο δύο" of the camera is "ρούχο δύο" of the list. [PROVISIONAL]
+- 2026-09-26: finding a garment again, contract v0.18: the live view gives each garment's zone in its frame, and
+  the hand guidance runs it too, so the hand goes to where garment N lies now, after the phone moved; out of
+  view it asks to move the phone slowly. One fast model call every 2.5 s while guiding. [PROVISIONAL]

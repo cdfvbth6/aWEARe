@@ -4,7 +4,7 @@ import { HINT_INTERVAL_MS, HINT_REPEAT_MS } from './config';
 import { hintKey, pickHint, shouldSpeak } from './hints';
 
 const view = (garments: number, frame_issues: FrameIssue[] = []): LiveView => ({
-  garments: Array.from({ length: garments }, () => ({ category: 'shirt', color: 'άσπρο', seen_as: null })),
+  garments: Array.from({ length: garments }, () => ({ category: 'shirt', color: 'άσπρο', zone: 'center', seen_as: null })),
   frame_issues,
   garment_count: garments,
 });

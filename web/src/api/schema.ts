@@ -430,7 +430,8 @@ export interface components {
         Iron: "none" | "low" | "medium" | "high";
         /**
          * LiveGarment
-         * @description One garment in a live frame: what it is, in a few words, and which one named before it is.
+         * @description One garment in a live frame: what it is, in a few words, where it lies in this frame, and which one named
+         *     before it is. The zone lets the hand guidance find a garment again after the phone moved.
          */
         LiveGarment: {
             category: components["schemas"]["Category"];
@@ -439,6 +440,8 @@ export interface components {
              * @description in the request lang, e.g. "σκούρο μπλε"
              */
             color: string;
+            /** @description where most of it lies in this frame */
+            zone: components["schemas"]["Zone"];
             /**
              * Seen As
              * @description the number of the garment named before; null when new

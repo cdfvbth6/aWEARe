@@ -33,6 +33,8 @@ def test_fixtures_are_consistent():
     assert len(shirts) == 2 and len(stained) == 1
     assert stained[0] not in recommendation.outfit
     assert view.garment_count == len(inventory.items) and view.frame_issues == []
+    # The live fixture is the inventory's garments in order, where they lie: MOCK numbers and zones match.
+    assert [(g.category, g.zone) for g in view.garments] == [(i.category, i.zone) for i in inventory.items]
     assert spot.cell is not None and 1 <= spot.cell <= STAIN_GRID * STAIN_GRID
     assert [g.id for g in care.garments] == [item.id for item in inventory.items]
 

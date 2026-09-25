@@ -2,23 +2,28 @@
   "garments": [
     {
       "category": "shirt",
-      "color": "γαλάζιο"
+      "color": "γαλάζιο",
+      "zone": "top-left"
     },
     {
       "category": "shirt",
-      "color": "γαλάζιο"
+      "color": "γαλάζιο",
+      "zone": "top-right"
     },
     {
       "category": "cardigan",
-      "color": "μαύρη"
+      "color": "μαύρη",
+      "zone": "center"
     },
     {
       "category": "jeans",
-      "color": "σκούρο μπλε"
+      "color": "σκούρο μπλε",
+      "zone": "bottom-left"
     },
     {
       "category": "shoes",
-      "color": "λευκά"
+      "color": "λευκά",
+      "zone": "bottom-right"
     }
   ],
   "frame_issues": []

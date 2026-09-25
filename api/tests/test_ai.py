@@ -201,10 +201,10 @@ def test_care_label_reads_with_the_model_and_validates_frames_first(client, repl
     assert replies == []  # the bad frame never reached the model
 
 def test_live_asks_the_fast_model_without_reasoning(client, replies, seen):
-    replies.append({"garments": [{"category": "shirt", "color": "γαλάζιο"}], "frame_issues": ["cut_off_left", "cosmic_rays"]})
+    replies.append({"garments": [{"category": "shirt", "color": "γαλάζιο", "zone": "center"}], "frame_issues": ["cut_off_left", "cosmic_rays"]})
     body = client.post("/api/live", json={"image_b64": JPEG}).json()
     assert body == {
-        "garments": [{"category": "shirt", "color": "γαλάζιο", "seen_as": None}],
+        "garments": [{"category": "shirt", "color": "γαλάζιο", "zone": "center", "seen_as": None}],
         "frame_issues": ["cut_off_left"],
         "garment_count": 1,
     }
@@ -214,9 +214,9 @@ def test_live_asks_the_fast_model_without_reasoning(client, replies, seen):
 def test_live_keeps_only_numbers_the_web_sent_and_each_once(client, replies):
     named = [{"number": 1, "category": "jeans", "color": "σκούρο μπλε"}]
     garments = [
-        {"category": "shirt", "color": "γαλάζιο", "seen_as": 7},  # never named: a new garment
-        {"category": "jeans", "color": "σκούρο μπλε", "seen_as": 1},
-        {"category": "jeans", "color": "μπλε", "seen_as": 1},  # the same number twice: the second one is new
+        {"category": "shirt", "color": "γαλάζιο", "zone": "top-left", "seen_as": 7},  # never named: a new garment
+        {"category": "jeans", "color": "σκούρο μπλε", "zone": "center", "seen_as": 1},
+        {"category": "jeans", "color": "μπλε", "zone": "bottom-left", "seen_as": 1},  # the same number twice: the second one is new
     ]
     replies.append({"garments": garments, "frame_issues": []})
     body = client.post("/api/live", json={"image_b64": JPEG, "seen": named}).json()
@@ -224,7 +224,7 @@ def test_live_keeps_only_numbers_the_web_sent_and_each_once(client, replies):
 
 
 def test_live_is_not_retried_past_its_deadline(client, replies, seen):
-    replies += [AiError(ErrorCode.UPSTREAM_UNAVAILABLE), {"garment_count": 1, "frame_issues": []}]
+    replies += [AiError(ErrorCode.UPSTREAM_UNAVAILABLE), {"garments": [], "frame_issues": []}]
     response = client.post("/api/live", json={"image_b64": JPEG})
     assert response.status_code == 503
     assert len(seen) == 1  # a late view is useless: the web client asks again with a new frame

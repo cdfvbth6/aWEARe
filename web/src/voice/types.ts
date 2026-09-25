@@ -50,7 +50,8 @@ export type ListenFailure = 'no-speech' | 'not-allowed' | 'unsupported' | 'netwo
 export type Access = 'unknown' | 'prompt' | 'granted' | 'denied';
 export type CaptureFailure = 'too_dark' | 'no_camera' | 'error';
 /** LOCATE: which way to move the hand to reach the garment, or 'found' once the fingertip rests on it. */
-export type GuideHint = 'left' | 'right' | 'up' | 'down' | 'noHand' | 'found';
+/** 'lost': the garment is out of the frame, move the phone; 'spotted': it is back in view. */
+export type GuideHint = 'left' | 'right' | 'up' | 'down' | 'noHand' | 'lost' | 'spotted' | 'found';
 /** How stain pointing ended: touched, no stain on the close-up, stopped, guidance timed out, or a camera failure. */
 export type StainOutcome = 'found' | 'not_found' | 'aborted' | 'timeout' | CaptureFailure;
 /** What the phone's own checks ask the user to fix while filming. */

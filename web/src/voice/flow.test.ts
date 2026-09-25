@@ -523,7 +523,7 @@ describe('hand guidance', () => {
   it('each item found by voice also starts guiding the hand to its zone', () => {
     const { state, effects } = locating();
     expect(state.guiding).toBe(true);
-    expect(find(effects, 'guide')).toEqual({ type: 'guide', zone: 'top-right' });
+    expect(find(effects, 'guide')).toMatchObject({ type: 'guide', zone: 'top-right', number: 2, lang: 'el' });
     // The next item guides to its own zone.
     expect(find(run([TAP], state).effects, 'guide')).toMatchObject({ zone: DEMO_INVENTORY.items[3].zone });
   });
@@ -536,6 +536,14 @@ describe('hand guidance', () => {
     const found = run([{ type: 'GUIDE_HINT', hint: 'found' }], state);
     expect(spoken(found.effects)).toEqual(['Εκεί είναι το ρούχο δύο, το πουκάμισο. Πάτα για το επόμενο.']);
     expect(found.state.guiding).toBe(false);
+  });
+
+  it('says to move the phone when the garment is out of view, and goes on once it is back', () => {
+    const { state } = locating();
+    const lost = run([{ type: 'GUIDE_HINT', hint: 'lost' }], state);
+    expect(spoken(lost.effects)).toEqual([el.guideHints.lost]);
+    expect(lost.state.guiding).toBe(true);
+    expect(spoken(run([{ type: 'GUIDE_HINT', hint: 'spotted' }], lost.state).effects)).toEqual([el.guideHints.spotted]);
   });
 
   it('ignores directions once guidance ended', () => {
@@ -650,7 +658,7 @@ describe('stain pointing', () => {
     expect(state.phase).toBe('STAIN');
     expect(state.stain).toMatchObject({ step: 'toGarment', returnTo: 'CONFIRM', garment: { id: stained.id } });
     expect(spoken(effects)).toEqual([el.stainIntro(stained, 1)]);
-    expect(find(effects, 'guide')).toEqual({ type: 'guide', zone: stained.zone });
+    expect(find(effects, 'guide')).toMatchObject({ type: 'guide', zone: stained.zone });
   });
 
   it('the hand on the garment asks for the close-up, and a tap takes it', () => {
@@ -834,7 +842,7 @@ describe('care', () => {
     const [g1] = DEMO_INVENTORY.items; // the stained shirt
     const care = DEMO_CARE_PLAN.garments[0];
     expect(spoken(effects)).toEqual([el.careLabelNote, el.careItem(g1, care, 1), el.careStain(care), el.careFindStain(g1)]);
-    expect(find(effects, 'guide')).toEqual({ type: 'guide', zone: g1.zone });
+    expect(find(effects, 'guide')).toMatchObject({ type: 'guide', zone: g1.zone });
     expect(state.care).toMatchObject({ step: 'item', index: 0 });
   });
 
@@ -893,7 +901,7 @@ describe('garment numbers and the session memory', () => {
   it('a number in CONFIRM says that garment and guides the hand to it', () => {
     const { state, effects } = ask(run(toConfirm).state, 'το τρίτο');
     expect(spoken(effects)).toEqual([el.locateItem(items[2], 3)]);
-    expect(find(effects, 'guide')).toEqual({ type: 'guide', zone: items[2].zone });
+    expect(find(effects, 'guide')).toMatchObject({ type: 'guide', zone: items[2].zone });
     expect(state.current).toBe(items[2].id);
     expect(state.phase).toBe('CONFIRM');
     // Found: no "tap for the next one" here, a tap would not move on.

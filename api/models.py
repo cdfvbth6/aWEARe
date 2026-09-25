@@ -1,4 +1,4 @@
-"""API contract v0.17: the single source of truth for request and response shapes.
+"""API contract v0.18: the single source of truth for request and response shapes.
 
 Change it only in its own PR, and in that PR regenerate web/src/api/schema.ts (npm run gen:api)
 and update api/fixtures/.
@@ -450,10 +450,12 @@ class LiveRequest(BaseModel):
 
 
 class LiveGarment(BaseModel):
-    """One garment in a live frame: what it is, in a few words, and which one named before it is."""
+    """One garment in a live frame: what it is, in a few words, where it lies in this frame, and which one named
+    before it is. The zone lets the hand guidance find a garment again after the phone moved."""
 
     category: Category
     color: str = Field(description='in the request lang, e.g. "σκούρο μπλε"')
+    zone: Zone = Field(description="where most of it lies in this frame")
     seen_as: int | None = Field(default=None, description="the number of the garment named before; null when new")
 
 

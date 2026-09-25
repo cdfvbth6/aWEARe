@@ -37,7 +37,8 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → FLIP → ANALYZ
 - LOCATE: per item, zone + tactile cue: "Το πουκάμισο, γαλάζιο, πάνω αριστερά, με κουμπάκια στον γιακά."
   A garment's condition follows as a hedged second sentence: "Ίσως θέλει σιδέρωμα."
   Each item also starts hand guidance (after the speech ends): directions until "Εκεί είναι", which
-  ends it. Guidance is extra help: if it cannot start, the spoken location still stands.
+  ends it. The guidance finds the garment by its number wherever it is in the frame now; when it is out of
+  view it says "κούνα αργά το κινητό", then "Το βλέπω" once it is back. Guidance is extra help: if it cannot start, the spoken location still stands.
 - CARE, after the last item of LOCATE, or on "πλύσιμο" at any step with an inventory: `/api/care`, then
   "the care label has the last word" once, and every garment one at a time: where it is (hand guidance
   to its zone), temperature, detergent, colour group and ironing; for a stain, how to treat it, whether to

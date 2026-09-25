@@ -233,6 +233,8 @@ export const en: Messages = {
     up: 'Further up.',
     down: 'Further down.',
     noHand: 'I do not see your hand. Reach under the phone.',
+    lost: 'I do not see that item here. Move the phone slowly over the clothes.',
+    spotted: 'I see it. Now reach under the phone.',
   },
   garmentFound: (item, n) => `That is ${numbered(item, n)}. Tap for the next one.`,
   needsInventory: 'First I need to film the clothes.',
