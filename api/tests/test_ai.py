@@ -305,6 +305,17 @@ def test_gemini_errors_map_to_codes(monkeypatch, error, code):
     assert caught.value.code == code
 
 
+def test_gemini_refusal_logs_only_its_status(monkeypatch, caplog):
+    from google.genai import errors
+
+    secret = "user text that must never reach the logs"
+    error = errors.APIError(404, {"error": {"message": secret, "status": "NOT_FOUND"}})
+    with pytest.raises(AiError):
+        gemini_call(monkeypatch, FakeModels(error=error))
+    assert "404 NOT_FOUND" in caplog.text
+    assert secret not in caplog.text
+
+
 def test_gemini_safety_block_is_llm_failed_and_bad_json_is_retried(monkeypatch):
     with pytest.raises(AiError) as caught:
         gemini_call(monkeypatch, FakeModels(finish="SAFETY"))
