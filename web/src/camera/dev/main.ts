@@ -110,8 +110,7 @@ function showShot(s: Shot): void {
     `brightness:  ${s.brightness.toFixed(0)}`,
     `frames:      ${frames}  ([n: score] = sent n-th)`,
     `took:        ${Math.round(performance.now() - shotStart)} ms`,
-  ].join('
-');
+  ].join('\n');
   // The first frame sets the zones, so that is the one shown and saved as a fixture.
   const url = `data:image/jpeg;base64,${s.framesB64[0]}`;
   img.src = url;
