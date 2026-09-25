@@ -132,11 +132,11 @@ describe('happy path', () => {
     ]);
   });
 
-  it('after the last item goes on to how to wash the clothes', () => {
+  it('after the last item goes on to how to wash the clothes with a stain, and only those', () => {
     const { state, effects } = run([...toLocate, TAP, TAP, TAP, TAP]);
     expect(state.phase).toBe('CARE');
     expect(spoken(effects)).toEqual([el.careAfterOutfit]);
-    expect(find(effects, 'care')).toMatchObject({ inventory: DEMO_INVENTORY, lang: 'el' });
+    expect(find(effects, 'care')?.inventory.items.map((item) => item.id)).toEqual(['g1']); // the stained shirt
     expect(isBusy(state)).toBe(true);
   });
 });
@@ -866,6 +866,25 @@ describe('care', () => {
     const { state, effects } = ask(run(toConfirm).state, 'πλύσιμο');
     expect(state.phase).toBe('CARE');
     expect(spoken(effects)).toEqual([el.careIntro]);
+  });
+
+  const noStain = (state: FlowState): FlowState => ({
+    ...state,
+    inventory: { ...state.inventory!, items: state.inventory!.items.filter((item) => item.stain.level === 'none') },
+  });
+
+  it('with no stain seen, the outfit is followed by the end of the day, not by washing', () => {
+    const { state, effects } = run([TAP, TAP, TAP, TAP], noStain(run(toLocate).state));
+    expect(find(effects, 'care')).toBeUndefined();
+    expect(state.phase).toBe('DONE');
+    expect(spoken(effects)).toEqual([el.allDone]);
+  });
+
+  it('"πλύσιμο" with no stain seen says so, and asks for no plan', () => {
+    const { state, effects } = ask(noStain(run(toConfirm).state), 'πλύσιμο');
+    expect(state.phase).toBe('CONFIRM');
+    expect(spoken(effects)).toEqual([el.careNoStain]);
+    expect(find(effects, 'care')).toBeUndefined();
   });
 
   it('a failed plan says so, and a tap asks again', () => {

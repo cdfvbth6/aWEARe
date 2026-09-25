@@ -340,8 +340,11 @@ function nextItem(state: FlowState, ...before: Effect[]): Transition {
 function locateAt(state: FlowState, index: number, ...before: Effect[]): Transition {
   const s = strings(state.lang);
   const items = outfitItems(state);
-  // Dressed: carry on with how to wash every garment ("τέλος" stops it).
-  if (index >= items.length) return startCare({ ...state, guiding: false }, s.careAfterOutfit, ...before);
+  // Dressed: how to wash the garments with a stain ("τέλος" stops it); with none, straight to the end of the day.
+  if (index >= items.length) {
+    const dressed = { ...state, guiding: false };
+    return stainedItems(state).length ? startCare(dressed, s.careAfterOutfit, ...before) : afterCare(dressed, ...before);
+  }
   return showGarment({ ...state, locateIndex: index }, items[index], [], ...before);
 }
 
@@ -391,6 +394,10 @@ function offerCall(state: FlowState, text: string): Transition {
   return prompt(next, [text]);
 }
 
+/** The garments with a stain, possible or likely: what stain pointing and washing are about. */
+const stainedItems = (state: FlowState): Garment[] =>
+  state.inventory?.items.filter((item) => item.stain.level !== 'none') ?? [];
+
 /**
  * STAIN, on "βρες τον λεκέ": the likeliest stained garment of the inventory. First the hand is guided to its
  * zone (a tap skips that when it is found by touch), then a close-up locates the stain and the fingertip is
@@ -399,9 +406,8 @@ function offerCall(state: FlowState, text: string): Transition {
 function startStain(state: FlowState): Transition {
   const s = strings(state.lang);
   if (isBusy(state)) return note(state, [s.stillWorking]);
-  const items = state.inventory?.items;
-  if (!items) return note(state, [s.needsInventory], earcon('error'));
-  const stained = items.filter((item) => item.stain.level !== 'none');
+  if (!state.inventory) return note(state, [s.needsInventory], earcon('error'));
+  const stained = stainedItems(state);
   // In CARE, the garment being talked about; otherwise the likeliest stain.
   const current = careGarment(state);
   const garment =
@@ -505,11 +511,16 @@ function onStainEnded(state: FlowState, stain: StainState, outcome: StainOutcome
   return note(stainStep(state, stain, 'ready'), [messages[outcome]], earcon('error'));
 }
 
-/** CARE: ask for the plan. From the end of LOCATE, or "πλύσιμο" at any step with an inventory. */
+/**
+ * CARE: ask for the plan of the garments with a stain; the rest need no washing today. From the end of LOCATE,
+ * or "πλύσιμο" at any step with an inventory.
+ */
 function startCare(state: FlowState, text: string, ...before: Effect[]): Transition {
   const s = strings(state.lang);
   if (isBusy(state)) return note(state, [s.stillWorking]);
   if (!state.inventory) return note(state, [s.needsInventory], earcon('error'));
+  const items = stainedItems(state);
+  if (items.length === 0) return note(state, [s.careNoStain], ...before);
   const requestId = state.seq + 1;
   const next: FlowState = {
     ...state,
@@ -522,7 +533,8 @@ function startCare(state: FlowState, text: string, ...before: Effect[]): Transit
     pendingRequest: requestId,
   };
   const { state: after, effects } = prompt(next, [text], ...before, earcon('working'));
-  return { state: after, effects: [...effects, { type: 'care', requestId, inventory: state.inventory, lang: state.lang }] };
+  const inventory = { ...state.inventory, items };
+  return { state: after, effects: [...effects, { type: 'care', requestId, inventory, lang: state.lang }] };
 }
 
 /** The garment CARE is on, if any. */
