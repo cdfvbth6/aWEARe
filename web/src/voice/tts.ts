@@ -4,9 +4,10 @@ export type Speaker = {
   cancel(): void;
 };
 
-export const SPEECH_RATE = 1.0;
+/** Screen reader users usually listen faster than 1.0. */
+export const SPEECH_RATE = 1.1;
 
-// Chrome drops an utterance queued right after cancel(); wait this long before speaking again.
+// Chrome drops an utterance queued right after cancelling one that was playing; wait this long first.
 const AFTER_CANCEL_MS = 100;
 
 export function createSpeaker(lang: string): Speaker {
@@ -15,18 +16,22 @@ export function createSpeaker(lang: string): Speaker {
 
   // Chrome can garbage-collect an utterance mid-speech unless something holds a reference.
   const alive = new Set<SpeechSynthesisUtterance>();
-  let cancelledAt = 0;
+  let interruptedAt = 0;
 
+  // getVoices() is often empty until voiceschanged fires. Without a matching voice the utterance still
+  // carries `lang`, so the platform picks its default voice for it.
+  let voice: SpeechSynthesisVoice | undefined;
   const pickVoice = () => {
     const prefix = lang.toLowerCase().split('-')[0];
-    return synth.getVoices().find((voice) => voice.lang.toLowerCase().replace('_', '-').startsWith(prefix));
+    voice = synth.getVoices().find((v) => v.lang.toLowerCase().replace('_', '-').startsWith(prefix));
   };
+  pickVoice();
+  synth.addEventListener('voiceschanged', pickVoice);
 
   const say = (text: string) => {
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = lang;
     utterance.rate = SPEECH_RATE;
-    const voice = pickVoice();
     if (voice) utterance.voice = voice;
     alive.add(utterance);
     utterance.onend = utterance.onerror = () => alive.delete(utterance);
@@ -35,12 +40,14 @@ export function createSpeaker(lang: string): Speaker {
 
   return {
     speak(text) {
-      const wait = cancelledAt + AFTER_CANCEL_MS - Date.now();
+      // Speak synchronously when possible: on mobile the first utterance must start inside the tap
+      // handler, or the browser blocks it and the user has to tap twice.
+      const wait = interruptedAt + AFTER_CANCEL_MS - Date.now();
       if (wait > 0) setTimeout(() => say(text), wait);
       else say(text);
     },
     cancel() {
-      cancelledAt = Date.now();
+      if (synth.speaking || synth.pending) interruptedAt = Date.now();
       synth.cancel();
     },
   };

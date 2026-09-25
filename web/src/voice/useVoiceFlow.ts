@@ -8,6 +8,7 @@ import { createEarcons } from './earcons';
 import { initialState, isBusy, transition, type Effect, type FlowEvent, type FlowState } from './flow';
 import { createListener } from './stt';
 import { createSpeaker } from './tts';
+import { keepScreenOn } from './wakeLock';
 
 export const IDLE_TIMEOUT_MS = 10 * 60 * 1000; // [PROVISIONAL]
 /** Golden rule 3: never silent for more than 2 s while waiting. */
@@ -95,6 +96,10 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang) {
     const id = setInterval(() => io.current!.earcons.play('working'), WORKING_TICK_MS);
     return () => clearInterval(id);
   }, [busy]);
+
+  // Screen stays on from the first tap until the session ends.
+  const inSession = state.phase !== 'IDLE' && state.phase !== 'DONE';
+  useEffect(() => (inSession ? keepScreenOn() : undefined), [inSession]);
 
   // Wipe the session after inactivity; any state change restarts the timer.
   useEffect(() => {
