@@ -58,6 +58,7 @@ web/                  React + Vite + TypeScript
   src/voice/          STT, TTS, commands, flow state machine          → A
   src/i18n/           ALL user-facing strings (el, en)                → A
   src/camera/         capture, brightness, framing                    → B
+  src/call/           video call link to someone the user chooses     → D
   src/api/            generated types + typed client                  → D
 api/                  FastAPI, Python 3.11+
   main.py, models.py  routes, MOCK mode, Pydantic contract, logs.py   → D
@@ -135,3 +136,6 @@ updated if shapes changed.
   dialog in the middle of the flow. The phone always opens the rear camera.
 - 2026-09-25: hand guidance in LOCATE with MediaPipe on the device, towards the item's zone. The hand model
   is loaded from Google's URL, not committed (guard_paths keeps weights out). [PROVISIONAL]
+- 2026-09-25: a person helps through a video call: a fresh meet.jit.si room, its link sent with the phone's
+  share menu to someone the user chooses, opened as a full page (embedded meet.jit.si ends after 5 min).
+  Offered on "θέλω άνθρωπο" and after the second wrong inventory. No volunteer network yet (Step 4).

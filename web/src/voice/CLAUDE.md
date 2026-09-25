@@ -19,10 +19,14 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → ANALYZING → C
   A garment's condition follows as a hedged second sentence: "Ίσως θέλει σιδέρωμα."
   Each item also starts hand guidance (after the speech ends): directions until "Εκεί είναι", which
   ends it. Guidance is extra help: if it cannot start, the spoken location still stands.
+- CALL, from any step on "θέλω άνθρωπο"/"εθελοντής", or after the second "όχι" to the inventory: a tap opens
+  the share menu with a new call link (`src/call/`), a second tap wipes the session and opens the call.
+  "όχι" goes back to CAPTURE. Not "βιντεοκλήση" as a command: it is also an occasion. The camera and the
+  hand guidance stop on the way in.
 - DONE: wipe all session state. Same on "τέλος" and after 10 min idle [PROVISIONAL]. The speech rate survives.
-- Commands in every state: "επανάλαβε", "βοήθεια", "τέλος", "πιο αργά", "πιο γρήγορα" (rate in `rate.ts`),
-  "σταμάτα" (silence; stops filming too), "βρες …" / "πού είναι …" (`search.ts`, matched in the app once the
-  clothes were seen), "ετικέτα".
+- Commands in every state: "επανάλαβε", "βοήθεια", "τέλος", "θέλω άνθρωπο", "πιο αργά", "πιο γρήγορα"
+  (rate in `rate.ts`), "σταμάτα" (silence; stops filming too), "βρες …" / "πού είναι …" (`search.ts`,
+  matched in the app once the clothes were seen), "ετικέτα".
 - "ετικέτα" (not while busy): LABEL (a tap takes a close-up, no guided scan) → READING_LABEL → the symbols
   are spoken and the flow returns to the step where it was said, with its "επανάλαβε". "πίσω" returns
   without reading.

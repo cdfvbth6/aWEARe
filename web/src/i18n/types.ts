@@ -43,6 +43,15 @@ export type Messages = {
   /** LOCATE: which way to move the hand, and what is said once the fingertip rests on the garment. */
   guideHints: Record<GuideHint, string>;
   allDone: string;
+  /** CALL: a video call with someone the user chooses, offered on request or after two wrong lists. */
+  callOffer: string;
+  callOfferAfterRejections: string;
+  /** Sent with the link through the share menu; read by the person invited, not spoken. */
+  callMessage: string;
+  callShared: string;
+  callNotShared: string;
+  callUnsupported: string;
+  callJoining: string;
   noOutfit: string;
   /** What went wrong, per api failure code; followed by retryAnalyze or retryRecommend. */
   failures: Record<FailureCode, string>;
