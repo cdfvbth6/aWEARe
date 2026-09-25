@@ -43,4 +43,8 @@
   at `STAIN_MODEL_URL`). Stain pointing runs it on the clean close-up first; a stain at `STAIN_MIN_SCORE` or
   more is guided to directly (widened to `STAIN_MIN_TARGET`), with no frame leaving the phone. Without the
   model file, or on any failure, it finds nothing and `/api/stain` is asked as before.
+- Preview (`preview.ts`, `CameraPreview.tsx`, in `App.tsx`): while any camera session is on, the whole frame is
+  shown for the people around (the team, a sighted helper), from the stream `startCamera` opened. It is
+  `aria-hidden` and lets taps through, so TalkBack and fingers only ever meet the voice button. Nothing is
+  recorded.
 
