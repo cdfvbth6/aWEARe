@@ -1,23 +1,29 @@
 """The only way the api talks to a language model. Provider-agnostic entry point: `complete()`.
 
-Configured by env: LLM_PROVIDER (default "anthropic"), LLM_MODEL (default "claude-opus-5").
+Configured by env: LLM_PROVIDER ("anthropic" by default, or "gemini") and LLM_MODEL (default per provider).
 """
 
+import base64
 import os
 import time
 from collections.abc import Callable, Sequence
 from typing import TypeVar
 
 import anthropic
-from pydantic import BaseModel
+import httpx
+from google import genai
+from google.genai import errors as genai_errors
+from google.genai import types as genai_types
+from pydantic import BaseModel, ValidationError
 
 from models import ErrorCode
 
 T = TypeVar("T", bound=BaseModel)
 Image = tuple[str, str]  # (media type, base64 data)
 
+DEFAULT_MODELS = {"anthropic": "claude-opus-5", "gemini": "gemini-3.8-flash"}
 PROVIDER = os.getenv("LLM_PROVIDER", "anthropic")
-MODEL = os.getenv("LLM_MODEL", "claude-opus-5")
+MODEL = os.getenv("LLM_MODEL") or DEFAULT_MODELS[PROVIDER]
 # The web client gives up at 30 s (API_TIMEOUT_MS in web/src/api/client.ts): answer, even with an error, before.
 DEADLINE_S = 25.0
 # A retry that can't finish in time only turns a clear error into a timeout.
@@ -115,4 +121,54 @@ def _call_anthropic(
     return response.parsed_output
 
 
-_PROVIDERS: dict[str, Callable] = {"anthropic": _call_anthropic}
+_gemini_client: genai.Client | None = None
+
+
+def _call_gemini(system: str, prompt: str, output: type[T], effort: str, images: Sequence[Image], timeout: float) -> T:
+    global _gemini_client
+    if _gemini_client is None:
+        # Credentials from GEMINI_API_KEY (backend env only). Retries are ours, inside the deadline.
+        _gemini_client = genai.Client(
+            http_options=genai_types.HttpOptions(retry_options=genai_types.HttpRetryOptions(attempts=1))
+        )
+
+    # Frames first, in order: the prompt refers to "the first frame".
+    parts = [
+        genai_types.Part.from_bytes(data=base64.b64decode(data), mime_type=media_type) for media_type, data in images
+    ]
+    parts.append(genai_types.Part.from_text(text=prompt))
+
+    try:
+        response = _gemini_client.models.generate_content(
+            model=MODEL,
+            contents=parts,
+            config=genai_types.GenerateContentConfig(
+                system_instruction=system,
+                response_mime_type="application/json",
+                response_schema=output,
+                thinking_config=genai_types.ThinkingConfig(thinking_level=genai_types.ThinkingLevel(effort.upper())),
+                max_output_tokens=MAX_TOKENS,
+                http_options=genai_types.HttpOptions(timeout=int(timeout * 1000)),  # milliseconds
+            ),
+        )
+    except httpx.TimeoutException as error:
+        raise AiError(ErrorCode.TIMEOUT) from error
+    except httpx.TransportError as error:
+        raise AiError(ErrorCode.UPSTREAM_UNAVAILABLE) from error
+    except genai_errors.APIError as error:
+        # 429 is also the free tier's quota: worth one retry, then the user can try again later.
+        busy = error.code == 429 or error.code >= 500
+        raise AiError(ErrorCode.UPSTREAM_UNAVAILABLE if busy else ErrorCode.LLM_FAILED) from error
+
+    finish = response.candidates[0].finish_reason if response.candidates else None
+    if finish == genai_types.FinishReason.MAX_TOKENS:
+        raise InvalidOutput
+    if finish != genai_types.FinishReason.STOP:  # blocked by a safety filter, or no answer at all
+        raise AiError(ErrorCode.LLM_FAILED)
+    try:
+        return output.model_validate_json(response.text or "")
+    except ValidationError as error:
+        raise InvalidOutput from error
+
+
+_PROVIDERS: dict[str, Callable] = {"anthropic": _call_anthropic, "gemini": _call_gemini}

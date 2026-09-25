@@ -3,9 +3,12 @@
 import base64
 
 import anthropic
+import httpx
 import httpx2
 import pytest
 from fastapi.testclient import TestClient
+from google.genai import errors as genai_errors
+from google.genai import types as genai_types
 
 from ai import llm
 from ai.analyze import decode_image
@@ -168,6 +171,56 @@ def test_sdk_errors_map_to_codes(monkeypatch):
 
     assert call_with(anthropic.APITimeoutError(request=request)) == ErrorCode.TIMEOUT
     assert call_with(anthropic.APIConnectionError(request=request)) == ErrorCode.UPSTREAM_UNAVAILABLE
+
+
+class FakeGeminiModels:
+    """Stands in for `genai.Client().models`: raises `error`, or answers `text` with `finish`."""
+
+    def __init__(self, error=None, text="", finish=genai_types.FinishReason.STOP):
+        self.error, self.text, self.finish = error, text, finish
+        self.contents = None
+
+    def generate_content(self, *, model, contents, config):
+        self.contents = contents
+        if self.error:
+            raise self.error
+        answer = genai_types.Content(role="model", parts=[genai_types.Part(text=self.text)])
+        return genai_types.GenerateContentResponse(
+            candidates=[genai_types.Candidate(content=answer, finish_reason=self.finish)]
+        )
+
+
+def call_gemini(monkeypatch, images=(), **fake):
+    models = FakeGeminiModels(**fake)
+    monkeypatch.setattr(llm, "_gemini_client", type("Client", (), {"models": models})())
+    return llm._call_gemini("s", "p", LlmProposal, "low", images, 5.0), models
+
+
+def test_gemini_errors_map_to_codes(monkeypatch):
+    def code_for(**fake):
+        with pytest.raises(AiError) as caught:
+            call_gemini(monkeypatch, **fake)
+        return caught.value.code
+
+    quota = {"error": {"code": 429, "status": "RESOURCE_EXHAUSTED"}}
+    assert code_for(error=httpx.ReadTimeout("slow")) == ErrorCode.TIMEOUT
+    assert code_for(error=httpx.ConnectError("down")) == ErrorCode.UPSTREAM_UNAVAILABLE
+    assert code_for(error=genai_errors.ClientError(429, quota)) == ErrorCode.UPSTREAM_UNAVAILABLE
+    assert code_for(error=genai_errors.ServerError(503, {"error": {}})) == ErrorCode.UPSTREAM_UNAVAILABLE
+    assert code_for(error=genai_errors.ClientError(400, {"error": {}})) == ErrorCode.LLM_FAILED
+    assert code_for(finish=genai_types.FinishReason.SAFETY) == ErrorCode.LLM_FAILED
+
+
+def test_gemini_gets_frames_first_and_its_answer_is_validated(monkeypatch):
+    answer = '{"outfit": ["g1"], "rationale": "No stain visible."}'
+    proposal, models = call_gemini(monkeypatch, images=[("image/jpeg", JPEG), ("image/png", PNG)], text=answer)
+    assert proposal.outfit == ["g1"]
+    assert [part.inline_data.mime_type for part in models.contents[:2]] == ["image/jpeg", "image/png"]
+    assert models.contents[2].text == "p"
+    with pytest.raises(llm.InvalidOutput):
+        call_gemini(monkeypatch, text="not json")
+    with pytest.raises(llm.InvalidOutput):
+        call_gemini(monkeypatch, text=answer, finish=genai_types.FinishReason.MAX_TOKENS)
 
 
 def test_llm_schemas_have_no_ids():

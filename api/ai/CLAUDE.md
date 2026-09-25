@@ -3,8 +3,9 @@
 ## Map
 - `llm.py`: the only way to call a model. `complete()` returns a validated Pydantic object, retries once
   (invalid output or unavailable upstream) inside a 25 s deadline, and raises `AiError(code)`.
-  Provider from `LLM_PROVIDER` (only `anthropic`), model from `LLM_MODEL` (default `claude-opus-5`),
-  key from `ANTHROPIC_API_KEY`. Structured output from the Pydantic model; server-side refusal fallback on.
+  Provider from `LLM_PROVIDER` (`anthropic` or `gemini`), model from `LLM_MODEL` (defaults in
+  `DEFAULT_MODELS`), key from `ANTHROPIC_API_KEY` or `GEMINI_API_KEY`. Structured output from the Pydantic
+  model; Anthropic also has the server-side refusal fallback on. Both providers map errors to the same codes.
 - `schemas.py`: what the model returns (`LlmAnalysis`, `LlmProposal`), the stain thresholds (defined
   only here), and the Greek-only check for free text.
 - `analyze.py`: video frames → `Inventory`. Validates every base64 JPEG/PNG first (one bad frame is

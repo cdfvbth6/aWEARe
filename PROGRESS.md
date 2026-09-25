@@ -59,3 +59,6 @@ from the user's own clothes must never be influenced by sponsored content.
 ## Open questions
 - Handwritten notes: "wrinkled / needs ironing" and "inside-out / seams" were read with some doubt, and
   "Μαζί όλα και…" was unreadable. Clarify and fix the Roadmap.
+- C and all: Gemini (`LLM_PROVIDER=gemini`, branch `c/gemini-provider`) runs the real AI for free, but on the
+  free tier Google may use what we send to improve its products. Fine for our own test photos, not for real
+  users. Which provider does the demo use?
