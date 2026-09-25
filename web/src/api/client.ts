@@ -17,6 +17,11 @@ export type Weather = Schemas['Weather'];
 export type StainRequest = Schemas['StainRequest'];
 export type StainSpot = Schemas['StainSpot'];
 export type Category = Schemas['Category'];
+export type Gap = Schemas['Gap'];
+export type GapKind = Schemas['GapKind'];
+export type ShopRequest = Schemas['ShopRequest'];
+export type ShopSuggestions = Schemas['ShopSuggestions'];
+export type Offer = Schemas['Offer'];
 export type Zone = Schemas['Zone'];
 export type Condition = Schemas['Condition'];
 export type FrameIssue = Schemas['FrameIssue'];
@@ -63,4 +68,5 @@ export const api = {
 
   live: (request: LiveRequest) => post<LiveView>('/api/live', request, LIVE_TIMEOUT_MS),
   stain: (request: StainRequest) => post<StainSpot>('/api/stain', request),
+  shop: (request: ShopRequest) => post<ShopSuggestions>('/api/shop', request),
 };

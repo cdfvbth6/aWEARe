@@ -13,10 +13,10 @@ so keep it short: history goes to CHANGELOG.md.
 ## Status board (updated 2026-09-25)
 | Role | Area | Current task | Branch | State |
 |---|---|---|---|---|
-| A | Voice & UX | Step 1 | `main` | Speech controls, "βρες", mood, "ετικέτα", and Maria's spoken permission step in main. Next: phone test |
+| A | Voice & UX | Step 1, 2, 4 | `main` | Step 1 speech controls, call on misses, stain pointing merged, shopping ideas and the opt-in profile in main. Next: phone test |
 | B | Camera | Step 1: care-label close-up | `main` | Live mode (a fast model checks the framing while filming), rear camera only, permission step and `captureCloseUp()` in main. Next: phone test with TalkBack |
 | C (same person as A and D, for now) | AI & stylist | Step 1 done | `main` | Mood, care-label, live and weather prompts, and the weather rules, in main. Next: phone test with the key |
-| D (same person as A) | Backend | Step 1 done | `main` | Contract v0.5 (care label, live, weather by city) in main and on Vercel |
+| D (same person as A) | Backend | Step 4 | `main` | Contract v0.9 (stain cell, gaps, `/api/shop` with example partners) in main and on Vercel |
 
 ## Next up (in order, each one unblocks others)
 1. All: test on the phone with TalkBack and the API key: the permission dialog, live mode while filming, speech controls, "βρες", mood, "ετικέτα", the city and weather. Then tick the Step 1 boxes.
@@ -72,10 +72,14 @@ so keep it short: history goes to CHANGELOG.md.
 - [ ] Hand guidance to the chosen item: MediaPipe HandLandmarker, VIDEO mode, on-device (B). In main (zone level), not tested on a phone
 
 **Step 3: Memory & native app (after the hackathon):** favorites, a note per garment, Capacitor app.
+- [ ] Opt-in profile on the phone ("θυμήσου με", "ξέχασέ με"): counts only (A). In main, asked for early; tick after the phone test
 Opt-in and on-device only (IndexedDB or SQLite + image embeddings): store embeddings + text, never images;
 deletable by voice.
 
-**Step 4: Platform & business (pitch only, don't build):** chat, community, ordering clothes, ads,
+**Step 4: Platform & business:**
+- [ ] B2B shopping ideas for the day's gaps (occasion, weather, stain), from partner stores (D, A, C). In main
+  with example partners (`demo`), asked for early; next: real partners and their feeds, then tick
+Pitch only, don't build: chat, community, ordering clothes, ads,
 volunteer network (Supabase). Needs accounts + DB, so it must be a separate opt-in product. Suggestions
 from the user's own clothes must never be influenced by sponsored content.
 

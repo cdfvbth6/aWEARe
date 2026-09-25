@@ -6,6 +6,9 @@
   Vercel's 4.5 MB body limit.
 - `POST /api/recommend` `{occasion, inventory, lang, place?}` → `Recommendation` (+ `weather` when `place` was
   given and found: `services/weather.py`, Open-Meteo, no key, 3 s budget, best effort, the place never logged)
+  and `gaps`: codes for what the clothes could not cover today (`ai/stylist.day_rules`).
+- `POST /api/shop` `{gaps, recurring?, lang}` → `ShopSuggestions {offers, demo}`: one partner offer per gap,
+  cheapest first, at most `MAX_OFFERS` (`shop/partners.py`, `shop/catalog.json`). No model, same with `MOCK`.
 - `POST /api/care-label` `{images_b64, lang}` → `CareLabel {readable, wash_temp_c?, symbols}`; symbols are codes
 - `POST /api/live` `{image_b64}` → `LiveView {garment_count, frame_issues}`: one small frame while the user
   films, answered by a fast model within 6 s and never retried. Framing only: no garment details, no text.

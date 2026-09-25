@@ -21,7 +21,7 @@ from ai.live import look
 from ai.llm import AiError
 from ai.recommend import recommend_outfit
 from ai.stain import locate_stain
-from ai.stylist import formality_range, weather_rules
+from ai.stylist import day_rules, formality_range
 from logs import log_request
 from models import (
     MAX_IMAGES_B64_CHARS,
@@ -37,12 +37,15 @@ from models import (
     LiveView,
     Recommendation,
     RecommendRequest,
+    ShopRequest,
+    ShopSuggestions,
     StainRequest,
     StainSpot,
     Weather,
     assign_ids,
 )
 from services.weather import place_name
+from shop.partners import load_catalog, suggest
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 DEFAULT_ORIGINS = "http://localhost:5173"
@@ -102,6 +105,7 @@ def create_app(mock: bool | None = None, origins: list[str] | None = None) -> Fa
 
     app = FastAPI(title="aWEARe api", version="0.1")
     fixtures = load_fixtures() if mock else None
+    catalog = load_catalog()
 
     @app.middleware("http")
     async def guard_and_time(request: Request, call_next):
@@ -160,7 +164,7 @@ def create_app(mock: bool | None = None, origins: list[str] | None = None) -> Fa
         # The fixture forecast, named after the place the user gave, through the same weather rules.
         weather = fixtures.weather.model_copy(update={"place": place_name(request.place)}) if request.place else None
         allowed = formality_range(request.occasion)
-        return weather_rules(fixtures.recommendation, request.inventory, weather, request.lang, allowed)
+        return day_rules(fixtures.recommendation, request.inventory, weather, request.lang, allowed)
 
     @app.post("/api/care-label", response_model_exclude_none=True, responses=ERROR_RESPONSES)
     def care_label(request: CareLabelRequest) -> CareLabel:
@@ -175,6 +179,11 @@ def create_app(mock: bool | None = None, origins: list[str] | None = None) -> Fa
     def stain(request: StainRequest) -> StainSpot:
         """The grid cell of a stain on a close-up, so the web can guide the user's fingertip to it."""
         return fixtures.stain_spot if fixtures else locate_stain(request)
+
+    @app.post("/api/shop", responses=ERROR_RESPONSES)
+    def shop(request: ShopRequest) -> ShopSuggestions:
+        """Partner offers for what the user's clothes could not cover; the same with or without MOCK (no model)."""
+        return suggest(catalog, request)
 
     return app
 

@@ -5,7 +5,7 @@ import time
 from ai import prompts
 from ai.llm import DEADLINE_S, AiError, complete
 from ai.schemas import LlmProposal, require_language
-from ai.stylist import enforce, formality_range, rules_outfit, weather_rules
+from ai.stylist import day_rules, enforce, formality_range, rules_outfit
 from models import Recommendation, RecommendRequest, Weather
 from services.weather import forecast
 
@@ -40,4 +40,4 @@ def recommend_outfit(request: RecommendRequest) -> Recommendation:
         result = rules_outfit(request.inventory, request.lang, allowed)
     if not result.outfit:
         result = rules_outfit(request.inventory, request.lang, allowed)
-    return weather_rules(result, request.inventory, weather, request.lang, allowed)
+    return day_rules(result, request.inventory, weather, request.lang, allowed)

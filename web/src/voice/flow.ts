@@ -1,6 +1,6 @@
 // The app flow as a pure transition function: (state, event) → (state, effects).
 // useVoiceFlow runs the effects (speech, mic, camera, api), so everything here is testable without a browser.
-import type { CareLabel, FailureCode, Zone } from '../api/client';
+import type { CareLabel, FailureCode, Gap, Offer, ShopSuggestions, Zone } from '../api/client';
 import { strings, type Lang } from '../i18n';
 import { matchCommand } from './commands';
 import { DEFAULT_RATE, stepRate } from './rate';
@@ -57,6 +57,18 @@ export type FlowState = {
   misses: number;
   /** STAIN: pointing at one garment's stain, then back where the user was. Null outside STAIN. */
   stain: StainState | null;
+  /** The user said "θυμήσου με": the on-device profile (`profile.ts`) is kept. Survives a wipe, like the rate. */
+  profile: boolean;
+  /** SHOP: partner offers for today's gaps, only after the outfit and only when the user asks. */
+  shop: ShopState | null;
+};
+
+export type ShopState = {
+  /** Offered (a tap asks the partners), waiting for them, or reading offer `index`. */
+  step: 'offer' | 'loading' | 'reading';
+  gaps: Gap[];
+  offers: Offer[];
+  index: number;
 };
 
 export type StainState = {
@@ -94,6 +106,8 @@ export type FlowEvent =
   | { type: 'STAIN_LOCATED'; kind: string | null; tip: string | null }
   | { type: 'STAIN_HINT'; hint: GuideHint | 'moved' }
   | { type: 'STAIN_ENDED'; outcome: StainOutcome }
+  | { type: 'SHOPPED'; requestId: number; suggestions: ShopSuggestions }
+  | { type: 'SHOP_FAILED'; requestId: number; code: FailureCode }
   | { type: 'CALL_SHARED' }
   | { type: 'CALL_SHARE_FAILED'; reason: 'cancelled' | 'unsupported' };
 
@@ -119,20 +133,40 @@ export type Effect =
   /** Runs once the speech queue is empty. */
   | { type: 'joinCall' }
   | { type: 'analyze'; requestId: number; framesB64: string[]; lang: Lang }
+  /** Partner offers; the recurring gaps come from the on-device profile when it is on. */
+  | { type: 'shop'; requestId: number; gaps: Gap[]; lang: Lang }
+  /** On-device profile, only while `profile` is on: kinds of clothes seen, and what was missing. Never images. */
+  | { type: 'profile'; on: boolean }
+  | { type: 'rememberClothes'; inventory: Inventory }
+  | { type: 'rememberGaps'; gaps: Gap[] }
   | { type: 'recommend'; requestId: number; occasion: string; place: string | null; inventory: Inventory; lang: Lang };
 
 export type Transition = { state: FlowState; effects: Effect[] };
 
 // "call" before "help": "βοήθεια από άνθρωπο" asks for a person.
-const GLOBAL_COMMANDS: readonly Command[] = ['end', 'call', 'stain', 'repeat', 'help', 'stop', 'slower', 'faster', 'label'];
+const GLOBAL_COMMANDS: readonly Command[] = [
+  'end',
+  'call',
+  'stain',
+  'repeat',
+  'help',
+  'stop',
+  'slower',
+  'faster',
+  'label',
+  'remember',
+  'forget',
+];
 const PHASE_COMMANDS: Partial<Record<Phase, readonly Command[]>> = {
   CAPTURE: ['shoot'],
   CONFIRM: ['no', 'yes'],
-  LOCATE: ['next'],
   LABEL: ['shoot', 'back'],
   ASK_PLACE: ['skip'],
   CALL: ['no'],
   STAIN: ['no'],
+  // Not global: "ψώνια" is also an occasion. Only once there is an outfit.
+  LOCATE: ['next', 'shop'],
+  SHOP: ['no', 'next', 'shop'],
 };
 /** The second miss in a session offers a call: the analysis is not getting it right. */
 export const MISSES_BEFORE_CALL = 2;
@@ -140,7 +174,12 @@ export const MISSES_BEFORE_CALL = 2;
 /** A fresh session. `keep` carries what survives a wipe. */
 export function initialState(
   lang: Lang,
-  keep: Pick<FlowState, 'seq' | 'rate' | 'access'> = { seq: 0, rate: DEFAULT_RATE, access: 'unknown' },
+  keep: Pick<FlowState, 'seq' | 'rate' | 'access' | 'profile'> = {
+    seq: 0,
+    rate: DEFAULT_RATE,
+    access: 'unknown',
+    profile: false,
+  },
 ): FlowState {
   return {
     phase: 'IDLE',
@@ -163,6 +202,8 @@ export function initialState(
     callStep: 'offer',
     misses: 0,
     stain: null,
+    profile: keep.profile,
+    shop: null,
   };
 }
 
@@ -248,7 +289,13 @@ function nextItem(state: FlowState, ...before: Effect[]): Transition {
   const s = strings(state.lang);
   const items = outfitItems(state);
   const index = state.locateIndex + 1;
-  if (index >= items.length) return finish(state, s.allDone, ...before);
+  if (index >= items.length) {
+    const gaps = state.recommendation?.gaps ?? [];
+    if (gaps.length === 0 && !state.profile) return finish(state, s.allDone, ...before);
+    // Something was missing today: shopping ideas are offered, never pushed; "τέλος" ends as before.
+    const shop: ShopState = { step: 'offer', gaps, offers: [], index: -1 };
+    return prompt({ ...state, phase: 'SHOP', guiding: false, shop }, [s.shopOffer], ...before);
+  }
   const item = items[index];
   const { state: next, effects } = prompt({ ...state, locateIndex: index, guiding: true }, [s.locateItem(item)], ...before);
   return { state: next, effects: [...effects, { type: 'guide', zone: item.zone }] };
@@ -424,6 +471,8 @@ function onTap(state: FlowState): Transition {
       }
       return stay({ ...state, callStep: 'sharing' }, STOP_SPEECH, { type: 'shareCall', message: s.callMessage });
 
+    case 'SHOP':
+      return state.shop ? onShopTap(state, state.shop) : stay(state, STOP_SPEECH);
     case 'LABEL':
       return closeUp(state, STOP_SPEECH);
     case 'READING_LABEL':
@@ -477,14 +526,19 @@ function onHeard(state: FlowState, alternatives: string[]): Transition {
       const confirm = command === 'faster' ? s.faster : s.slower;
       return note({ ...state, rate }, [confirm, ...state.lastSpoken], { type: 'setRate', rate });
     }
-    case 'yes':
-      return askRecommendation(state);
+    case 'yes': {
+      // The list is confirmed: with the profile on, the kinds of clothes are noted on the phone (never images).
+      const { state: next, effects } = askRecommendation(state);
+      const noted: Effect[] = state.profile && state.inventory ? [{ type: 'rememberClothes', inventory: state.inventory }] : [];
+      return { state: next, effects: [...effects, ...noted] };
+    }
     case 'call':
       return offerCall(state, s.callOffer);
     case 'stain':
       return startStain(state);
     case 'no': {
       if (state.phase === 'STAIN' && state.stain) return leaveStain(state, state.stain);
+      if (state.phase === 'SHOP') return finish(state, s.allDone);
       const misses = state.phase === 'CONFIRM' ? state.misses + 1 : state.misses;
       const next: FlowState = { ...state, phase: 'CAPTURE', inventory: null, misses };
       if (state.phase === 'CONFIRM' && misses >= MISSES_BEFORE_CALL) {
@@ -493,7 +547,13 @@ function onHeard(state: FlowState, alternatives: string[]): Transition {
       return prompt(next, [s.captureInstructions]);
     }
     case 'next':
-      return nextItem(state);
+      return state.phase === 'SHOP' && state.shop ? onShopTap(state, state.shop) : nextItem(state);
+    case 'shop':
+      return askShop(state);
+    case 'remember':
+      return prompt({ ...state, profile: true }, [s.profileOn], { type: 'profile', on: true }, earcon('done'));
+    case 'forget':
+      return prompt({ ...state, profile: false }, [s.profileOff], { type: 'profile', on: false }, earcon('done'));
     case 'shoot':
       return state.phase === 'LABEL' ? closeUp(state) : capture(state);
     case 'label':
@@ -564,6 +624,44 @@ function onAnalyzed(state: FlowState, inventory: Inventory): Transition {
   return prompt({ ...next, phase: 'CONFIRM', inventory }, texts, earcon('done'));
 }
 
+/** "αγορές": partner offers for today's gaps (and the profile's recurring ones). Only once there is an outfit. */
+function askShop(state: FlowState): Transition {
+  const s = strings(state.lang);
+  if (!state.recommendation) return note(state, [s.shopNeedsOutfit], earcon('error'));
+  const gaps = state.shop?.gaps ?? state.recommendation.gaps ?? [];
+  const requestId = state.seq + 1;
+  const shop: ShopState = { step: 'loading', gaps, offers: [], index: -1 };
+  return stay(
+    { ...state, phase: 'SHOP', guiding: false, shop, seq: requestId, pendingRequest: requestId, lastSpoken: [s.shopLoading] },
+    STOP_SPEECH,
+    earcon('working'),
+    { type: 'speak', texts: [s.shopLoading] },
+    { type: 'shop', requestId, gaps, lang: state.lang },
+  );
+}
+
+function onShopTap(state: FlowState, shop: ShopState): Transition {
+  const s = strings(state.lang);
+  if (shop.step === 'offer') return askShop(state);
+  if (shop.step === 'loading') return note(state, [s.stillWorking], STOP_SPEECH);
+  const index = shop.index + 1;
+  if (index >= shop.offers.length) return finish(state, s.allDone, STOP_SPEECH);
+  return prompt({ ...state, shop: { ...shop, index } }, [s.offer(shop.offers[index])], STOP_SPEECH);
+}
+
+function onShopped(state: FlowState, shop: ShopState, suggestions: ShopSuggestions): Transition {
+  const s = strings(state.lang);
+  const next = { ...state, pendingRequest: null };
+  if (suggestions.offers.length === 0) return finish(next, s.shopNone);
+  // The disclosure comes first, every time: these are partners' products, not the user's clothes.
+  const reading: ShopState = { ...shop, step: 'reading', offers: suggestions.offers, index: 0 };
+  return prompt(
+    { ...next, shop: reading },
+    [s.shopDisclosure(suggestions.demo), s.offer(suggestions.offers[0])],
+    earcon('done'),
+  );
+}
+
 function onRecommended(state: FlowState, recommendation: Recommendation): Transition {
   const s = strings(state.lang);
   const next: FlowState = { ...state, pendingRequest: null, recommendation, locateIndex: -1 };
@@ -580,7 +678,9 @@ function onRecommended(state: FlowState, recommendation: Recommendation): Transi
       : [];
   const texts = [...weather, summary, ...recommendation.warnings, s.locatePrompt];
   const validated = { ...recommendation, outfit: items.map((item) => item.id) };
-  return prompt({ ...next, phase: 'LOCATE', recommendation: validated }, texts, earcon('done'));
+  const gaps = recommendation.gaps ?? [];
+  const remember: Effect[] = state.profile && gaps.length ? [{ type: 'rememberGaps', gaps }] : [];
+  return prompt({ ...next, phase: 'LOCATE', recommendation: validated }, texts, earcon('done'), ...remember);
 }
 
 export function transition(state: FlowState, event: FlowEvent): Transition {
@@ -648,6 +748,17 @@ export function transition(state: FlowState, event: FlowEvent): Transition {
       return prompt(
         { ...state, phase: 'CONFIRM', pendingRequest: null },
         [`${s.failures[event.code]} ${s.retryRecommend}`],
+        earcon('error'),
+      );
+
+    case 'SHOPPED':
+      if (!waitingFor('SHOP', event.requestId) || !state.shop) return stay(state);
+      return onShopped(state, state.shop, event.suggestions);
+    case 'SHOP_FAILED':
+      if (!waitingFor('SHOP', event.requestId) || !state.shop) return stay(state);
+      return prompt(
+        { ...state, pendingRequest: null, shop: { ...state.shop, step: 'offer' } },
+        [`${s.failures[event.code]} ${s.retryShop}`],
         earcon('error'),
       );
 
@@ -728,6 +839,7 @@ export const isBusy = (state: FlowState) =>
   state.phase === 'ANALYZING' ||
   state.phase === 'RECOMMEND' ||
   state.phase === 'READING_LABEL' ||
+  state.shop?.step === 'loading' ||
   state.stain?.step === 'locating';
 
 /** A stain pointing camera session should be running: useVoiceFlow aborts it as soon as this turns false. */

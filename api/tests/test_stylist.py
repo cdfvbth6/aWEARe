@@ -2,7 +2,7 @@
 
 import pytest
 
-from ai.stylist import DEFAULT_RANGE, enforce, formality_range, rules_outfit
+from ai.stylist import DEFAULT_RANGE, day_rules, enforce, formality_range, rules_outfit
 from main import load_fixtures
 from models import Garment, Inventory
 
@@ -84,32 +84,59 @@ def weather(evening: int = 20, low: int = 18, rain: int = 0):
 
 
 def test_cool_evening_adds_the_free_jacket_and_says_why():
-    from ai.stylist import weather_rules
     from models import Recommendation
 
     base = Recommendation(outfit=["g2", "g4", "g5"], rationale="Ταιριάζει.", warnings=[])
-    result = weather_rules(base, INVENTORY, weather(evening=15), "el", (2, 4))
+    result = day_rules(base, INVENTORY, weather(evening=15), "el", (2, 4))
     assert result.outfit == ["g2", "g4", "g5", "g3"]
-    assert "15 βαθμούς" in result.warnings[0]
+    assert result.warnings == ["Θα πέσει στους 15 βαθμούς, γι' αυτό πρόσθεσα και τη ζακέτα σου, τη μαύρη."]
     assert result.weather is not None and result.weather.place == "Αθήνα"
 
 
 def test_warm_day_keeps_the_outfit_and_rain_means_umbrella():
-    from ai.stylist import weather_rules
     from models import Recommendation
 
     base = Recommendation(outfit=["g2", "g4", "g5"], rationale="Ταιριάζει.", warnings=[])
-    result = weather_rules(base, INVENTORY, weather(rain=70), "el", (2, 4))
+    result = day_rules(base, INVENTORY, weather(rain=70), "el", (2, 4))
     assert result.outfit == ["g2", "g4", "g5"]
     assert result.warnings == ["Πιθανότητα βροχής 70 τοις εκατό: πάρε και ομπρέλα."]
+    assert [gap.kind for gap in result.gaps] == ["rain"]
 
 
 def test_no_weather_changes_nothing():
-    from ai.stylist import weather_rules
     from models import Recommendation
 
     base = Recommendation(outfit=["g2"], rationale="", warnings=[])
-    assert weather_rules(base, INVENTORY, None, "el", (2, 4)) == base
+    assert day_rules(base, INVENTORY, None, "el", (2, 4)) == base
+
+
+def test_nothing_formal_enough_is_said_and_becomes_a_gap():
+    from models import Recommendation
+
+    base = Recommendation(outfit=["g2", "g4", "g5"], rationale="", warnings=[])
+    result = day_rules(base, INVENTORY, None, "el", (4, 5))  # a wedding; the shirt is 3, the jeans 2
+    assert [gap.kind for gap in result.gaps] == ["more_formal"]
+    assert result.warnings == ["Για την περίσταση δεν βλέπω κάτι πιο επίσημο: διάλεξα τα πιο κοντινά."]
+    gym = day_rules(base, INVENTORY, None, "el", (1, 1))
+    assert [gap.kind for gap in gym.gaps] == ["more_casual"]
+
+
+def test_a_cool_evening_without_any_jacket_is_a_warm_layer_gap():
+    from models import Recommendation
+
+    no_jacket = Inventory(items=[g for g in INVENTORY.items if g.category != "jacket"], frame_issues=[])
+    base = Recommendation(outfit=["g2", "g4", "g5"], rationale="", warnings=[])
+    result = day_rules(base, no_jacket, weather(evening=12), "el", (2, 4))
+    assert result.gaps[0].model_dump() == {"kind": "warm_layer", "category": "jacket"}
+    assert "δεν βλέπω ζακέτα" in result.warnings[0]
+
+
+def test_a_stained_item_left_in_the_outfit_is_an_unstained_gap():
+    from models import Recommendation
+
+    base = Recommendation(outfit=["g1", "g4", "g5"], rationale="", warnings=[])  # g1: the stained shirt
+    result = day_rules(base, INVENTORY, None, "el", (2, 4))
+    assert [gap.model_dump() for gap in result.gaps] == [{"kind": "unstained", "category": "shirt"}]
 
 def test_a_wrinkled_shirt_is_swapped_for_its_smooth_twin():
     inventory = Inventory(

@@ -1,4 +1,4 @@
-import type { CareSymbol, FailureCode, FrameIssue, Garment, Weather } from '../api/client';
+import type { CareSymbol, FailureCode, FrameIssue, Garment, Offer, Weather } from '../api/client';
 import type { SearchVocabulary } from '../voice/search';
 import type { Command, DeviceIssue, GuideHint, Phase } from '../voice/types';
 
@@ -65,6 +65,18 @@ export type Messages = {
   callNotShared: string;
   callUnsupported: string;
   callJoining: string;
+  /** After the last item when something was missing today: a tap asks the partners. */
+  shopOffer: string;
+  shopLoading: string;
+  /** Before the first offer, every time: partners' products, which never change the outfit. */
+  shopDisclosure(demo: boolean): string;
+  offer(offer: Offer): string;
+  shopNone: string;
+  shopNeedsOutfit: string;
+  retryShop: string;
+  /** "θυμήσου με": what is kept, where, and how to delete it. */
+  profileOn: string;
+  profileOff: string;
   noOutfit: string;
   /** What went wrong, per api failure code; followed by retryAnalyze or retryRecommend. */
   failures: Record<FailureCode, string>;

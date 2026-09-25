@@ -20,7 +20,8 @@
 - `stain.py`: one close-up with a numbered grid → `StainSpot` (cell, kind, tip), main model, low effort.
   A cell number is a code, like a zone: the only kind of position a prompt may ask for.
 - `recommend.py`: the model proposes, `stylist.enforce()` decides; if the model fails, `stylist.rules_outfit()`.
-- `stylist.py`: pure rules, no network: weather (`weather_rules`: jacket for a cool evening, umbrella for rain),
+- `stylist.py`: pure rules, no network: the day (`day_rules`: jacket for a cool evening, umbrella for rain, and
+  `gaps` when the clothes cannot cover the occasion's formality, the cold, the rain or a stain),
   occasion → formality range (default for anything unmapped), duplicate without a visible stain wins, then
   the one that is not wrinkled (inside out never counts), no stained item when an unstained one of the same category is
   free (else a warning), unknown ids dropped.
