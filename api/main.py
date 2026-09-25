@@ -7,6 +7,7 @@ images or transcripts; log only method, path, status, timing and error codes.
 import os
 import time
 from pathlib import Path
+from typing import NamedTuple
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -15,9 +16,12 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from ai.analyze import analyze_frames
+from ai.care import plan_care
+from ai.laundry import care_plan
 from ai.live import look
 from ai.llm import AiError
 from ai.recommend import recommend_outfit
+from ai.schemas import LlmCare
 from ai.stain import locate_stain
 from logs import log_request
 from models import (
@@ -25,6 +29,8 @@ from models import (
     RETRYABLE,
     AnalyzeRequest,
     ApiError,
+    CarePlan,
+    CareRequest,
     ErrorCode,
     Health,
     Inventory,
@@ -62,13 +68,29 @@ def error_response(status: int, code: ErrorCode) -> JSONResponse:
     return JSONResponse(status_code=status, content=body.model_dump(mode="json"))
 
 
-def load_fixtures() -> tuple[Inventory, Recommendation, LiveView, StainSpot]:
+class Fixtures(NamedTuple):
+    """What MOCK=1 answers, one file each in api/fixtures/."""
+
+    inventory: Inventory
+    recommendation: Recommendation
+    live: LiveView
+    stain: StainSpot
+    care: LlmCare  # per-garment advice; the laundry rules still run on it, as without MOCK
+
+
+def load_fixtures() -> Fixtures:
     """Validated at startup, so fixtures can never drift from the contract."""
-    inventory = Inventory.model_validate_json((FIXTURES / "analyze.json").read_text(encoding="utf-8"))
-    recommendation = Recommendation.model_validate_json((FIXTURES / "recommend.json").read_text(encoding="utf-8"))
-    view = LiveView.model_validate_json((FIXTURES / "live.json").read_text(encoding="utf-8"))
-    spot = StainSpot.model_validate_json((FIXTURES / "stain.json").read_text(encoding="utf-8"))
-    return inventory, recommendation, view, spot
+
+    def read(name: str) -> str:
+        return (FIXTURES / name).read_text(encoding="utf-8")
+
+    return Fixtures(
+        inventory=Inventory.model_validate_json(read("analyze.json")),
+        recommendation=Recommendation.model_validate_json(read("recommend.json")),
+        live=LiveView.model_validate_json(read("live.json")),
+        stain=StainSpot.model_validate_json(read("stain.json")),
+        care=LlmCare.model_validate_json(read("care.json")),
+    )
 
 
 def create_app(mock: bool | None = None, origins: list[str] | None = None) -> FastAPI:
@@ -126,22 +148,27 @@ def create_app(mock: bool | None = None, origins: list[str] | None = None) -> Fa
     def analyze(request: AnalyzeRequest) -> Inventory:
         if fixtures is None:
             return analyze_frames(request)
-        inventory = fixtures[0]
+        inventory = fixtures.inventory
         return Inventory(items=assign_ids(inventory.items), frame_issues=inventory.frame_issues)
 
     @app.post("/api/recommend", response_model_exclude_none=True, responses=ERROR_RESPONSES)
     def recommend(request: RecommendRequest) -> Recommendation:
-        return fixtures[1] if fixtures else recommend_outfit(request)
+        return fixtures.recommendation if fixtures else recommend_outfit(request)
 
     @app.post("/api/live", responses=ERROR_RESPONSES)
     def live(request: LiveRequest) -> LiveView:
         """Framing feedback while the user films; the web client calls it every few seconds."""
-        return fixtures[2] if fixtures else look(request)
+        return fixtures.live if fixtures else look(request)
 
     @app.post("/api/stain", responses=ERROR_RESPONSES)
     def stain(request: StainRequest) -> StainSpot:
         """The grid cell of a stain on a close-up, so the web can guide the user's fingertip to it."""
-        return fixtures[3] if fixtures else locate_stain(request)
+        return fixtures.stain if fixtures else locate_stain(request)
+
+    @app.post("/api/care", responses=ERROR_RESPONSES)
+    def care(request: CareRequest) -> CarePlan:
+        """How to wash each garment, and the machine loads: whites never go in with darks."""
+        return care_plan(request.inventory, fixtures.care.garments) if fixtures else plan_care(request)
 
     return app
 

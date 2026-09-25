@@ -1,4 +1,4 @@
-"""API contract v0.5: the single source of truth for request and response shapes.
+"""API contract v0.6: the single source of truth for request and response shapes.
 
 Change it only in its own PR, and in that PR regenerate web/src/api/schema.ts (npm run gen:api)
 and update api/fixtures/.
@@ -229,6 +229,64 @@ class StainSpot(BaseModel):
     cell: int | None = Field(ge=1, le=STAIN_GRID * STAIN_GRID, description="grid cell, row by row from the top left")
     kind: str | None = Field(description='in the request lang, e.g. "καφές"; none when unsure')
     cleaning_tip: str | None = Field(description="one short sentence for this kind of stain, at this spot")
+
+
+class WashGroup(StrEnum):
+    """Laundry colour group: a load never mixes groups, so whites never go in with darks. Spoken in this order."""
+
+    WHITE = "white"
+    LIGHT = "light"
+    COLOR = "color"
+    DARK = "dark"
+
+
+class Detergent(StrEnum):
+    WHITE = "white"
+    COLOR = "color"
+    DARK = "dark"
+    DELICATE = "delicate"
+    REGULAR = "regular"
+
+
+class Iron(StrEnum):
+    NONE = "none"
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+
+
+WashTemperature = Literal[20, 30, 40, 60]
+
+
+class GarmentCare(BaseModel):
+    """How to wash one garment. The laundry rules in api/ai/laundry.py have the last word on these values."""
+
+    id: str
+    machine_washable: bool
+    wash_group: WashGroup
+    temperature_c: WashTemperature
+    detergent: Detergent
+    iron: Iron
+    scrub_stain: bool | None = Field(description="only for a stained garment: whether the stain may be rubbed")
+    stain_care: str | None = Field(description="only for a stained garment: one sentence in the request lang")
+
+
+class WashLoad(BaseModel):
+    """One machine load, built by code: one colour group, at the gentlest temperature of its garments."""
+
+    group: WashGroup
+    temperature_c: WashTemperature
+    garment_ids: list[str]
+
+
+class CarePlan(BaseModel):
+    garments: list[GarmentCare] = Field(description="every garment of the inventory, in its order")
+    loads: list[WashLoad]
+
+
+class CareRequest(BaseModel):
+    inventory: Inventory
+    lang: Lang = "el"
 
 
 class RecommendRequest(BaseModel):

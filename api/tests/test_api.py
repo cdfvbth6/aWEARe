@@ -23,7 +23,7 @@ def client() -> TestClient:
 
 
 def test_fixtures_are_consistent():
-    inventory, recommendation, view, spot = load_fixtures()
+    inventory, recommendation, view, spot, care = load_fixtures()
     assert set(recommendation.outfit) <= {item.id for item in inventory.items}
     # The demo case: two near-identical shirts, one stained, and the other one is chosen.
     shirts = [item for item in inventory.items if item.category == "shirt"]
@@ -32,6 +32,7 @@ def test_fixtures_are_consistent():
     assert stained[0] not in recommendation.outfit
     assert view.garment_count == len(inventory.items) and view.frame_issues == []
     assert spot.cell is not None and 1 <= spot.cell <= STAIN_GRID * STAIN_GRID
+    assert [g.id for g in care.garments] == [item.id for item in inventory.items]
 
 
 def test_health(client: TestClient):

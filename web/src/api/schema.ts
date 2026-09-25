@@ -95,6 +95,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/care": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Care
+         * @description How to wash each garment, and the machine loads: whites never go in with darks.
+         */
+        post: operations["care_api_care_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -122,6 +142,26 @@ export interface components {
             /** Retryable */
             retryable: boolean;
         };
+        /** CarePlan */
+        CarePlan: {
+            /**
+             * Garments
+             * @description every garment of the inventory, in its order
+             */
+            garments: components["schemas"]["GarmentCare"][];
+            /** Loads */
+            loads: components["schemas"]["WashLoad"][];
+        };
+        /** CareRequest */
+        CareRequest: {
+            inventory: components["schemas"]["Inventory"];
+            /**
+             * Lang
+             * @default el
+             * @enum {string}
+             */
+            lang: "el" | "en";
+        };
         /**
          * Category
          * @enum {string}
@@ -133,6 +173,11 @@ export interface components {
          * @enum {string}
          */
         Condition: "wrinkled" | "inside_out";
+        /**
+         * Detergent
+         * @enum {string}
+         */
+        Detergent: "white" | "color" | "dark" | "delicate" | "regular";
         /**
          * ErrorCode
          * @enum {string}
@@ -178,6 +223,34 @@ export interface components {
              */
             id: string;
         };
+        /**
+         * GarmentCare
+         * @description How to wash one garment. The laundry rules in api/ai/laundry.py have the last word on these values.
+         */
+        GarmentCare: {
+            /** Id */
+            id: string;
+            /** Machine Washable */
+            machine_washable: boolean;
+            wash_group: components["schemas"]["WashGroup"];
+            /**
+             * Temperature C
+             * @enum {integer}
+             */
+            temperature_c: 20 | 30 | 40 | 60;
+            detergent: components["schemas"]["Detergent"];
+            iron: components["schemas"]["Iron"];
+            /**
+             * Scrub Stain
+             * @description only for a stained garment: whether the stain may be rubbed
+             */
+            scrub_stain: boolean | null;
+            /**
+             * Stain Care
+             * @description only for a stained garment: one sentence in the request lang
+             */
+            stain_care: string | null;
+        };
         /** Health */
         Health: {
             /**
@@ -196,6 +269,11 @@ export interface components {
             /** Frame Issues */
             frame_issues: components["schemas"]["FrameIssue"][];
         };
+        /**
+         * Iron
+         * @enum {string}
+         */
+        Iron: "none" | "low" | "medium" | "high";
         /** LiveRequest */
         LiveRequest: {
             /**
@@ -293,6 +371,26 @@ export interface components {
              * @description one short sentence for this kind of stain, at this spot
              */
             cleaning_tip: string | null;
+        };
+        /**
+         * WashGroup
+         * @description Laundry colour group: a load never mixes groups, so whites never go in with darks. Spoken in this order.
+         * @enum {string}
+         */
+        WashGroup: "white" | "light" | "color" | "dark";
+        /**
+         * WashLoad
+         * @description One machine load, built by code: one colour group, at the gentlest temperature of its garments.
+         */
+        WashLoad: {
+            group: components["schemas"]["WashGroup"];
+            /**
+             * Temperature C
+             * @enum {integer}
+             */
+            temperature_c: 20 | 30 | 40 | 60;
+            /** Garment Ids */
+            garment_ids: string[];
         };
         /**
          * Zone
@@ -610,6 +708,93 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StainSpot"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Gateway Timeout */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    care_api_care_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CareRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarePlan"];
                 };
             };
             /** @description Bad Request */

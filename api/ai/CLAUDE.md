@@ -16,6 +16,10 @@
 - `live.py`: one live frame → `LiveView` (garment count and frame issues) with the fast model, 6 s, no retry.
 - `stain.py`: one close-up with a numbered grid → `StainSpot` (cell, kind, tip), main model, low effort.
   A cell number is a code, like a zone: the only kind of position a prompt may ask for.
+- `care.py`: inventory (text only) → advice per garment, main model, low effort; every garment must be
+  covered or the model is asked again. `laundry.py`: pure rules on that advice: one colour group per load
+  (whites never with darks), the load at its gentlest temperature, darks at most 30°, colours and lights
+  40°, delicates 30° [PROVISIONAL], a wrinkled garment always ironed, no stain advice without a stain.
 - `recommend.py`: the model proposes, `stylist.enforce()` decides; if the model fails, `stylist.rules_outfit()`.
 - `stylist.py`: pure rules, no network: occasion → formality range (default for anything unmapped),
   duplicate without a visible stain wins, then the one that is not wrinkled (inside out never counts), no stained item when an unstained one of the same category is
@@ -23,6 +27,7 @@
 - `prompts/*.md`: one per call, filled by `prompts.load()`. `eval.py`: accuracy on our own photos.
 
 ## Rules
+- Spoken free text is warm and natural, like a friend, addressing the user directly (a line in every prompt).
 - Prompts never ask for coordinates (use `Zone`, or a cell of a drawn grid), ids, or prose frame problems (use `FrameIssue`), and
   never claim an item is clean: "no visible stain".
 - The model reports `stain_score`; only `schemas.stain_level()` turns it into a `StainLevel`.
