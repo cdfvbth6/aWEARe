@@ -13,13 +13,14 @@ so keep it short: history goes to CHANGELOG.md.
 ## Status board (updated 2026-09-25)
 | Role | Area | Current task | Branch | State |
 |---|---|---|---|---|
-| A | Voice & UX | Step 1: speech controls, voice search, mood | `a/step1-*` | Step 0 closed. Working on Step 1 |
-| B | Camera | Step 1: care-label close-up | none yet | Step 0 closed: video capture with spoken guidance in main |
-| C (same person as A and D, for now) | AI & stylist | Step 1: mood and care-label prompts | none yet | Step 0 closed except stains (see Pending) |
-| D (same person as A) | Backend | Step 1: `/api/care-label` | none yet | Step 0 closed: Vercel live, aweare.vercel.app + aweare-api.vercel.app |
+| A | Voice & UX | Step 1 | `main` | Speech controls, "βρες", mood and "ετικέτα" in main. Next: phone test |
+| B | Camera | Step 1: care-label close-up | `main` | `captureCloseUp()` in main (built by A on B's `captureBest`). Next: phone test of close focus on small labels |
+| C (same person as A and D, for now) | AI & stylist | Step 1: mood and care-label prompts | `main` | Both prompts in main. Next: the weather prompt |
+| D (same person as A) | Backend | Step 1: weather service | none yet | `/api/care-label` (contract v0.3) in main and on Vercel |
 
 ## Next up (in order, each one unblocks others)
-1. B, C, D: "ετικέτα" from any step: close-up of the care label → symbols and wash temperature as codes → spoken.
+1. All: test Step 1 on the phone (speech controls, "βρες", mood, "ετικέτα") with the API key, then tick the boxes.
+2. D, C: weather + whole-day advice, the last Step 1 item.
 
 ## Pending
 - Stains (C): thresholds 0.35 / 0.7, effort, and `eval.py` on our own photos are parked until the team picks
@@ -37,7 +38,7 @@ so keep it short: history goes to CHANGELOG.md.
 - [ ] Weather + whole-day advice (D service, C prompt)
 - [ ] Mood in the recommendation (A input, C prompt). In main: said with the occasion; tick after a real run with the API key
 - [ ] Voice search "βρες μακρύ παντελόνι" → zone + tactile cue (A, C). In main (matched in the app, no model call); tick after the phone test
-- [ ] Care-label symbols + wash temperature (B close-up mode, C prompt)
+- [ ] Care-label symbols + wash temperature (B close-up mode, C prompt). In main: "ετικέτα" from any step; tick after the phone test
 - [ ] "πιο αργά", "πιο γρήγορα", "σταμάτα", vibration (A). In main; tick after the phone test
 
 **Step 2: Real-time & reliability**

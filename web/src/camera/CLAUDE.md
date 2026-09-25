@@ -4,6 +4,8 @@
   the guided scan (`scan.ts`), speaks what to fix through `onHint` (rate limits in `hints.ts`), takes the
   frames once the view is good or after `SCAN_TIMEOUT_MS`, and turns the camera off as soon as the signal
   aborts. A too dark frame returns `{ ok: false, reason: 'too_dark' }` without sending.
+- `captureCloseUp()` in `closeup.ts` is `VoiceDeps.captureCloseUp` for care labels: no guided scan, the light
+  check and the sharpest frames from full-resolution photos where the browser offers them.
 - Rear camera via getUserMedia. Send one to `MAX_FRAMES` JPEG frames of the same view from the live video
   (limits in `api/models.py`), each as base64 without the `data:` prefix. The first frame sets the zones.
 - Every tunable value lives in `config.ts` [PROVISIONAL]; calibrate on the demo phone with `dev/index.html`
