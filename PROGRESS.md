@@ -16,7 +16,7 @@ so keep it short: history goes to CHANGELOG.md.
 | A | Voice & UX | Step 0: tap-to-talk, STT/TTS, flow, "επανάλαβε" | `main` | In main, talks to the `MOCK=1` api. Next: phone test with TalkBack |
 | B | Camera | Step 0: capture, brightness check, JPEG | `b-camera` | Implemented locally by B, not pushed yet. Push to `b-camera`; A/D wire it into `web/src/App.tsx` |
 | C (same person as A and D, for now) | AI & stylist | Step 0: analyze prompt, stylist rules | `main` | Analyze, recommend and stylist rules in main, tested with a fake model (48 api tests); `eval.py` ready. Next: a real run with an API key and our own photos |
-| D (same person as A) | Backend | Step 0: scaffold, contract, MOCK mode, deploy | `d/contract-frames` | Contract v0.2 (analyze takes 1 to 4 video frames) on its branch, 53 api tests; `schema.ts` edited by hand, confirm with `npm run gen:api`. Left: HTTPS deploy |
+| D (same person as A) | Backend | Step 0: scaffold, contract, MOCK mode, deploy | `d/contract-frames` | Contract v0.2 (analyze takes 1 to 4 video frames) on its branch, 53 api tests; `schema.ts` regenerated, `check.py` passes. Left: HTTPS deploy |
 
 ## Next up (in order, each one unblocks others)
 1. C: first real run: set `ANTHROPIC_API_KEY`, run the api without `MOCK`, then take 15 to 30 photos of our own clothes with `labels.json` and run `python -m ai.eval`.
