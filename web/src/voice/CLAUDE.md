@@ -1,0 +1,24 @@
+# Voice & UX (A)
+
+## App flow (`flow.ts`: pure transition function; `useVoiceFlow.ts` runs its effects)
+IDLE → ASK_OCCASION → CAPTURE → ANALYZING → CONFIRM → RECOMMEND → LOCATE → DONE
+- Tap = the action of the current step (speak, take photo, next item). Press and hold = speak a command.
+- CAPTURE: check brightness before the shot; if too dark, speak a hint and don't send.
+- CONFIRM: read the inventory grouped by category; "ναι" continues, "όχι" re-captures.
+- LOCATE: per item, zone + tactile cue: "Το πουκάμισο, γαλάζιο, πάνω αριστερά, με κουμπάκια στον γιακά."
+- DONE: wipe all session state. Same on "τέλος" and after 10 min idle [PROVISIONAL].
+- Commands in every state: "επανάλαβε", "βοήθεια", "τέλος" (Step 0); "πιο αργά", "σταμάτα", "βρες …" (Step 1).
+- Every api failure code has a phrase in `web/src/i18n/`; analyze failures go back to CAPTURE (the image is
+  never kept), recommend failures back to CONFIRM.
+
+## Rules
+- One full-screen button with an aria-label; it must work with TalkBack double-tap. Any tap stops TTS.
+- One speech channel: our own TTS. The transcript is shown on screen but not announced (`LIVE_REGION` in
+  `VoiceScreen.tsx`), so TalkBack never says everything twice.
+- The first utterance must start inside the tap handler, or mobile browsers block it (see `tts.ts`).
+- The screen stays on during a session (`wakeLock.ts`): when it sleeps, both speech APIs stop.
+- No hard-coded strings: everything goes through `web/src/i18n/`. Default lang `el-GR` [PROVISIONAL].
+- Numbers are spoken as words with the right gender: Greek TTS reads "3 μπλούζες" as "τρία μπλούζες".
+- Read counts grouped: "Βλέπω επτά ρούχα: τρεις μπλούζες, δύο παντελόνια και δύο ζακέτες."
+- Never comment on the user's body or appearance.
+- Earcons are synthesized in `earcons.ts`; recorded ones would go in `web/public/sounds/`.

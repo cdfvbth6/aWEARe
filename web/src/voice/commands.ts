@@ -9,7 +9,7 @@ export function normalize(text: string): string {
     .toLocaleLowerCase()
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
-    .replace(/ς/g, 'σ')
+    .replace(/\u03c2/g, '\u03c3') // final sigma to sigma
     .replace(/[^\p{L}\p{N}\s]/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim();

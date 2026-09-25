@@ -1,0 +1,24 @@
+# Backend & privacy (D)
+
+## Contract v0.1 (`models.py`, the only definition of every shape)
+- `POST /api/analyze` `{image_b64, lang}` → `Inventory`
+- `POST /api/recommend` `{occasion, inventory, lang}` → `Recommendation`
+- `GET /api/health`. With `MOCK=1` analyze and recommend return `contracts/fixtures/`.
+- Every failure: non 2xx with `ApiError {code, retryable}`, built by `error_response()`. Never a stack trace,
+  never the request echoed back. A new `ErrorCode` needs a phrase in both languages in `web/src/i18n/`.
+- Enums stay English and are translated in `web/src/i18n/`. Free-text fields come back in the request's
+  `lang`, e.g. "σκούρο μπλε", never "navy blue".
+- The backend numbers garments with `assign_ids()` in reading order; ids from the model are ignored.
+- Step 1 and 2 fields (weather, mood, condition, bbox) are added in the PR that uses them.
+- Changing the contract: edit `models.py`, run the api, `npm run gen:api` in `web/`, update the fixtures and
+  the i18n phrases, then `python scripts/check.py`. See `.claude/commands/contract.md`.
+
+## Rules
+- Stateless FastAPI. Images arrive as base64 in JSON and stay in memory. Don't use multipart `UploadFile`:
+  it can spool large uploads to a temp file on disk. Bodies over `MAX_BODY_BYTES` are refused unread (413).
+- Log only through `logs.log_request()` (route, status, duration, error code, error type). `print` is banned
+  by ruff. Never log bodies, images or transcripts.
+- CORS: allow only the web origin(s) from `ALLOWED_ORIGINS`.
+- Any upstream call (LLM, weather) times out before the web client's 30 s (`API_TIMEOUT_MS` in
+  `web/src/api/client.ts`) and maps to `ErrorCode.TIMEOUT`, so the user hears an error instead of waiting.
+- Keep `MOCK=1` working at all times: it's how the other roles unblock themselves.

@@ -4,7 +4,6 @@ Privacy (golden rule 2): images arrive as base64 in JSON and stay in memory. Nev
 images or transcripts; log only method, path, status, timing and error codes.
 """
 
-import logging
 import os
 import time
 from pathlib import Path
@@ -15,6 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from logs import log_request
 from models import (
     MAX_IMAGE_B64_CHARS,
     RETRYABLE,
@@ -32,9 +32,6 @@ FIXTURES = Path(__file__).resolve().parent.parent / "contracts" / "fixtures"
 DEFAULT_ORIGINS = "http://localhost:5173"
 # The image plus a little JSON around it; larger bodies are refused before they are read.
 MAX_BODY_BYTES = MAX_IMAGE_B64_CHARS + 64_000
-
-logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
-log = logging.getLogger("awear")
 
 # Every failure status the api can return, all with an ApiError body.
 ERROR_RESPONSES = {status: {"model": ApiError} for status in (400, 413, 422, 500, 503, 504)}
@@ -70,16 +67,17 @@ def create_app(mock: bool | None = None, origins: list[str] | None = None) -> Fa
     @app.middleware("http")
     async def guard_and_time(request: Request, call_next):
         start = time.perf_counter()
+        route = f"{request.method} {request.url.path}"
+        error_type = None
         if int(request.headers.get("content-length") or 0) > MAX_BODY_BYTES:
             response = error_response(413, ErrorCode.BAD_IMAGE)
         else:
             try:
                 response = await call_next(request)
-            except Exception as error:
-                log.error("%s %s failed: %s", request.method, request.url.path, type(error).__name__)
+            except Exception as error:  # noqa: BLE001  last resort: any crash becomes a typed 500
+                error_type = type(error).__name__
                 response = error_response(500, ErrorCode.INTERNAL)
-        ms = (time.perf_counter() - start) * 1000
-        log.info("%s %s %d %.0fms", request.method, request.url.path, response.status_code, ms)
+        log_request(route, response.status_code, (time.perf_counter() - start) * 1000, error_type=error_type)
         return response
 
     # Added after the middleware above so it wraps it and error responses still carry CORS headers.

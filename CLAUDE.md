@@ -2,52 +2,55 @@
 
 <!--
 Notes for humans (block-level HTML comments are stripped before Claude reads this file, so they cost no context):
+- Shared rules only. Area rules live next to the code and load only when Claude works there:
+  web/src/voice/CLAUDE.md (A), web/src/camera/CLAUDE.md (B), api/ai/CLAUDE.md (C), api/CLAUDE.md (D).
 - Everything tagged [PROVISIONAL] can change. When a decision changes, update the Decision log at the bottom.
-- Keep this file under ~200 lines. Once code exists, trim what Claude can read from the code
-  (layout, dependency lists) and keep rules, pitfalls and rationale.
 - Each teammate adds a git-ignored CLAUDE.local.md with one line, e.g. "My role: A (Voice & UX)".
-- Plan, status, Roadmap, open questions and changelog live in PROGRESS.md, not here.
+- Status and plan: PROGRESS.md (imported below). History: CHANGELOG.md (not imported, append only).
 -->
+
+@PROGRESS.md
 
 ## What we're building
 aWEARe is a voice-first AI stylist for blind and visually impaired people. The user says the occasion and
 lays clothes on a surface. The app photographs them, identifies and counts them, checks for stains, confirms
-by voice, recommends an outfit with a short rationale (preferring the cleaner of two similar items) and helps
-the user find each item by position and touch. Nothing is kept between sessions.
+by voice, recommends an outfit with a short rationale (preferring, of two similar items, the one with no
+visible stain) and helps the user find each item by position and touch. Nothing is kept between sessions.
 Built by a team of 4 at Open Hackathon Athens: a reliable demo beats extra features.
 
 ## Before every task
-- Read PROGRESS.md: who is on what, what is left, open questions and recent changes.
 - Read the teammate's role (A/B/C/D) from CLAUDE.local.md. If it's missing, ask before editing.
-- Edit only that role's area (see Layout); D may touch everything during the Step 0 scaffold.
-  If another area needs a change, say so and propose it instead of making it.
-- Prioritize the lowest unfinished Step in the Roadmap (PROGRESS.md); work on later Steps only when asked.
+- Work in that role's area (see Layout). A change in another area is fine when its owner agrees or is the
+  same person; say so before making it, and name the role in the CHANGELOG.md line.
+- Prioritize the lowest unfinished Step in the Roadmap; work on later Steps only when asked.
 - For changes spanning more than one file, propose a short plan first.
 - If a [PROVISIONAL] choice looks wrong, raise it; don't switch silently.
 
-## Golden rules (IMPORTANT)
-1. Eyes-free: everything works without looking at the screen. Every state change is spoken or has an earcon.
-2. Zero retention: no database, no accounts, no analytics SDKs. Never write user images or transcripts
+## Never break (IMPORTANT)
+1. Zero retention: no database, no accounts, no analytics SDKs. Never write user images or transcripts
    to disk or logs. (Test fixtures of our own clothes are fine.)
-3. Never silent for more than 2 s: speak progress ("Αναλύω τα ρούχα…") or play an earcon.
-4. Short speech: max 2 sentences per utterance; details only when the user asks.
-5. Honest uncertainty: stain level "possible" is spoken as "πιθανός λεκές"; never present guesses as facts,
-   and never claim an item is clean: say "δεν βλέπω λεκέ".
-6. Hard rules live in code, not prompts: cleaner-duplicate choice, stained-item filter, id validation.
-7. API keys only in backend env vars: never in `web/`, never committed. Keep `.env.example` current.
-8. The contract (`api/models.py` + `contracts/fixtures/`) is shared: change it only in its own PR,
-   and regenerate the web types and update the fixtures in that same PR.
-9. Suggestions from the user's own clothes must never be influenced by sponsored content (future Steps).
+2. Hard rules live in code, not prompts: duplicate choice, stained-item filter, id validation.
+3. API keys only in backend env vars: never in `web/`, never committed. Keep `api/.env.example` current.
 
-## Code & docs rules (IMPORTANT)
+## Product rules
+- Eyes-free: everything works without looking at the screen. Every state change is spoken or has an earcon.
+- Never silent for more than 2 s: speak progress ("Αναλύω τα ρούχα…") or play an earcon.
+- Short speech: max 2 sentences per utterance; details only when the user asks.
+- Honest uncertainty: stain level "possible" is spoken as "πιθανός λεκές"; never present guesses as facts,
+  and never claim an item is clean: say "δεν βλέπω λεκέ".
+- The contract (`api/models.py` + `contracts/fixtures/`) is shared: change it only in its own PR, and in
+  that PR regenerate `web/src/api/schema.ts` and update the fixtures. Details in api/CLAUDE.md.
+
+## Code & docs rules
 - Single source of truth: every type, constant, string, rule and doc fact lives in exactly one place;
   everything else imports it or links to it. Never copy it. If you find a duplicate, merge it into one.
 - No bloat: write only what the current task needs. No speculative abstractions, unused options,
   dead or commented-out code. Delete what is no longer used.
-- Log every change: add a Changelog line to PROGRESS.md in the same commit, and update the Status board
-  and Roadmap there if they changed.
-- Never use double dashes (— or --) in any text: docs, comments, UI strings, commit and PR messages.
+- Log every change: append a line to CHANGELOG.md in the same commit, and update PROGRESS.md
+  (Status board, Next up, Roadmap) if they changed.
+- No em dashes and no double hyphens in any text: docs, comments, UI strings, commit and PR messages.
   Use a colon, comma or period instead. CLI flags such as `--host` are code, not text.
+- `scripts/check_file.py` enforces the text rules after every Claude edit (hook in `.claude/settings.json`).
 
 ## Layout & ownership
 ```
@@ -55,13 +58,12 @@ contracts/fixtures/   mock responses served when MOCK=1               → D
 web/                  React + Vite + TypeScript
   src/voice/          STT, TTS, commands, flow state machine          → A
   src/i18n/           ALL user-facing strings (el, en)                → A
-  src/camera/         capture, brightness, framing, MediaPipe         → B
+  src/camera/         capture, brightness, framing                    → B
   src/api/            generated types + typed client                  → D
 api/                  FastAPI, Python 3.11+
-  main.py, models.py  routes, MOCK mode, Pydantic contract            → D
-  services/           weather and other external APIs                 → D
+  main.py, models.py  routes, MOCK mode, Pydantic contract, logs.py   → D
   ai/                 LLM adapter, prompts/, stylist rules, eval.py   → C
-  cv/                 live detection, YOLO (Step 2)                   → B
+scripts/              check.py, check_file.py, guard_paths.py         → D
 ```
 With 3 people: C also owns D's backend, B owns deploy.
 
@@ -76,91 +78,32 @@ With 3 people: C also owns D's backend, B owns deploy.
 | Deploy | Vercel (web), Render or Railway (api). Camera and mic need HTTPS | 0 |
 | Weather | Open-Meteo (no API key) + browser Geolocation | 1 |
 | Haptics | Vibration API: Android only, feature-detect | 1 |
-| Live detection | Ultralytics YOLOE / YOLO-World (open vocabulary), fine-tune later; frames over WebSocket | 2 |
-| Hand guidance | MediaPipe `@mediapipe/tasks-vision` HandLandmarker, VIDEO mode, on-device | 2 |
-| Dataset | Roboflow to annotate our own flat-lay photos | 2 |
-| Volunteer call | Jitsi Meet iframe API | 2 |
-| Native app | Capacitor around the same web app | 3 |
-| On-device memory | IndexedDB or SQLite + image embeddings (MediaPipe ImageEmbedder or CLIP) | 3 |
-| Platform | Supabase (Postgres + Auth). Do NOT build during the hackathon | 4 |
-
-## App flow (`web/src/voice/flow.ts`, useReducer; XState only if it gets complex)
-IDLE → ASK_OCCASION → CAPTURE → ANALYZING → CONFIRM → RECOMMEND → LOCATE → DONE
-- CAPTURE: check brightness before the shot; if too dark, speak a hint and don't send.
-- CONFIRM: read the inventory grouped by category; "ναι" continues, "όχι" re-captures.
-- LOCATE: per item, position + tactile cue: "Το γαλάζιο πουκάμισο, πάνω αριστερά, με κουμπάκια στον γιακά."
-- DONE: wipe all session state. Same on "τέλος" and after 10 min idle [PROVISIONAL].
-- Commands in every state: "επανάλαβε", "βοήθεια", "τέλος" (Step 0); "πιο αργά", "σταμάτα", "βρες …" (Step 1).
-
-## API contract v0.1
-Shapes live only in `api/models.py`; `web/src/api/schema.ts` is generated from it. Endpoints:
-- `POST /api/analyze` `{image_b64, lang}` → `Inventory` (garment ids assigned by the backend in reading order)
-- `POST /api/recommend` `{occasion, inventory, lang}` → `Recommendation`
-- `GET /api/health`. With `MOCK=1` analyze and recommend return `contracts/fixtures/`.
-- Every failure: non 2xx with `ApiError {code, retryable}`; each `code` has a phrase in `web/src/i18n/`.
-Enums (category, pattern, zone, stain level, frame issue, error code) stay English and are translated in
-`web/src/i18n/`. Free-text fields (color, tactile cue, rationale…) come back in the request's `lang`,
-e.g. "σκούρο μπλε", never "navy blue". Step 1 and 2 fields (weather, mood, condition, bbox) are added in
-the PR that uses them.
-
-## Voice & UX (A)
-- One full-screen button with an aria-label; it must work with TalkBack double-tap. Any tap stops TTS.
-- One speech channel: our own TTS. The transcript is shown on screen but not announced (`LIVE_REGION` in
-  `VoiceScreen.tsx`), so TalkBack never says everything twice.
-- No hard-coded strings: everything goes through `web/src/i18n/`. Default lang `el-GR` [PROVISIONAL].
-- Earcons in `web/public/sounds/`: listening, working, done, error.
-- Read counts grouped: "Βλέπω 7 ρούχα: 3 μπλούζες, 2 παντελόνια και 2 ζακέτες."
-- Never comment on the user's body or appearance.
-
-## Camera & CV (B)
-- Rear camera via getUserMedia. Send ONE JPEG, long edge ≤ 1600 px, quality ≈ 0.8 [PROVISIONAL].
-- Brightness = mean luminance on a canvas; the threshold lives in one constant.
-- Step 2: live detections drive spoken framing hints ("ένα ρούχο κόβεται δεξιά"), at most one hint per 2 s.
-- MediaPipe runs on-device only; host `hand_landmarker.task` in `web/public/models/`. Feature-detect everything.
-
-## AI & stylist (C)
-- Every LLM call goes through `api/ai/llm.py` (provider-agnostic). Prompts live in `api/ai/prompts/*.md`.
-- Always ask for JSON matching the Pydantic model; validate; on failure retry once, then fall back to rules.
-- Stylist rules in code: occasion → allowed formality range; among similar items (same category, similar color)
-  pick the lowest stain confidence; never pick a stained item when a clean one of the same category exists
-  (if forced, add a warning); every outfit id must exist in the inventory.
-- `rationale`: ≤ 2 sentences; says when a cleaner duplicate was chosen and why.
-- Step 1: weather (min/max/evening) and mood go into the recommend prompt; care labels get their own prompt.
-
-## Backend & privacy (D)
-- Stateless FastAPI. Images arrive as base64 in JSON and stay in memory. Don't use multipart `UploadFile`:
-  it can spool large uploads to a temp file on disk.
-- Never log request bodies, image data or transcripts; log only timings and error types.
-- CORS: allow only the web origin(s) from env.
-- Keep `MOCK=1` working at all times: it's how the other three unblock themselves.
-
-## Roadmap & progress
-See PROGRESS.md: Status board, Next up, Roadmap (Steps 0 to 4), Open questions and Changelog.
+Later Steps list their tools in the Roadmap.
 
 ## Git workflow
 - Branch per task: `a/voice-flow`, `c/stylist-rules`. Small PRs, squash-merge, `main` always deployable.
 - Conventional commits: `feat(voice): …`, `fix(api): …`.
-- Before a PR: lint and tests pass; PROGRESS.md updated (Changelog line, Status board, Roadmap);
-  Decision log updated if a decision changed.
-- Never commit `.env`, photos of real users, or model weights over 50 MB.
+- Never commit `.env`, photos of real users, or model weights over 50 MB (the edit hook refuses them).
 
 ## Commands
 ```bash
+python scripts/check.py   # ruff, pytest, tsc, vitest, text rules: must pass before a task is called done
 cd web && npm install && npm run dev -- --host   # phone needs HTTPS: tunnel (cloudflared/ngrok) or Vercel preview
-cd web && npm test && npm run typecheck
 cd web && npm run gen:api   # api must be running; regenerates src/api/schema.ts from api/models.py
 cd api && python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt   # Windows: .venv\Scripts\activate
 cd api && MOCK=1 uvicorn main:app --reload --port 8000 --no-access-log   # PowerShell: $env:MOCK=1; uvicorn …
-cd api && pytest
 ```
 `--no-access-log`: uvicorn's access log records client IPs and query strings; our own log keeps only timings.
 
-## Testing & definition of done
-- `api/tests/fixtures/`: 15–30 photos of our own clothes, incl. two near-identical items, one of them stained.
-- `api/ai/eval.py` runs the fixtures and prints count / category / stain accuracy. Run it after every prompt change.
-- Done = works end-to-end on Android Chrome with TalkBack on and eyes off the screen, speaks loading and
-  error states, persists nothing, and the contract and fixtures are updated if shapes changed.
+## Definition of done
+`python scripts/check.py` passes, and the feature works end-to-end on Android Chrome with TalkBack on and
+eyes off the screen, speaks loading and error states, persists nothing, and the contract and fixtures are
+updated if shapes changed.
 
 ## Decision log
 - 2026-09-25: web app (not native) for the hackathon; FastAPI; one vision LLM behind an adapter; no DB. [PROVISIONAL]
-- 2026-09-25: plan, status and changelog live only in PROGRESS.md. Open questions are listed there too.
+- 2026-09-25: status and plan live in PROGRESS.md, history in CHANGELOG.md.
+- 2026-09-25: contract v0.1: zones instead of coordinates, codes instead of free text for frame issues and
+  errors, stain level instead of a float, ids assigned by the backend.
+- 2026-09-25: own TTS is the only speech channel; the on-screen transcript is not announced.
+- 2026-09-25: cross-area edits are allowed with the owner's agreement and recorded in CHANGELOG.md.
