@@ -78,3 +78,5 @@
   The score is the stylist's own (`mismatch`, `wearable`), so a rule change is measured too. It prints the
   photos that cost points; `--save FILE` keeps the answers (outside the repo) and `--answers FILE` scores
   them again with no model call, for a rule change. A new prompt or model needs a new run.
+  `eval_occasion_labels.json`: occasions checked photo by photo for the 70 sampled dataset photos, which
+  overrule `SUITS` (the dataset's labels are often wrong). Checked by Claude: a teammate should review it.

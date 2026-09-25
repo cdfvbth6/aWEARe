@@ -75,3 +75,17 @@ def test_saved_answers_score_the_same_again_and_name_the_mistakes(tmp_path):
     lines = ev.mistakes(photos, garments)
     assert lines[0].startswith("hoodie.jpg: kept home; wear misses καφές, γυμναστήριο")
     assert lines[1] == "x.jpg: no garment found"
+
+
+def test_photos_checked_by_hand_overrule_the_dataset_label(tmp_path):
+    labels = tmp_path / "labels.json"
+    labels.write_text('{"a.jpg": ["σπίτι"]}', encoding="utf-8")
+    photos = [ev.Photo(ev.Path("x/a.jpg"), ["καφές", "δουλειά"]), ev.Photo(ev.Path("x/b.jpg"), ["καφές"])]
+    assert [p.occasions for p in ev.checked(photos, labels)] == [["σπίτι"], ["καφές"]]
+
+
+def test_the_checked_labels_use_known_occasions():
+    import json
+
+    labels = json.loads(ev.CHECKED.read_text(encoding="utf-8"))
+    assert all(occasions and set(occasions) <= set(ev.OCCASIONS) for occasions in labels.values())

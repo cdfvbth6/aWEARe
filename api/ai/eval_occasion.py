@@ -5,7 +5,7 @@ One garment per photo, from two sources:
   {"pyjama-1.jpg": ["σπίτι"], "blazer-1.jpg": ["δουλειά", "γάμος"]};
 - optionally a public dataset in the layout of the Clothing dataset (github.com/alexeygrigorev/clothing-dataset,
   CC0): images.csv (image, sender_id, label, kids) and images/<image>.jpg. Its labels become occasions
-  through SUITS. Keep it outside the repo.
+  through SUITS, or through eval_occasion_labels.json for the photos checked by hand. Keep it outside the repo.
 
 Run from api/:  python -m ai.eval_occasion --dataset ../../datasets/clothing-dataset --per-label 20
 With --api https://aweare-api.vercel.app the photos go to a deployed api instead, with its prompt, model and
@@ -43,6 +43,10 @@ API_TIMEOUT_S = 60
 
 FIXTURES = Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "occasion"
 RUNS = Path(__file__).resolve().parent / "eval_occasion_runs.csv"
+# Dataset photos checked one by one (file name → occasions), overruling SUITS: its labels are often wrong (denim
+# jackets as "Blazer", pyjama shorts as "Shorts"). [PROVISIONAL] checked by Claude, a model close to the one
+# measured, so it may share its blind spots: a teammate should review it.
+CHECKED = Path(__file__).resolve().parent / "eval_occasion_labels.json"
 PROMPTS = Path(__file__).resolve().parent / "prompts"
 
 # The occasions scored, as the user would say them: each goes through stylist.read_occasion.
@@ -98,6 +102,12 @@ def dataset_photos(folder: Path, per_label: int, seed: int = 0) -> list[Photo]:
         available = sorted(p for p in paths if p.exists())
         photos += [Photo(p, SUITS[label]) for p in rng.sample(available, min(per_label, len(available)))]
     return photos
+
+
+def checked(photos: list[Photo], labels: Path = CHECKED) -> list[Photo]:
+    """The photos with the occasions checked by hand, where there are any."""
+    by_name = json.loads(labels.read_text(encoding="utf-8")) if labels.exists() else {}
+    return [Photo(p.path, by_name.get(p.path.name, p.occasions)) for p in photos]
 
 
 def suitability(garment: Garment | None, occasion: str) -> int:
@@ -217,6 +227,9 @@ def main() -> None:
             garments = list(pool.map(lambda photo: analyze(photo, args.api), photos))
         if args.save:
             save_answers(args.save, model, prompt_hash, photos, garments)
+    photos = checked(photos)
+    labels = json.loads(CHECKED.read_text(encoding="utf-8")) if CHECKED.exists() else {}
+    print(f"{sum(p.path.name in labels for p in photos)} of {len(photos)} photos checked by hand")  # noqa: T201
     metrics = score(photos, garments)
     for name, value in metrics.items():
         print(f"{name:20} {value:.3f}")  # noqa: T201
