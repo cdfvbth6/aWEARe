@@ -1,9 +1,10 @@
-import type { CaptureResult } from '../voice/deps';
 import { measureBrightness } from './brightness';
-import { startCamera, type Camera } from './camera';
+import type { Camera } from './camera';
 import {
   BURST_FRAMES,
   BURST_INTERVAL_MS,
+  FRAMES_SENT,
+  MAX_UPLOAD_B64_CHARS,
   MIN_BRIGHTNESS,
   PHOTO_BURST,
   SHARPNESS_GRID,
@@ -12,7 +13,7 @@ import {
 } from './config';
 import { fitLongEdge, readPixels } from './frame';
 import { encodeJpeg } from './jpeg';
-import { pickSharpest, regionSharpness, toGray } from './sharpness';
+import { rankSharpest, regionSharpness, toGray } from './sharpness';
 import type { CaptureSource, ShotResult } from './types';
 
 // ImageCapture (takePhoto) exists only in Chromium, so TypeScript's DOM types lack it.
@@ -35,26 +36,15 @@ function imageCaptureClass(): ImageCaptureClass | undefined {
   return (globalThis as unknown as { ImageCapture?: ImageCaptureClass }).ImageCapture;
 }
 
-/** VoiceDeps.capture: opens the camera, takes one photo and turns the camera off again. */
-export async function capture(): Promise<CaptureResult> {
-  const opened = await startCamera(document.createElement('video'));
-  if (!opened.ok) return opened;
-  try {
-    const shot = await captureBest(opened.camera);
-    return shot.ok ? { ok: true, imageB64: shot.photo.imageB64 } : shot;
-  } finally {
-    opened.camera.stop();
-  }
-}
-
 /** True where the browser can take full-resolution photos (Chrome's ImageCapture). */
 export function canTakePhoto(): boolean {
   return imageCaptureClass() !== undefined;
 }
 
 /**
- * Waits for the camera to settle, checks the light, takes a short burst and returns the sharpest
- * frame as one JPEG. Nothing is sent when it is too dark. Every frame is released before this returns.
+ * Waits for the camera to settle, checks the light, takes about a second of video and returns its
+ * FRAMES_SENT sharpest frames as JPEGs, sharpest first, within MAX_UPLOAD_B64_CHARS. Nothing is sent when
+ * it is too dark. Every frame is released before this returns.
  */
 export async function captureBest(camera: Camera, source: CaptureSource = 'video'): Promise<ShotResult> {
   const warming = camera.startedAt + WARMUP_MS - performance.now();
@@ -70,12 +60,22 @@ export async function captureBest(camera: Camera, source: CaptureSource = 'video
   if (frames) used = 'photo';
   else frames = await videoBurst(camera.video);
   try {
-    const { index, scores } = pickSharpest(frames.map(sharpnessOf));
-    const jpeg = await encodeJpeg(frames[index]);
-    return {
-      ok: true,
-      photo: { imageB64: jpeg.b64, width: jpeg.width, height: jpeg.height, brightness, source: used, scores, chosen: index },
-    };
+    const { order, scores } = rankSharpest(frames.map(sharpnessOf));
+    const framesB64: string[] = [];
+    const chosen: number[] = [];
+    let size = { width: 0, height: 0 };
+    let total = 0;
+    for (const index of order.slice(0, FRAMES_SENT)) {
+      const jpeg = await encodeJpeg(frames[index]);
+      // Sharpest first, so only the least sharp frames are dropped to fit the upload.
+      if (total + jpeg.b64.length > MAX_UPLOAD_B64_CHARS) break;
+      total += jpeg.b64.length;
+      framesB64.push(jpeg.b64);
+      chosen.push(index);
+      size = { width: jpeg.width, height: jpeg.height };
+    }
+    if (framesB64.length === 0) return { ok: false, reason: 'error' };
+    return { ok: true, shot: { framesB64, ...size, brightness, source: used, scores, chosen } };
   } finally {
     for (const f of frames) f.close();
   }

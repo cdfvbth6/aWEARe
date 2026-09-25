@@ -7,8 +7,10 @@
   key from `ANTHROPIC_API_KEY`. Structured output from the Pydantic model; server-side refusal fallback on.
 - `schemas.py`: what the model returns (`LlmAnalysis`, `LlmProposal`), the stain thresholds (defined
   only here), and the Greek-only check for free text.
-- `analyze.py`: photo → `Inventory`. Validates the base64 JPEG/PNG first (`bad_image`, the model is never
-  called), then numbers garments with `assign_ids()`.
+- `analyze.py`: video frames → `Inventory`. Validates every base64 JPEG/PNG first (one bad frame is
+  `bad_image`, the model is never called), sends them in order, then numbers garments with `assign_ids()`.
+  The prompt counts each garment once across frames, takes zones from the first frame, and tells a stain
+  (same spot in every frame) from glare (moves between frames).
 - `recommend.py`: the model proposes, `stylist.enforce()` decides; if the model fails, `stylist.rules_outfit()`.
 - `stylist.py`: pure rules, no network: occasion → formality range (default for anything unmapped),
   duplicate without a visible stain wins, no stained item when an unstained one of the same category is

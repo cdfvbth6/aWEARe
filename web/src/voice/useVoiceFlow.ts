@@ -23,6 +23,8 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang) {
 
   const io = useRef<ReturnType<typeof createIo> | null>(null);
   io.current ??= createIo(strings(lang).speechLang);
+  /** The running capture; aborted as soon as the flow stops capturing, so the camera never stays on. */
+  const filming = useRef<AbortController | null>(null);
 
   const dispatch = useCallback((event: FlowEvent) => {
     const { state: next, effects } = transition(stateRef.current, event);
@@ -59,19 +61,25 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang) {
         case 'stopListening':
           listener.abort();
           break;
-        case 'capture':
-          api.capture().then(
-            (result) =>
-              dispatch(
-                result.ok
-                  ? { type: 'CAPTURED', imageB64: result.imageB64 }
-                  : { type: 'CAPTURE_FAILED', reason: result.reason },
-              ),
-            () => dispatch({ type: 'CAPTURE_FAILED', reason: 'error' }),
-          );
+        case 'capture': {
+          filming.current?.abort();
+          const controller = new AbortController();
+          filming.current = controller;
+          api
+            .capture({ onHint: (hint) => dispatch({ type: 'CAPTURE_HINT', hint }), signal: controller.signal })
+            .then(
+              (result) =>
+                dispatch(
+                  result.ok
+                    ? { type: 'CAPTURED', framesB64: result.framesB64 }
+                    : { type: 'CAPTURE_FAILED', reason: result.reason },
+                ),
+              () => dispatch({ type: 'CAPTURE_FAILED', reason: 'error' }),
+            );
           break;
+        }
         case 'analyze':
-          api.analyze({ image_b64: effect.imageB64, lang: effect.lang }).then(
+          api.analyze({ images_b64: effect.framesB64, lang: effect.lang }).then(
             (inventory) => dispatch({ type: 'ANALYZED', requestId: effect.requestId, inventory }),
             (error: unknown) =>
               dispatch({ type: 'ANALYZE_FAILED', requestId: effect.requestId, code: failureCode('analyze', error) }),
@@ -97,6 +105,14 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang) {
     return () => clearInterval(id);
   }, [busy]);
 
+  // Any way out of the capture (frames taken, failure, "τέλος", idle timeout) turns the camera off.
+  const capturing = state.capturing;
+  useEffect(() => {
+    if (capturing) return;
+    filming.current?.abort();
+    filming.current = null;
+  }, [capturing]);
+
   // Screen stays on from the first tap until the session ends.
   const inSession = state.phase !== 'IDLE' && state.phase !== 'DONE';
   useEffect(() => (inSession ? keepScreenOn() : undefined), [inSession]);
@@ -112,6 +128,7 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang) {
     () => () => {
       io.current?.speaker.cancel();
       io.current?.listener.abort();
+      filming.current?.abort();
     },
     [],
   );

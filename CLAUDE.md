@@ -119,3 +119,6 @@ updated if shapes changed.
 - 2026-09-25: cross-area edits are allowed with the owner's agreement and recorded in CHANGELOG.md.
 - 2026-09-25: Vercel with two projects (web, api) and a `/api` proxy; Services is beta. Fixtures moved to `api/fixtures/` so the api project bundles them.
 - 2026-09-25: LLM provider Anthropic, model `claude-opus-5`, behind `api/ai/llm.py`. [PROVISIONAL]
+- 2026-09-25: video instead of a photo. Contract v0.2: analyze takes 1 to 4 frames of the same view from the
+  live video (the model gets images, not video); zones from the first frame. Live spoken feedback while
+  filming comes after, as short HTTP calls (no WebSocket on Vercel).

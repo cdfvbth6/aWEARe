@@ -5,7 +5,7 @@ Configured by env: LLM_PROVIDER (default "anthropic"), LLM_MODEL (default "claud
 
 import os
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import TypeVar
 
 import anthropic
@@ -41,7 +41,7 @@ def complete(
     prompt: str,
     output: type[T],
     effort: str,
-    image: Image | None = None,
+    images: Sequence[Image] = (),
     check: Callable[[T], None] | None = None,
 ) -> T:
     """One structured answer, validated against `output` and `check`, retried once within DEADLINE_S."""
@@ -53,7 +53,7 @@ def complete(
         if attempt and remaining < MIN_RETRY_S:
             break
         try:
-            result = call(system, prompt, output, effort, image, remaining)
+            result = call(system, prompt, output, effort, images, remaining)
             if check:
                 check(result)
             return result
@@ -70,17 +70,18 @@ _anthropic_client: anthropic.Anthropic | None = None
 
 
 def _call_anthropic(
-    system: str, prompt: str, output: type[T], effort: str, image: Image | None, timeout: float
+    system: str, prompt: str, output: type[T], effort: str, images: Sequence[Image], timeout: float
 ) -> T:
     global _anthropic_client
     if _anthropic_client is None:
         # Credentials from ANTHROPIC_API_KEY (backend env only). Retries are ours, inside the deadline.
         _anthropic_client = anthropic.Anthropic(max_retries=0)
 
-    content: list[dict] = []
-    if image:
-        media_type, data = image
-        content.append({"type": "image", "source": {"type": "base64", "media_type": media_type, "data": data}})
+    # Frames first, in order: the prompt refers to "the first frame".
+    content: list[dict] = [
+        {"type": "image", "source": {"type": "base64", "media_type": media_type, "data": data}}
+        for media_type, data in images
+    ]
     content.append({"type": "text", "text": prompt})
 
     try:

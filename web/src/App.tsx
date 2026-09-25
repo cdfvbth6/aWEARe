@@ -1,5 +1,5 @@
 import { api } from './api/client';
-import { capture } from './camera/capture';
+import { capture } from './camera/video';
 import { langFromUrl } from './i18n';
 import type { VoiceDeps } from './voice/deps';
 import { VoiceScreen } from './voice/VoiceScreen';

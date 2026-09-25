@@ -5,10 +5,11 @@ import type { CaptureResult } from '../voice/deps';
 /** 'video': a burst of video frames (fast). 'photo': takePhoto() at full sensor resolution (Chrome, slower). */
 export type CaptureSource = 'video' | 'photo';
 
-/** One photo and what the dev page shows about it. */
-export interface Photo {
-  /** JPEG as base64, without the "data:" prefix. */
-  imageB64: string;
+/** The frames of one shot and what the dev page shows about them. */
+export interface Shot {
+  /** JPEGs as base64, without the "data:" prefix, sharpest first: the first one sets the zones. */
+  framesB64: string[];
+  /** Size of every frame: they all come from the same stream. */
   width: number;
   height: number;
   /** Mean luminance (0 to 255) just before the shot. */
@@ -17,12 +18,12 @@ export interface Photo {
   source: CaptureSource;
   /** Sharpness score of every frame in the burst (1 = sharpest everywhere). */
   scores: number[];
-  /** Index of the frame that was sent. */
-  chosen: number;
+  /** Burst indices of the frames sent, in the order sent. */
+  chosen: number[];
 }
 
-/** A photo with its stats, or one of the voice flow's failures. capture() reduces it to CaptureResult. */
-export type ShotResult = { ok: true; photo: Photo } | Extract<CaptureResult, { ok: false }>;
+/** A shot with its stats, or one of the voice flow's failures. capture() reduces it to CaptureResult. */
+export type ShotResult = { ok: true; shot: Shot } | Extract<CaptureResult, { ok: false }>;
 
 /** Guided scan: what to fix first, in priority order. */
 export type GuidanceIssue =

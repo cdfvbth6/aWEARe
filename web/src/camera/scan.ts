@@ -1,20 +1,20 @@
-// Guided scan: live checks while the user holds the phone over the clothes, and a photo taken by itself
-// once the frame is good. Not wired into the voice flow yet: that needs A's agreement.
+// Guided scan: live checks while the user holds the phone over the clothes, and a shot taken by itself
+// once the frame is good. The voice flow uses it through video.ts.
 import { measureBrightness } from './brightness';
 import type { Camera } from './camera';
 import { captureBest } from './capture';
 import { GUIDANCE_INTERVAL_MS, READY_HOLD_MS } from './config';
 import { findIssue } from './guidance';
 import { startMotion } from './motion';
-import type { CaptureSource, GuidanceState, Photo, ShotResult } from './types';
+import type { CaptureSource, GuidanceState, Shot, ShotResult } from './types';
 
 export interface ScanHandlers {
   /** Every GUIDANCE_INTERVAL_MS. The UI picks the earcon or hint. */
   onState(state: GuidanceState): void;
   /** A shot is starting: time for the shutter earcon. */
   onShutter?(): void;
-  /** Photo taken. Scanning stops; the camera stays on for a second scan. */
-  onCaptured(photo: Photo): void;
+  /** Frames taken. Scanning stops; the camera stays on for a second scan. */
+  onCaptured(shot: Shot): void;
 }
 
 export interface ScanOptions {
@@ -64,7 +64,7 @@ export function startScan(camera: Camera, handlers: ScanHandlers, opts: ScanOpti
         const result = await captureBest(camera, opts.source);
         if (result.ok && !stopped) {
           stop();
-          handlers.onCaptured(result.photo);
+          handlers.onCaptured(result.shot);
         }
         return result;
       } catch {

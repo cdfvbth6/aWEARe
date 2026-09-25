@@ -17,10 +17,17 @@ export const BRIGHTNESS_SAMPLE_SIZE = 64;
 
 /** After the camera starts, exposure and focus need this long before a frame is judged or sent. */
 export const WARMUP_MS = 1000;
-/** Video frames per shot; only the sharpest is sent. */
-export const BURST_FRAMES = 5;
-/** Gap between burst frames, so each one catches a different moment of hand shake. */
-export const BURST_INTERVAL_MS = 100;
+/** Video frames taken per shot (about a second of video); the FRAMES_SENT sharpest are sent. [PROVISIONAL] */
+export const BURST_FRAMES = 8;
+/** Gap between burst frames, so each one catches a different moment of hand shake and glare. */
+export const BURST_INTERVAL_MS = 150;
+/** Frames sent to /api/analyze, sharpest first. At most MAX_FRAMES in api/models.py (an api test checks). */
+export const FRAMES_SENT = 4;
+/**
+ * The least sharp frames are dropped while all JPEGs together exceed this many base64 characters.
+ * Below MAX_IMAGES_B64_CHARS in api/models.py (an api test checks), with room for the rest of the body.
+ */
+export const MAX_UPLOAD_B64_CHARS = 3_600_000;
 /** Photos per shot with takePhoto() (full sensor resolution, but slower). [PROVISIONAL] */
 export const PHOTO_BURST = 2;
 
@@ -41,3 +48,9 @@ export const MAX_ROTATION_RATE = 10;
 export const SHAKE_WINDOW_MS = 300;
 /** Every check must pass for this long before the guided scan shoots by itself. */
 export const READY_HOLD_MS = 1000;
+/** Spoken guidance: at most one hint this often (web/src/camera/CLAUDE.md). */
+export const HINT_INTERVAL_MS = 2000;
+/** The same hint again only after this long, so an unfixed problem is repeated but not nagged. */
+export const HINT_REPEAT_MS = 5000;
+/** Without a good view by then, shoot anyway and let analyze report the frame issues. [PROVISIONAL] */
+export const SCAN_TIMEOUT_MS = 15_000;
