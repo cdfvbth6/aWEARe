@@ -1,6 +1,6 @@
 // The app flow as a pure transition function: (state, event) → (state, effects).
 // useVoiceFlow runs the effects (speech, mic, camera, api), so everything here is testable without a browser.
-import type { CareLabel, FailureCode, Gap, Offer, ShopSuggestions, Zone } from '../api/client';
+import type { CareLabel, CarePlan, FailureCode, Gap, Offer, ShopSuggestions, Zone } from '../api/client';
 import { strings, type Lang } from '../i18n';
 import { matchCommand } from './commands';
 import { DEFAULT_RATE, stepRate } from './rate';
@@ -61,6 +61,15 @@ export type FlowState = {
   profile: boolean;
   /** SHOP: partner offers for today's gaps, only after the outfit and only when the user asks. */
   shop: ShopState | null;
+  /** CARE: how to wash the clothes seen, one utterance per tap, then back where the user was. */
+  care: CareState | null;
+};
+
+export type CareState = {
+  step: 'loading' | 'reading';
+  lines: string[];
+  index: number;
+  returnTo: Phase;
 };
 
 export type ShopState = {
@@ -106,6 +115,8 @@ export type FlowEvent =
   | { type: 'STAIN_LOCATED'; kind: string | null; tip: string | null }
   | { type: 'STAIN_HINT'; hint: GuideHint | 'moved' }
   | { type: 'STAIN_ENDED'; outcome: StainOutcome }
+  | { type: 'CARED'; requestId: number; plan: CarePlan }
+  | { type: 'CARE_FAILED'; requestId: number; code: FailureCode }
   | { type: 'SHOPPED'; requestId: number; suggestions: ShopSuggestions }
   | { type: 'SHOP_FAILED'; requestId: number; code: FailureCode }
   | { type: 'CALL_SHARED' }
@@ -133,6 +144,7 @@ export type Effect =
   /** Runs once the speech queue is empty. */
   | { type: 'joinCall' }
   | { type: 'analyze'; requestId: number; framesB64: string[]; lang: Lang }
+  | { type: 'care'; requestId: number; inventory: Inventory; lang: Lang }
   /** Partner offers; the recurring gaps come from the on-device profile when it is on. */
   | { type: 'shop'; requestId: number; gaps: Gap[]; lang: Lang }
   /** On-device profile, only while `profile` is on: kinds of clothes seen, and what was missing. Never images. */
@@ -148,6 +160,8 @@ const GLOBAL_COMMANDS: readonly Command[] = [
   'end',
   'call',
   'stain',
+  // Before "label": "οδηγίες πλυσίματος" is about the clothes seen, not one label.
+  'care',
   'repeat',
   'help',
   'stop',
@@ -167,6 +181,7 @@ const PHASE_COMMANDS: Partial<Record<Phase, readonly Command[]>> = {
   // Not global: "ψώνια" is also an occasion. Only once there is an outfit.
   LOCATE: ['next', 'shop'],
   SHOP: ['no', 'next', 'shop'],
+  CARE: ['no', 'next', 'back'],
 };
 /** The second miss in a session offers a call: the analysis is not getting it right. */
 export const MISSES_BEFORE_CALL = 2;
@@ -204,6 +219,7 @@ export function initialState(
     stain: null,
     profile: keep.profile,
     shop: null,
+    care: null,
   };
 }
 
@@ -473,6 +489,8 @@ function onTap(state: FlowState): Transition {
 
     case 'SHOP':
       return state.shop ? onShopTap(state, state.shop) : stay(state, STOP_SPEECH);
+    case 'CARE':
+      return state.care ? onCareTap(state, state.care) : stay(state, STOP_SPEECH);
     case 'LABEL':
       return closeUp(state, STOP_SPEECH);
     case 'READING_LABEL':
@@ -539,6 +557,7 @@ function onHeard(state: FlowState, alternatives: string[]): Transition {
     case 'no': {
       if (state.phase === 'STAIN' && state.stain) return leaveStain(state, state.stain);
       if (state.phase === 'SHOP') return finish(state, s.allDone);
+      if (state.phase === 'CARE' && state.care) return leaveCare(state, state.care);
       const misses = state.phase === 'CONFIRM' ? state.misses + 1 : state.misses;
       const next: FlowState = { ...state, phase: 'CAPTURE', inventory: null, misses };
       if (state.phase === 'CONFIRM' && misses >= MISSES_BEFORE_CALL) {
@@ -547,9 +566,13 @@ function onHeard(state: FlowState, alternatives: string[]): Transition {
       return prompt(next, [s.captureInstructions]);
     }
     case 'next':
-      return state.phase === 'SHOP' && state.shop ? onShopTap(state, state.shop) : nextItem(state);
+      if (state.phase === 'SHOP' && state.shop) return onShopTap(state, state.shop);
+      if (state.phase === 'CARE' && state.care) return onCareTap(state, state.care);
+      return nextItem(state);
     case 'shop':
       return askShop(state);
+    case 'care':
+      return askCare(state);
     case 'remember':
       return prompt({ ...state, profile: true }, [s.profileOn], { type: 'profile', on: true }, earcon('done'));
     case 'forget':
@@ -559,6 +582,7 @@ function onHeard(state: FlowState, alternatives: string[]): Transition {
     case 'label':
       return startLabel(state);
     case 'back':
+      if (state.phase === 'CARE' && state.care) return leaveCare(state, state.care);
       return leaveLabel(state, state.labelReturn?.lastSpoken ?? []);
     case 'skip':
       return prompt({ ...state, phase: 'CAPTURE', place: null }, [s.captureInstructions]);
@@ -622,6 +646,60 @@ function onAnalyzed(state: FlowState, inventory: Inventory): Transition {
     s.confirmQuestion,
   ];
   return prompt({ ...next, phase: 'CONFIRM', inventory }, texts, earcon('done'));
+}
+
+/** "πώς τα πλένω": the care plan for the clothes seen. Not while waiting on the camera or the api. */
+function askCare(state: FlowState): Transition {
+  const s = strings(state.lang);
+  if (!state.inventory) return note(state, [s.stainNeedsList], earcon('error'));
+  if (isBusy(state)) return note(state, [s.stillWorking]);
+  const requestId = state.seq + 1;
+  const returnTo = state.phase === 'CARE' && state.care ? state.care.returnTo : state.phase;
+  const care: CareState = { step: 'loading', lines: [], index: -1, returnTo };
+  return stay(
+    { ...state, phase: 'CARE', guiding: false, care, seq: requestId, pendingRequest: requestId, lastSpoken: [s.careLoading] },
+    STOP_SPEECH,
+    earcon('working'),
+    { type: 'speak', texts: [s.careLoading] },
+    { type: 'care', requestId, inventory: state.inventory, lang: state.lang },
+  );
+}
+
+function onCareTap(state: FlowState, care: CareState): Transition {
+  const s = strings(state.lang);
+  if (care.step === 'loading') return note(state, [s.stillWorking], STOP_SPEECH);
+  const index = care.index + 1;
+  if (index >= care.lines.length) return leaveCare(state, care, STOP_SPEECH);
+  return prompt({ ...state, care: { ...care, index } }, [care.lines[index]], STOP_SPEECH);
+}
+
+function leaveCare(state: FlowState, care: CareState, ...before: Effect[]): Transition {
+  const s = strings(state.lang);
+  return prompt({ ...state, phase: care.returnTo, care: null, pendingRequest: null }, [s.help[care.returnTo]], ...before);
+}
+
+/** The plan as utterances: how many loads, each load, then what needs the hand, stains and ironing. */
+export function careLines(plan: CarePlan, inventory: Inventory, lang: Lang): string[] {
+  const s = strings(lang);
+  const byId = new Map(inventory.items.map((item) => [item.id, item]));
+  const detergentOf = new Map(plan.garments.map((garment) => [garment.id, garment.detergent]));
+  const items = (ids: string[]) => ids.flatMap((id) => byId.get(id) ?? []);
+  const lines = [s.careLoads(plan.loads.length)];
+  plan.loads.forEach((load, index) => {
+    const detergent = detergentOf.get(load.garment_ids[0]) ?? 'regular';
+    lines.push(s.careLoad(index, load, detergent, items(load.garment_ids)));
+  });
+  const byHand = items(plan.garments.filter((g) => !g.machine_washable).map((g) => g.id));
+  if (byHand.length) lines.push(s.careByHand(byHand));
+  for (const garment of plan.garments) {
+    const item = byId.get(garment.id);
+    if (item && garment.stain_care) lines.push(s.careStain(item, garment.stain_care, garment.scrub_stain === false));
+  }
+  for (const level of ['high', 'medium', 'low'] as const) {
+    const ironed = items(plan.garments.filter((g) => g.iron === level).map((g) => g.id));
+    if (ironed.length) lines.push(s.careIron(level, ironed));
+  }
+  return lines;
 }
 
 /** "αγορές": partner offers for today's gaps (and the profile's recurring ones). Only once there is an outfit. */
@@ -751,6 +829,16 @@ export function transition(state: FlowState, event: FlowEvent): Transition {
         earcon('error'),
       );
 
+    case 'CARED': {
+      if (!waitingFor('CARE', event.requestId) || !state.care || !state.inventory) return stay(state);
+      const lines = careLines(event.plan, state.inventory, state.lang);
+      const care: CareState = { ...state.care, step: 'reading', lines, index: 0 };
+      return prompt({ ...state, pendingRequest: null, care }, [lines[0]], earcon('done'));
+    }
+    case 'CARE_FAILED':
+      if (!waitingFor('CARE', event.requestId) || !state.care) return stay(state);
+      return leaveCare(state, state.care, earcon('error'), { type: 'speak', texts: [s.failures[event.code]] });
+
     case 'SHOPPED':
       if (!waitingFor('SHOP', event.requestId) || !state.shop) return stay(state);
       return onShopped(state, state.shop, event.suggestions);
@@ -839,7 +927,9 @@ export const isBusy = (state: FlowState) =>
   state.phase === 'ANALYZING' ||
   state.phase === 'RECOMMEND' ||
   state.phase === 'READING_LABEL' ||
-  state.shop?.step === 'loading' ||
+  // Phase-checked: a command may leave SHOP or CARE while the answer is still coming.
+  (state.phase === 'SHOP' && state.shop?.step === 'loading') ||
+  (state.phase === 'CARE' && state.care?.step === 'loading') ||
   state.stain?.step === 'locating';
 
 /** A stain pointing camera session should be running: useVoiceFlow aborts it as soon as this turns false. */

@@ -30,6 +30,7 @@ const deps: VoiceDeps = {
   recommend: api.recommend,
   readLabel: api.careLabel,
   shop: api.shop,
+  care: api.care,
   profile: createProfile(),
 };
 

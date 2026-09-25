@@ -1,4 +1,4 @@
-import type { Category, Condition, GapKind, Garment, Zone } from '../api/client';
+import type { Category, Condition, Detergent, GapKind, Garment, Iron, WashGroup, Zone } from '../api/client';
 import { capitalize, euros as price, groupByCategory, joinList } from './format';
 import type { Messages } from './types';
 
@@ -45,6 +45,23 @@ const CONDITIONS: Record<Condition, string> = {
 const noun = (item: Garment) => NOUNS[item.category];
 const euros = (value: number) => price(value, '.');
 
+const named = (item: Garment) => `the ${item.color} ${noun(item).bare}`;
+const ORDINALS = ['first wash', 'second wash', 'third wash', 'fourth wash'];
+const WASH_GROUPS: Record<WashGroup, string> = {
+  white: 'the whites',
+  light: 'the light colours',
+  color: 'the colours',
+  dark: 'the darks',
+};
+const DETERGENTS: Record<Detergent, string> = {
+  white: 'detergent for whites',
+  color: 'colour detergent',
+  dark: 'detergent for darks',
+  delicate: 'detergent for delicates',
+  regular: 'regular detergent',
+};
+const IRON_LEVELS: Record<Exclude<Iron, 'none'>, string> = { low: 'low', medium: 'medium', high: 'high' };
+
 /** Why an offer is said: what was missing today. */
 const SHOP_REASONS: Record<GapKind, string> = {
   more_formal: 'for more formal occasions',
@@ -72,6 +89,7 @@ export const en: Messages = {
     STAIN: 'Find the stain',
     CALL: 'Video call with a person',
     SHOP: 'Shopping ideas',
+    CARE: 'Washing instructions',
     DONE: 'Start over',
   },
   listening: 'Listening…',
@@ -91,6 +109,7 @@ export const en: Messages = {
     STAIN: 'Tap for the next step of finding the stain. Press and hold and say "no" to stop.',
     CALL: 'Tap to send a video call link to someone you know. Press and hold and say "no" to go on without a call.',
     SHOP: 'Tap for the next idea. Press and hold and say "no" or "end" to finish.',
+    CARE: 'Tap for the next washing step. Press and hold and say "back" to return to where we were.',
     DONE: 'Tap the screen to start over.',
   },
   commands: {
@@ -105,6 +124,7 @@ export const en: Messages = {
     skip: ['skip', 'no', 'nowhere', 'not sure'],
     // Not "video call": dressing for a video call is an occasion.
     call: ['volunteer', 'human', 'a person', 'someone to help'],
+    care: ['how do i wash them', 'how to wash', 'washing machine', 'washing instructions'],
     shop: ['shopping', 'what to buy', 'shopping ideas'],
     remember: ['remember me', 'keep my profile'],
     forget: ['forget me', 'delete my profile'],
@@ -211,6 +231,17 @@ export const en: Messages = {
   profileOn:
     'OK: I will remember, on this phone only, what kinds of clothes you have and what you are missing, never photos. Say "forget me" to delete it.',
   profileOff: 'I deleted what I remembered about you from this phone.',
+  careLoading: 'Working out how to wash the clothes…',
+  careLoads: (count) =>
+    count === 0
+      ? 'None of these go in the washing machine.'
+      : `${count === 1 ? 'One wash is needed' : `${capitalize(number(count))} washes are needed`}. Tap for each one.`,
+  careLoad: (index, load, detergent, items) =>
+    `${capitalize(ORDINALS[index] ?? `wash ${index + 1}`)}: ${WASH_GROUPS[load.group]} at ${load.temperature_c} degrees, with ${DETERGENTS[detergent]}. ${capitalize(joinList(items.map(named), 'and'))}.`,
+  careByHand: (items) => `Not in the machine: ${joinList(items.map(named), 'and')}. Wash these by hand or take them to the dry cleaner.`,
+  careStain: (item, advice, noRubbing) =>
+    `For the stain on the ${item.color} ${noun(item).bare}: ${advice}${noRubbing ? ' Do not rub it.' : ''}`,
+  careIron: (level, items) => `Iron at ${IRON_LEVELS[level]} heat: ${joinList(items.map(named), 'and')}.`,
   allDone: 'That is everything. Have a great day!',
   noOutfit: 'I could not find a matching outfit with these clothes. Tap to try again.',
   failures: {

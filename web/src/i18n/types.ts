@@ -1,4 +1,4 @@
-import type { CareSymbol, FailureCode, FrameIssue, Garment, Offer, Weather } from '../api/client';
+import type { CareSymbol, Detergent, FailureCode, FrameIssue, Garment, Iron, Offer, WashLoad, Weather } from '../api/client';
 import type { SearchVocabulary } from '../voice/search';
 import type { Command, DeviceIssue, GuideHint, Phase } from '../voice/types';
 
@@ -77,6 +77,13 @@ export type Messages = {
   /** "θυμήσου με": what is kept, where, and how to delete it. */
   profileOn: string;
   profileOff: string;
+  /** "πώς τα πλένω": the care plan, one utterance per tap. */
+  careLoading: string;
+  careLoads(count: number): string;
+  careLoad(index: number, load: WashLoad, detergent: Detergent, items: Garment[]): string;
+  careByHand(items: Garment[]): string;
+  careStain(item: Garment, advice: string, noRubbing: boolean): string;
+  careIron(level: Exclude<Iron, 'none'>, items: Garment[]): string;
   noOutfit: string;
   /** What went wrong, per api failure code; followed by retryAnalyze or retryRecommend. */
   failures: Record<FailureCode, string>;

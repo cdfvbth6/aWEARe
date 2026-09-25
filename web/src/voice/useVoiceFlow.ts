@@ -185,6 +185,13 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang) {
               dispatch({ type: 'ANALYZE_FAILED', requestId: effect.requestId, code: failureCode('analyze', error) }),
           );
           break;
+        case 'care':
+          api.care({ inventory: effect.inventory, lang: effect.lang }).then(
+            (plan) => dispatch({ type: 'CARED', requestId: effect.requestId, plan }),
+            (error: unknown) =>
+              dispatch({ type: 'CARE_FAILED', requestId: effect.requestId, code: failureCode('care', error) }),
+          );
+          break;
         case 'shop':
           api
             .shop({ gaps: effect.gaps, recurring: api.profile.recurring(), lang: effect.lang })
