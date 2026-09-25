@@ -17,6 +17,7 @@ def detected(zone: str, category: str = "shirt", **extra) -> dict:
         "formality": 3,
         "tactile_cue": "κουμπιά",
         "zone": zone,
+        "condition": [],
         "stain": {"level": "none"},
         **extra,
     }
@@ -73,3 +74,7 @@ def test_care_label_drops_unknown_symbols_and_unprinted_temperatures():
     assert label.symbols == ["iron_low"]
     assert label.wash_temp_c is None  # 33 °C is never printed on a label: a misread
     assert CareLabel.model_validate({"readable": True, "wash_temp_c": 40, "symbols": []}).wash_temp_c == 40
+
+def test_unknown_conditions_are_dropped():
+    garment = DetectedGarment.model_validate(detected("center", condition=["wrinkled", "sparkly", "inside_out"]))
+    assert garment.condition == ["wrinkled", "inside_out"]

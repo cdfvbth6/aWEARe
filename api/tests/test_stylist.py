@@ -9,7 +9,9 @@ from models import Garment, Inventory
 INVENTORY = load_fixtures().inventory  # g1 stained shirt, g2 same shirt unstained, g3 jacket, g4 jeans, g5 shoes
 
 
-def garment(gid: str, category: str, formality: int = 3, stain: str = "none", color: str = "μαύρο") -> Garment:
+def garment(
+    gid: str, category: str, formality: int = 3, stain: str = "none", color: str = "μαύρο", condition: tuple = ()
+) -> Garment:
     return Garment(
         id=gid,
         category=category,
@@ -18,6 +20,7 @@ def garment(gid: str, category: str, formality: int = 3, stain: str = "none", co
         formality=formality,
         tactile_cue="κουμπιά",
         zone="center",
+        condition=list(condition),
         stain={"level": stain},
     )
 
@@ -107,3 +110,25 @@ def test_no_weather_changes_nothing():
 
     base = Recommendation(outfit=["g2"], rationale="", warnings=[])
     assert weather_rules(base, INVENTORY, None, "el", (2, 4)) == base
+
+def test_a_wrinkled_shirt_is_swapped_for_its_smooth_twin():
+    inventory = Inventory(
+        items=[garment("g1", "shirt", condition=("wrinkled",)), garment("g2", "shirt"), garment("g3", "jeans")],
+        frame_issues=[],
+    )
+    assert enforce(inventory, ["g1", "g3"], "Ταιριάζει.", "el", (2, 4)).outfit == ["g2", "g3"]
+
+
+def test_a_stain_weighs_more_than_wrinkles():
+    inventory = Inventory(
+        items=[garment("g1", "shirt", stain="likely"), garment("g2", "shirt", condition=("wrinkled",))],
+        frame_issues=[],
+    )
+    assert enforce(inventory, ["g1"], "Ταιριάζει.", "el", (2, 4)).outfit == ["g2"]
+
+
+def test_inside_out_is_not_a_reason_to_swap():
+    inventory = Inventory(
+        items=[garment("g1", "shirt", condition=("inside_out",)), garment("g2", "shirt")], frame_issues=[]
+    )
+    assert enforce(inventory, ["g1"], "Ταιριάζει.", "el", (2, 4)).outfit == ["g1"]

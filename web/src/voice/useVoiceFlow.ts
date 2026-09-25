@@ -9,6 +9,7 @@ import { vibrate } from './haptics';
 import { initialState, isBusy, transition, type Effect, type FlowEvent, type FlowState } from './flow';
 import { createListener } from './stt';
 import { createSpeaker } from './tts';
+import type { GuideHint } from './types';
 import { keepScreenOn } from './wakeLock';
 
 export const IDLE_TIMEOUT_MS = 10 * 60 * 1000; // [PROVISIONAL]
@@ -26,6 +27,8 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang) {
   io.current ??= createIo(strings(lang).speechLang);
   /** The running capture; aborted as soon as the flow stops capturing, so the camera never stays on. */
   const filming = useRef<AbortController | null>(null);
+  /** The running hand guidance in LOCATE; aborted on the next item or when guidance ends. */
+  const guiding = useRef<AbortController | null>(null);
 
   const dispatch = useCallback((event: FlowEvent) => {
     const { state: next, effects } = transition(stateRef.current, event);
@@ -101,6 +104,18 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang) {
               dispatch({ type: 'LABEL_FAILED', requestId: effect.requestId, code: failureCode('care-label', error) }),
           );
           break;
+        case 'guide': {
+          guiding.current?.abort();
+          const controller = new AbortController();
+          guiding.current = controller;
+          const onHint = (hint: GuideHint) => dispatch({ type: 'GUIDE_HINT', hint });
+          void speaker
+            .idle()
+            .then(() => (controller.signal.aborted ? undefined : api.guide(effect.zone, { onHint, signal: controller.signal })))
+            // Guidance is extra help: the spoken location still stands, so a failure is only logged.
+            .catch(() => console.warn('hand guidance unavailable'));
+          break;
+        }
         case 'requestAccess':
           // After our own speech, so TalkBack reads the browser's dialog on its own.
           void speaker
@@ -149,6 +164,14 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang) {
     filming.current = null;
   }, [capturing]);
 
+  // Guidance ends ("found", "τέλος", idle timeout): the camera turns off.
+  const guidingNow = state.guiding;
+  useEffect(() => {
+    if (guidingNow) return;
+    guiding.current?.abort();
+    guiding.current = null;
+  }, [guidingNow]);
+
   // Screen stays on from the first tap until the session ends.
   const inSession = state.phase !== 'IDLE' && state.phase !== 'DONE';
   useEffect(() => (inSession ? keepScreenOn() : undefined), [inSession]);
@@ -165,6 +188,7 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang) {
       io.current?.speaker.cancel();
       io.current?.listener.abort();
       filming.current?.abort();
+      guiding.current?.abort();
     },
     [],
   );

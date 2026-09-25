@@ -1,4 +1,4 @@
-import type { Category, Garment, Zone } from '../api/client';
+import type { Category, Condition, Garment, Zone } from '../api/client';
 import { capitalize, groupByCategory, joinList } from './format';
 import type { Messages } from './types';
 
@@ -35,6 +35,12 @@ const ZONES: Record<Zone, string> = {
 // wording against the demo phone's Chrome.
 const ALLOW_STEPS =
   'In Chrome, tap the icon left of the address, allow camera and microphone under Permissions, then tap the screen again.';
+
+// Said when the user picks the garment up. "may", "seems": the model can be wrong.
+const CONDITIONS: Record<Condition, string> = {
+  wrinkled: 'it may need ironing',
+  inside_out: 'it seems to be inside out',
+};
 
 const noun = (item: Garment) => NOUNS[item.category];
 
@@ -133,10 +139,20 @@ export const en: Messages = {
       items.map((item) => `the ${item.color} ${noun(item).bare}`),
       'and',
     )}.`,
-  locatePrompt: 'Tap the screen and I will tell you where each one is.',
+  locatePrompt: 'Tap the screen and I will tell you where each one is. Hold the phone above them and I will guide your hand.',
   locateItem: (item) => {
     const cue = item.tactile_cue ? `, with ${item.tactile_cue}` : '';
-    return `${capitalize(`the ${item.color} ${noun(item).bare}`)}, ${ZONES[item.zone]}${cue}.`;
+    const where = `${capitalize(`the ${item.color} ${noun(item).bare}`)}, ${ZONES[item.zone]}${cue}.`;
+    const condition = item.condition.map((code) => CONDITIONS[code]);
+    return condition.length ? `${where} ${capitalize(joinList(condition, 'and'))}.` : where;
+  },
+  guideHints: {
+    left: 'Further left.',
+    right: 'Further right.',
+    up: 'Further up.',
+    down: 'Further down.',
+    noHand: 'I do not see your hand. Reach under the phone.',
+    found: 'That is it. Tap for the next one.',
   },
   allDone: 'That is everything. Have a great day!',
   noOutfit: 'I could not find a matching outfit with these clothes. Tap to try again.',

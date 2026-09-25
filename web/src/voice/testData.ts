@@ -17,6 +17,7 @@ export function garment(
     formality: 3,
     tactile_cue: '',
     zone: 'center',
+    condition: [],
     stain: { level: 'none' },
     ...extra,
   };

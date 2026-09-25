@@ -42,7 +42,7 @@ function guidedShot(
         onState({ issue }) {
           const now = performance.now();
           const hint = pickHint(issue, live?.view() ?? null, spokenCount);
-          if (!hint || !shouldSpeak(last, hint, now)) return;
+          if (!hint || !shouldSpeak(last, hintKey(hint), now)) return;
           last = { key: hintKey(hint), at: now };
           if (hint.kind === 'count') spokenCount = hint.garments;
           onHint(hint);

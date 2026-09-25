@@ -2,7 +2,7 @@
 
 import unicodedata
 
-from models import Category, Garment, Inventory, Lang, Recommendation, StainLevel, Weather
+from models import Category, Condition, Garment, Inventory, Lang, Recommendation, StainLevel, Weather
 
 FormalityRange = tuple[int, int]
 
@@ -53,12 +53,14 @@ def _distance(garment: Garment, allowed: FormalityRange) -> int:
 
 
 def _best(candidates: list[Garment], allowed: FormalityRange, like: Garment | None = None) -> Garment:
-    """Lowest stain first, then closest formality, then the same color as `like`. Ties keep list order."""
+    """Lowest stain first, then closest formality, then not wrinkled (an identical twin that needs no ironing
+    wins), then the same color as `like`. Ties keep list order. Inside out does not count: it is fixed by hand."""
     return min(
         candidates,
         key=lambda g: (
             STAIN_RANK[g.stain.level],
             _distance(g, allowed),
+            Condition.WRINKLED in g.condition,
             0 if like is None or _plain(g.color) == _plain(like.color) else 1,
         ),
     )

@@ -26,6 +26,7 @@ def raw_garment(zone: str, category: str = "shirt", score: float = 0.0, color: s
         "formality": 3,
         "tactile_cue": "κουμπάκια στον γιακά",
         "zone": zone,
+        "condition": [],
         "stain_score": score,
         **extra,
     }
@@ -158,7 +159,7 @@ def test_eval_scores_stains_per_category(monkeypatch, tmp_path):
 
     def found(gid, category, level):
         return Garment(id=gid, category=category, color="μαύρο", pattern="solid", formality=3,
-                       tactile_cue="κουμπιά", zone="center", stain={"level": level})
+                       tactile_cue="κουμπιά", zone="center", condition=[], stain={"level": level})
 
     items = [found("g1", "shirt", "likely"), found("g2", "jeans", "none")]
     monkeypatch.setattr(ev, "analyze_frames", lambda _: type("Result", (), {"items": items}))
@@ -312,3 +313,8 @@ def test_gemini_safety_block_is_llm_failed_and_bad_json_is_retried(monkeypatch):
         with pytest.raises(llm.InvalidOutput):
             gemini_call(monkeypatch, models)
 
+
+def test_analyze_passes_the_condition_through(client, replies):
+    replies.append({"garments": [raw_garment("center", condition=["wrinkled", "inside_out"])], "frame_issues": []})
+    body = client.post("/api/analyze", json={"images_b64": [JPEG]}).json()
+    assert body["items"][0]["condition"] == ["wrinkled", "inside_out"]

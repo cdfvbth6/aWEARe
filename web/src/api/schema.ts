@@ -166,6 +166,12 @@ export interface components {
          */
         Category: "shirt" | "tshirt" | "trousers" | "jeans" | "jacket" | "dress" | "skirt" | "shoes" | "other";
         /**
+         * Condition
+         * @description What else the model sees on a garment besides stains. Told when the user picks the garment up.
+         * @enum {string}
+         */
+        Condition: "wrinkled" | "inside_out";
+        /**
          * ErrorCode
          * @enum {string}
          */
@@ -196,6 +202,11 @@ export interface components {
              */
             tactile_cue: string;
             zone: components["schemas"]["Zone"];
+            /**
+             * Condition
+             * @description only what is clearly visible; empty when unsure
+             */
+            condition: components["schemas"]["Condition"][];
             /** Cleaning Tip */
             cleaning_tip?: string | null;
             stain: components["schemas"]["Stain"];

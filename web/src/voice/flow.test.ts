@@ -121,7 +121,10 @@ describe('happy path', () => {
     ]);
 
     const first = run([TAP], state);
-    expect(spoken(first.effects)).toEqual(['Το πουκάμισο, γαλάζιο, πάνω δεξιά, με κουμπάκια στον γιακά.']);
+    // The demo's chosen shirt is the wrinkled twin without a stain: its condition is said when it is found.
+    expect(spoken(first.effects)).toEqual([
+      'Το πουκάμισο, γαλάζιο, πάνω δεξιά, με κουμπάκια στον γιακά. Ίσως θέλει σιδέρωμα.',
+    ]);
   });
 
   it('after the last item says goodbye and wipes the session', () => {
@@ -508,3 +511,56 @@ describe('place and weather', () => {
     expect(spoken(effects)).not.toContain(el.weatherUnknown);
   });
 });
+
+describe('hand guidance', () => {
+  const locating = () => run([...toLocate, TAP]);
+
+  it('each item found by voice also starts guiding the hand to its zone', () => {
+    const { state, effects } = locating();
+    expect(state.guiding).toBe(true);
+    expect(find(effects, 'guide')).toEqual({ type: 'guide', zone: 'top-right' });
+    // The next item guides to its own zone.
+    expect(find(run([TAP], state).effects, 'guide')).toMatchObject({ zone: DEMO_INVENTORY.items[3].zone });
+  });
+
+  it('speaks directions, and "found" ends the guidance', () => {
+    const { state } = locating();
+    const left = run([{ type: 'GUIDE_HINT', hint: 'left' }], state);
+    expect(spoken(left.effects)).toEqual([el.guideHints.left]);
+    expect(left.state.lastSpoken).toEqual(state.lastSpoken); // "επανάλαβε" still repeats the location
+    const found = run([{ type: 'GUIDE_HINT', hint: 'found' }], state);
+    expect(spoken(found.effects)).toEqual([el.guideHints.found]);
+    expect(found.state.guiding).toBe(false);
+  });
+
+  it('ignores directions once guidance ended', () => {
+    const { state } = locating();
+    const ended = run([{ type: 'GUIDE_HINT', hint: 'found' }, { type: 'GUIDE_HINT', hint: 'left' }], state);
+    expect(ended.effects).toEqual([]);
+  });
+
+  it('"τέλος" ends the guidance with the session', () => {
+    // In LOCATE a tap is "next item": commands are spoken with press and hold.
+    const { state } = run([{ type: 'LONG_PRESS' }, heard('τέλος')], locating().state);
+    expect(state.phase).toBe('DONE');
+    expect(state.guiding).toBe(false);
+  });
+});
+
+describe('hand guidance with the other commands', () => {
+  const HOLD: FlowEvent = { type: 'LONG_PRESS' };
+  const guided = () => run([...toLocate, TAP]).state;
+
+  it('"ετικέτα" stops the guidance first, so the close-up can have the camera', () => {
+    const { state } = run([HOLD, heard('ετικέτα')], guided());
+    expect(state.phase).toBe('LABEL');
+    expect(state.guiding).toBe(false);
+  });
+
+  it('"σταμάτα" also ends the guidance', () => {
+    const { state } = run([HOLD, heard('σταμάτα')], guided());
+    expect(state.guiding).toBe(false);
+    expect(state.phase).toBe('LOCATE');
+  });
+});
+

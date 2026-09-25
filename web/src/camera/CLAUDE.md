@@ -23,4 +23,9 @@
   reference the labels.
 - Step 2: an on-device detector could replace the live model for framing, through the same `onHint`
   path (one per 2 s at most), using the `FrameIssue` codes.
-  MediaPipe runs on-device only; host `hand_landmarker.task` in `web/public/models/`. Feature-detect everything.
+  Feature-detect everything.
+- Hand guidance (`hand.ts`, LOCATE): MediaPipe HandLandmarker, VIDEO mode, on the device; the index
+  fingertip is compared with the item's zone (`guideHint`) and the user hears "πιο αριστερά" … "εκεί είναι".
+  The WASM is bundled from `@mediapipe/tasks-vision`; the model is loaded from `HAND_MODEL_URL` (Google)
+  instead of `web/public/models/`, since `scripts/guard_paths.py` keeps model weights out of the repo.
+  [PROVISIONAL] host it ourselves if the demo network is unreliable.
