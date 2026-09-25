@@ -13,15 +13,56 @@ so keep it short: history goes to CHANGELOG.md.
 ## Status board (updated 2026-09-25)
 | Role | Area | Current task | Branch | State |
 |---|---|---|---|---|
-| A | Voice & UX | Step 1, 2, 4 | `main` | Step 1 speech controls, call on misses, stain pointing merged, shopping ideas and the opt-in profile in main. Next: phone test |
-| B | Camera | Step 1: care-label close-up | `main` | Live mode (a fast model checks the framing while filming), rear camera only, permission step and `captureCloseUp()` in main. Next: phone test with TalkBack |
-| C (same person as A and D, for now) | AI & stylist | Step 1 done | `main` | Mood, care-label, live and weather prompts, and the weather rules, in main. Next: phone test with the key |
-| D (same person as A) | Backend | Step 4 | `main` | Contract v0.9 (stain cell, gaps, `/api/shop` with example partners) in main and on Vercel |
+| A | Voice & UX | Steps 1, 2, 4 built | `main` | Everything in "What is built" below is in main and on Vercel. Next: phone test |
+| B | Camera | Steps 1, 2 built | `main` | Video capture, live framing, label close-up, hand guidance, stain pointing and the stain dataset page in main. Next: phone test with TalkBack, stain photos |
+| C (same person as A and D, for now) | AI & stylist | Steps 1, 2 built | `main` | Gemini only, day rules with gaps, garment condition, stain cell, care plan in main. Blocked: Gemini free tier is often busy (see Open questions) |
+| D (same person as A) | Backend | Step 4 built | `main` | Contract v0.10 (8 endpoints) in main and on Vercel; `/api/health` names the deployed commit |
+
+## What is built (2026-09-25, all in `main` and on Vercel)
+The whole flow, in the order the user meets it. Not yet ticked in the Roadmap until the phone test.
+- **Start and permission**: one full-screen button, TalkBack double tap; a spoken permission step before the
+  browser asks once for camera and microphone; skipped when already allowed.
+- **Occasion, mood and place**: "δουλειά, κάτι άνετο" (mood with the occasion); then "σε ποια πόλη θα είσαι
+  σήμερα" for today's weather (Open-Meteo, no key, no location permission), "παράλειψη" skips it.
+- **Filming**: rear camera, a short video with a guided scan (light, tilt, shake) and a live view from a fast
+  model (garment count, cut off, overlap, blur) spoken while filming; up to 4 sharp frames are sent.
+- **Analysis**: category, colour, pattern, formality, tactile cue, zone, stain level (possible or likely,
+  never "clean"), wrinkled or inside out; the list is read grouped by category, "ναι" or "όχι".
+- **Recommendation**: the model proposes, code decides: occasion formality, the unstained twin, the
+  unwrinkled twin, known ids only; without the model, rules alone. Then the day: today's weather first, a
+  jacket for a cool evening, an umbrella for rain, and what the clothes cannot cover ("δεν βλέπω κάτι πιο
+  επίσημο", "δεν βλέπω ζακέτα") as `gaps`.
+- **Finding each item**: zone, tactile cue and condition ("Ίσως θέλει σιδέρωμα"), then MediaPipe hand
+  guidance on the phone ("πιο αριστερά" … "εκεί είναι").
+- **Commands from any step**: "επανάλαβε", "βοήθεια", "τέλος", "πιο αργά" / "πιο γρήγορα" (kept), "σταμάτα",
+  "βρες …" / "πού είναι …", vibration next to the earcons.
+- **Care label**: "ετικέτα": close-up, washing temperature and care symbols spoken, back where it was said.
+- **Stain pointing**: "βρες τον λεκέ": hand to the garment, a close-up with a 5 by 5 grid, the model names
+  the cell once, then the fingertip is guided there with a quickening beep, and the tip is spoken.
+- **Washing instructions**: "πώς τα πλένω" / "πλυντήριο": how many washes, each load (colour group,
+  temperature, detergent, garments), what stays out of the machine, stain advice, ironing.
+- **A person helps**: "θέλω άνθρωπο", or after the second miss (an "όχι" to the list, or no clothes seen):
+  a fresh video call link sent with the phone's share menu to someone the user chooses.
+- **Shopping ideas (Step 4, B2B)**: after the last item, only if something was missing today, or on
+  "αγορές": one partner offer per gap, cheapest first, at most three, with a disclosure first; never changes
+  the outfit. Four example partners (`demo`) until real ones sign.
+- **Profile, opt-in**: "θυμήσου με" keeps on the phone only counts of kinds of clothes and of gaps (never
+  images or words); recurring gaps go to the shopping ideas; "ξέχασέ με" deletes it.
+- **Session end**: "τέλος", the last step or 10 minutes idle wipes everything but the speech rate and the
+  profile switch. Screen kept on during a session.
+- **Backend** (`api/`): 8 endpoints (analyze, recommend, care-label, live, stain, care, shop, health), one
+  Pydantic contract (v0.10), `MOCK=1` fixtures, typed errors, logs with timings and codes only. Gemini only
+  (`gemini-3.8-flash`, fallback `gemini-3.5-flash`, live `gemini-3.5-flash-lite`), one retry after a short
+  wait with time kept for the fallback. Stain eval (`ai.eval_stain`) and COCO export for our own detector.
+- **Quality and deploy**: `python scripts/check.py` (130 api, 200 web tests, text rules), edit hooks, two
+  Vercel projects deploying the owner's commits from `main`.
 
 ## Next up (in order, each one unblocks others)
-1. All: test on the phone with TalkBack and the API key: the permission dialog, live mode while filming, speech controls, "βρες", mood, "ετικέτα", the city and weather. Then tick the Step 1 boxes.
-2. B, C: **PRIORITY** stain pointing (Step 2) is built: test it on the phone ("βρες τον λεκέ" after the list),
-   then label 30 or more close-ups of our own stained (and clean) clothes on the dataset page, run
+1. All: test on the phone with TalkBack: the permission dialog, filming, the list, the day's weather, finding
+   items, "ετικέτα", "βρες τον λεκέ", "πώς τα πλένω", the call, shopping ideas, "θυμήσου με". Then tick.
+2. Team: decide on Gemini billing (Open questions); until then analyze, labels, stains and care often fail
+   with "η υπηρεσία δεν είναι διαθέσιμη".
+3. B, C: label 30 or more close-ups of our own stained (and clean) clothes on the dataset page, run
    `python -m ai.eval_stain` with a real key, and tune the grid, the effort and the moved threshold.
 
 ## Pending
