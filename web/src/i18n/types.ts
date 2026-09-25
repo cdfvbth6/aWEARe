@@ -1,4 +1,5 @@
 import type { FailureCode, FrameIssue, Garment } from '../api/client';
+import type { SearchVocabulary } from '../voice/search';
 import type { CaptureHint, Command, Phase } from '../voice/types';
 
 export type Messages = {
@@ -41,6 +42,11 @@ export type Messages = {
   micDenied: string;
   sttUnsupported: string;
   listenError: string;
+  /** "βρες …": how a search starts and the words for each category. */
+  search: SearchVocabulary;
+  foundNone: string;
+  foundMany: (count: number) => string;
+  nothingSeenYet: string;
   slower: string;
   faster: string;
   slowest: string;

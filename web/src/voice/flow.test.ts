@@ -262,3 +262,38 @@ describe('speech controls', () => {
     expect(transition(state, { type: 'CAPTURED', framesB64: ['late'] }).effects).toEqual([]);
   });
 });
+
+describe('voice search', () => {
+  const HOLD: FlowEvent = { type: 'LONG_PRESS' };
+
+  it('"βρες" reads where the garment is, and "επανάλαβε" repeats it', () => {
+    const { state, effects } = run([...toLocate, HOLD, heard('βρες τα παπούτσια')]);
+    expect(state.phase).toBe('LOCATE');
+    expect(spoken(effects)).toEqual(['Τα παπούτσια, λευκά, κάτω δεξιά, με κορδόνια.']);
+    const again = run([HOLD, heard('επανάλαβε')], state);
+    expect(spoken(again.effects)).toEqual(spoken(effects));
+  });
+
+  it('counts first when several match', () => {
+    const { effects } = run([...toConfirm, TAP, heard('πού είναι το γαλάζιο πουκάμισο')]);
+    const texts = spoken(effects);
+    expect(texts[0]).toBe(el.foundMany(2));
+    expect(texts).toHaveLength(3);
+  });
+
+  it('works even in long sentences, which never count as short commands', () => {
+    const { effects } = run([...toConfirm, TAP, heard('βρες μου σε παρακαλώ το σκούρο μπλε τζιν')]);
+    expect(spoken(effects)[0]).toContain('Το τζιν');
+  });
+
+  it('before any video: says so', () => {
+    const { effects } = run([...toCapture, HOLD, heard('βρες το τζιν')]);
+    expect(spoken(effects)).toEqual([el.nothingSeenYet]);
+  });
+
+  it('nothing found: says so and keeps the phase', () => {
+    const { state, effects } = run([...toConfirm, TAP, heard('βρες το καπέλο')]);
+    expect(state.phase).toBe('CONFIRM');
+    expect(spoken(effects)).toEqual([el.foundNone]);
+  });
+});
