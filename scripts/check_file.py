@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CHECKED_SUFFIXES = {".md", ".ts", ".tsx", ".py", ".json", ".css", ".html"}
 SKIPPED = ("web/src/api/schema.ts", "web/package-lock.json")  # generated
 
-EM_DASH = "—"
+EM_DASH = "\u2014"
 DOUBLE_HYPHEN = re.compile(r"(?<!-)--(?!-)")
 INLINE_CODE = re.compile(r"`[^`]*`")
 GREEK = re.compile(r"[Ͱ-Ͽἀ-῿]")
