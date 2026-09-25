@@ -3,10 +3,11 @@
 ## Map
 - `llm.py`: the only way to call a model. `complete()` returns a validated Pydantic object, retries once
   (invalid output or unavailable upstream) inside a 25 s deadline, and raises `AiError(code)`.
-  Provider from `LLM_PROVIDER` (only `anthropic`), model from `LLM_MODEL` (default `claude-opus-5`),
-  key from `ANTHROPIC_API_KEY`. Structured output from the Pydantic model; server-side refusal fallback on.
-  `effort=None` is a fast model without reasoning (`LLM_LIVE_MODEL`, default `claude-haiku-4-5`): no
-  thinking, effort or fallback are sent, since Haiku 4.5 rejects them.
+  Google Gemini only: `LLM_MODEL` (default `gemini-3.8-flash`), key from `GEMINI_API_KEY`. The JSON schema
+  of the Pydantic model goes as `response_json_schema` (`response_schema` refuses enums of numbers such as
+  formality), and the answer is validated with Pydantic. `effort` sets the thinking level; `effort=None`
+  is the fast live view (`LLM_LIVE_MODEL`, default `gemini-3.8-flash-lite`) with the model's own thinking.
+  A 429 (free tier quota) counts as unavailable: one retry, then a typed error.
 - `schemas.py`: what the model returns (`LlmAnalysis`, `LlmProposal`), the stain thresholds (defined
   only here), and the Greek-only check for free text.
 - `analyze.py`: video frames → `Inventory`. Validates every base64 JPEG/PNG first (one bad frame is

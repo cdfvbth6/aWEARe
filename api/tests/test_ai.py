@@ -2,8 +2,7 @@
 
 import base64
 
-import anthropic
-import httpx2
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -50,7 +49,7 @@ def replies(monkeypatch, seen):
             raise reply
         return output.model_validate(reply)
 
-    monkeypatch.setitem(llm._PROVIDERS, "anthropic", fake)
+    monkeypatch.setattr(llm, "_call", fake)
     return queue
 
 
@@ -149,27 +148,6 @@ def test_decode_image_accepts_jpeg_and_png():
     assert decode_image(PNG)[0] == "image/png"
 
 
-def test_sdk_errors_map_to_codes(monkeypatch):
-    request = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
-
-    class FakeMessages:
-        def __init__(self, error):
-            self.error = error
-
-        def parse(self, **_):
-            raise self.error
-
-    def call_with(error):
-        fake = type("Client", (), {"beta": type("Beta", (), {"messages": FakeMessages(error)})()})()
-        monkeypatch.setattr(llm, "_anthropic_client", fake)
-        with pytest.raises(AiError) as caught:
-            llm._call_anthropic("s", "p", LlmProposal, "m", "low", (), 5.0)
-        return caught.value.code
-
-    assert call_with(anthropic.APITimeoutError(request=request)) == ErrorCode.TIMEOUT
-    assert call_with(anthropic.APIConnectionError(request=request)) == ErrorCode.UPSTREAM_UNAVAILABLE
-
-
 def test_llm_schemas_have_no_ids():
     assert "id" not in LlmAnalysis.model_json_schema()["$defs"]["LlmGarment"]["properties"]
 
@@ -199,7 +177,7 @@ def test_recommend_passes_the_whole_utterance_with_the_mood(client, monkeypatch)
         sent["system"], sent["prompt"] = system, prompt
         return output.model_validate({"outfit": ["g2", "g4", "g5"], "rationale": "Άνετο για τη δουλειά."})
 
-    monkeypatch.setitem(llm._PROVIDERS, "anthropic", fake)
+    monkeypatch.setattr(llm, "_call", fake)
     client.post("/api/recommend", json={"occasion": "δουλειά, κάτι άνετο", "inventory": INVENTORY})
     assert "Occasion: δουλειά, κάτι άνετο" in sent["prompt"]
     assert "how they want to feel" in sent["system"]
@@ -235,26 +213,6 @@ def test_live_bad_image_never_reaches_the_model(client, replies, seen):
     assert seen == []
 
 
-@pytest.mark.parametrize("effort", [None, "low"])
-def test_only_reasoning_calls_send_thinking_effort_and_fallback(monkeypatch, effort):
-    sent: dict = {}
-
-    class FakeMessages:
-        def parse(self, **kwargs):
-            sent.update(kwargs)
-            return type("Response", (), {"stop_reason": "end_turn", "parsed_output": LlmProposal(outfit=[], rationale="")})()
-
-    fake = type("Client", (), {"beta": type("Beta", (), {"messages": FakeMessages()})()})()
-    monkeypatch.setattr(llm, "_anthropic_client", fake)
-    llm._call_anthropic("s", "p", LlmProposal, "some-model", effort, (), 5.0)
-    assert sent["model"] == "some-model"
-    reasoning = {"thinking", "output_config", "betas", "fallbacks"}
-    if effort is None:
-        assert not reasoning & sent.keys()  # Haiku 4.5 would reject them
-    else:
-        assert reasoning <= sent.keys()
-
-
 def test_recommend_with_a_place_gives_the_model_the_weather(client, monkeypatch):
     from ai import recommend as recommend_module
     from models import Weather
@@ -265,7 +223,7 @@ def test_recommend_with_a_place_gives_the_model_the_weather(client, monkeypatch)
         sent["prompt"] = prompt
         return output.model_validate({"outfit": ["g2", "g4", "g5"], "rationale": "Ταιριάζει."})
 
-    monkeypatch.setitem(llm._PROVIDERS, "anthropic", fake)
+    monkeypatch.setattr(llm, "_call", fake)
     forecast = Weather(place="Θεσσαλονίκη", now_c=19, min_c=12, max_c=21, evening_c=13, rain_prob=10)
     monkeypatch.setattr(recommend_module, "forecast", lambda place, lang: forecast)
     body = client.post(
@@ -274,3 +232,83 @@ def test_recommend_with_a_place_gives_the_model_the_weather(client, monkeypatch)
     assert "Weather today in Θεσσαλονίκη" in sent["prompt"] and "evening 13 °C" in sent["prompt"]
     assert body["weather"]["evening_c"] == 13
     assert "g3" in body["outfit"]  # 12 °C: the jacket goes in by rule, whatever the model chose
+
+
+class FakeModels:
+    """Stands in for genai's client.models: records the call, answers or raises."""
+
+    def __init__(self, answer: str = '{"outfit": [], "rationale": ""}', finish: str = "STOP", error=None):
+        self.answer, self.finish, self.error, self.sent = answer, finish, error, {}
+
+    def generate_content(self, **kwargs):
+        from google.genai import types
+
+        self.sent.update(kwargs)
+        if self.error:
+            raise self.error
+        candidate = type("Candidate", (), {"finish_reason": types.FinishReason(self.finish)})()
+        return type("Response", (), {"candidates": [candidate], "text": self.answer})()
+
+
+def gemini_call(monkeypatch, models: FakeModels, effort="low", images=()):
+    monkeypatch.setattr(llm, "_client", type("Client", (), {"models": models})())
+    return llm._call("system", "prompt", LlmProposal, "some-model", effort, images, 5.0)
+
+
+def test_gemini_gets_frames_first_the_json_schema_and_the_thinking_level(monkeypatch):
+    from google.genai import types
+
+    models = FakeModels()
+    gemini_call(monkeypatch, models, effort="low", images=[("image/jpeg", JPEG)])
+    config = models.sent["config"]
+    assert models.sent["model"] == "some-model"
+    assert [part.inline_data is not None for part in models.sent["contents"]] == [True, False]
+    assert config.system_instruction == "system"
+    assert config.response_json_schema == LlmProposal.model_json_schema()
+    assert config.thinking_config.thinking_level == types.ThinkingLevel.LOW
+
+
+def test_gemini_live_calls_leave_thinking_to_the_model(monkeypatch):
+    models = FakeModels()
+    gemini_call(monkeypatch, models, effort=None)
+    assert models.sent["config"].thinking_config is None
+
+
+def test_every_output_schema_is_accepted_by_the_sdk():
+    """response_schema refused the int enum of formality; the JSON schema path must take all four."""
+    from google.genai import types
+
+    from models import CareLabel, LiveView
+
+    for output in (LlmAnalysis, LlmProposal, CareLabel, LiveView):
+        types.GenerateContentConfig(response_mime_type="application/json", response_json_schema=output.model_json_schema())
+
+
+@pytest.mark.parametrize(
+    ("error", "code"),
+    [
+        (httpx.ReadTimeout("slow"), ErrorCode.TIMEOUT),
+        (httpx.ConnectError("offline"), ErrorCode.UPSTREAM_UNAVAILABLE),
+        ("429", ErrorCode.UPSTREAM_UNAVAILABLE),  # the free tier's quota
+        ("503", ErrorCode.UPSTREAM_UNAVAILABLE),
+        ("400", ErrorCode.LLM_FAILED),
+    ],
+)
+def test_gemini_errors_map_to_codes(monkeypatch, error, code):
+    from google.genai import errors
+
+    if isinstance(error, str):
+        error = errors.APIError(int(error), {"error": {"message": "x"}})
+    with pytest.raises(AiError) as caught:
+        gemini_call(monkeypatch, FakeModels(error=error))
+    assert caught.value.code == code
+
+
+def test_gemini_safety_block_is_llm_failed_and_bad_json_is_retried(monkeypatch):
+    with pytest.raises(AiError) as caught:
+        gemini_call(monkeypatch, FakeModels(finish="SAFETY"))
+    assert caught.value.code == ErrorCode.LLM_FAILED
+    for models in (FakeModels(finish="MAX_TOKENS"), FakeModels(answer="{not json")):
+        with pytest.raises(llm.InvalidOutput):
+            gemini_call(monkeypatch, models)
+
