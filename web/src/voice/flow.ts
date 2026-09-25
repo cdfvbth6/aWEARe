@@ -1,5 +1,6 @@
 // The app flow as a pure transition function: (state, event) → (state, effects).
 // useVoiceFlow runs the effects (speech, mic, camera, api), so everything here is testable without a browser.
+import type { FailureCode } from '../api/client';
 import { strings, type Lang } from '../i18n';
 import { matchCommand } from './commands';
 import type {
@@ -38,9 +39,9 @@ export type FlowEvent =
   | { type: 'CAPTURED'; imageB64: string }
   | { type: 'CAPTURE_FAILED'; reason: CaptureFailure }
   | { type: 'ANALYZED'; requestId: number; inventory: Inventory }
-  | { type: 'ANALYZE_FAILED'; requestId: number }
+  | { type: 'ANALYZE_FAILED'; requestId: number; code: FailureCode }
   | { type: 'RECOMMENDED'; requestId: number; recommendation: Recommendation }
-  | { type: 'RECOMMEND_FAILED'; requestId: number }
+  | { type: 'RECOMMEND_FAILED'; requestId: number; code: FailureCode }
   | { type: 'IDLE_TIMEOUT' };
 
 export type Effect =
@@ -237,7 +238,7 @@ function onAnalyzed(state: FlowState, inventory: Inventory): Transition {
 
   const texts = [
     s.inventorySummary(inventory.items),
-    ...inventory.frame_issues.slice(0, 1).map(s.frameIssue),
+    ...inventory.frame_issues.slice(0, 1).map((issue) => s.frameIssues[issue]),
     s.confirmQuestion,
   ];
   return prompt({ ...next, phase: 'CONFIRM', inventory }, texts, earcon('done'));
@@ -293,9 +294,10 @@ export function transition(state: FlowState, event: FlowEvent): Transition {
       return onAnalyzed(state, event.inventory);
     case 'ANALYZE_FAILED':
       if (!waitingFor('ANALYZING', event.requestId)) return stay(state);
+      // The image is never kept, so every analyze failure means a new photo.
       return prompt(
         { ...state, phase: 'CAPTURE', pendingRequest: null },
-        [s.analyzeError],
+        [`${s.failures[event.code]} ${s.retryAnalyze}`],
         earcon('error'),
       );
 
@@ -306,7 +308,7 @@ export function transition(state: FlowState, event: FlowEvent): Transition {
       if (!waitingFor('RECOMMEND', event.requestId)) return stay(state);
       return prompt(
         { ...state, phase: 'CONFIRM', pendingRequest: null },
-        [s.recommendError],
+        [`${s.failures[event.code]} ${s.retryRecommend}`],
         earcon('error'),
       );
 

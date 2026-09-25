@@ -7,8 +7,8 @@
       "pattern": "solid",
       "formality": 3,
       "tactile_cue": "κουμπάκια στον γιακά",
-      "position": { "label": "top-left", "bbox": [0.05, 0.05, 0.45, 0.45] },
-      "stain": { "present": true, "confidence": 0.82, "location": "δεξί μανίκι", "kind": "καφές" },
+      "zone": "top-left",
+      "stain": { "level": "likely", "location": "δεξί μανίκι", "kind": "καφές" },
       "cleaning_tip": "Ξέπλυνε με κρύο νερό πριν το πλύσιμο."
     },
     {
@@ -18,28 +18,28 @@
       "pattern": "solid",
       "formality": 3,
       "tactile_cue": "κουμπάκια στον γιακά",
-      "position": { "label": "top-right", "bbox": [0.55, 0.05, 0.95, 0.45] },
-      "stain": { "present": false, "confidence": 0.04 }
+      "zone": "top-right",
+      "stain": { "level": "none" }
     },
     {
       "id": "g3",
-      "category": "jeans",
-      "color": "σκούρο μπλε",
-      "pattern": "solid",
-      "formality": 2,
-      "tactile_cue": "χοντρό ύφασμα με ραφές",
-      "position": { "label": "bottom-left", "bbox": [0.05, 0.55, 0.45, 0.95] },
-      "stain": { "present": false, "confidence": 0.02 }
-    },
-    {
-      "id": "g4",
       "category": "jacket",
       "color": "μαύρη",
       "pattern": "solid",
       "formality": 3,
       "tactile_cue": "φερμουάρ",
-      "position": { "label": "center", "bbox": [0.35, 0.35, 0.65, 0.65] },
-      "stain": { "present": false, "confidence": 0.03 }
+      "zone": "center",
+      "stain": { "level": "none" }
+    },
+    {
+      "id": "g4",
+      "category": "jeans",
+      "color": "σκούρο μπλε",
+      "pattern": "solid",
+      "formality": 2,
+      "tactile_cue": "χοντρό ύφασμα με ραφές",
+      "zone": "bottom-left",
+      "stain": { "level": "none" }
     },
     {
       "id": "g5",
@@ -48,10 +48,9 @@
       "pattern": "solid",
       "formality": 2,
       "tactile_cue": "κορδόνια",
-      "position": { "label": "bottom-right", "bbox": [0.55, 0.55, 0.95, 0.95] },
-      "stain": { "present": false, "confidence": 0.05 }
+      "zone": "bottom-right",
+      "stain": { "level": "none" }
     }
   ],
-  "count": 5,
   "frame_issues": []
 }

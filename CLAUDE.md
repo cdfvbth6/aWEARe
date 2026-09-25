@@ -31,7 +31,8 @@ Built by a team of 4 at Open Hackathon Athens: a reliable demo beats extra featu
    to disk or logs. (Test fixtures of our own clothes are fine.)
 3. Never silent for more than 2 s: speak progress ("Αναλύω τα ρούχα…") or play an earcon.
 4. Short speech: max 2 sentences per utterance; details only when the user asks.
-5. Honest uncertainty: below the confidence threshold say "πιθανός λεκές"; never present guesses as facts.
+5. Honest uncertainty: stain level "possible" is spoken as "πιθανός λεκές"; never present guesses as facts,
+   and never claim an item is clean: say "δεν βλέπω λεκέ".
 6. Hard rules live in code, not prompts: cleaner-duplicate choice, stained-item filter, id validation.
 7. API keys only in backend env vars: never in `web/`, never committed. Keep `.env.example` current.
 8. The contract (`api/models.py` + `contracts/fixtures/`) is shared: change it only in its own PR,
@@ -91,29 +92,16 @@ IDLE → ASK_OCCASION → CAPTURE → ANALYZING → CONFIRM → RECOMMEND → LO
 - DONE: wipe all session state. Same on "τέλος" and after 10 min idle [PROVISIONAL].
 - Commands in every state: "επανάλαβε", "βοήθεια", "τέλος" (Step 0); "πιο αργά", "σταμάτα", "βρες …" (Step 1).
 
-## API contract v0 [PROVISIONAL]
-- `POST /api/analyze` `{image_b64, lang}` → `Inventory`
-- `POST /api/recommend` `{occasion, mood?, weather?, inventory, lang}` → `Recommendation`
-- `GET /api/weather?lat=&lon=` → `{now_c, min_c, max_c, evening_c, rain_prob}` (Step 1)
-- `POST /api/care-label` `{image_b64, lang}` → `{symbols, wash_temp_c?, spoken}` (Step 1)
-- `GET /api/health`. With `MOCK=1` every endpoint returns `contracts/fixtures/`, so web never waits for AI.
-```ts
-type Garment = {
-  id: string;                    // "g1", "g2"… stable within one session
-  category: string;              // enum: shirt | tshirt | trousers | jeans | jacket | dress | skirt | shoes | other
-  color: string;                 // free text: "navy blue"
-  pattern: string;               // enum: solid | striped | checked | printed | other
-  formality: 1 | 2 | 3 | 4 | 5;  // 1 home/gym … 5 formal
-  tactile_cue: string;           // what the hand can feel: "buttons on the collar", "zipper", "knitted"
-  position: { label: string; bbox: [number, number, number, number] }; // "top-left"; bbox normalized 0–1
-  stain: { present: boolean; confidence: number; location?: string; kind?: string };
-  cleaning_tip?: string;
-  condition?: { wrinkled?: boolean; inside_out?: boolean }; // Step 2
-};
-type Inventory = { items: Garment[]; count: number; frame_issues: string[] }; // e.g. "item cut off at right edge"
-type Recommendation = { outfit: string[]; rationale: string; warnings: string[]; alternatives?: string[][] };
-```
-Enums stay English and are translated in `web/src/i18n/`. Free-text fields come back in the request's `lang`.
+## API contract v0.1
+Shapes live only in `api/models.py`; `web/src/api/schema.ts` is generated from it. Endpoints:
+- `POST /api/analyze` `{image_b64, lang}` → `Inventory` (garment ids assigned by the backend in reading order)
+- `POST /api/recommend` `{occasion, inventory, lang}` → `Recommendation`
+- `GET /api/health`. With `MOCK=1` analyze and recommend return `contracts/fixtures/`.
+- Every failure: non 2xx with `ApiError {code, retryable}`; each `code` has a phrase in `web/src/i18n/`.
+Enums (category, pattern, zone, stain level, frame issue, error code) stay English and are translated in
+`web/src/i18n/`. Free-text fields (color, tactile cue, rationale…) come back in the request's `lang`,
+e.g. "σκούρο μπλε", never "navy blue". Step 1 and 2 fields (weather, mood, condition, bbox) are added in
+the PR that uses them.
 
 ## Voice & UX (A)
 - One full-screen button with an aria-label; it must work with TalkBack double-tap. Any tap stops TTS.

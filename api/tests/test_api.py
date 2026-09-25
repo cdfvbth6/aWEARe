@@ -3,8 +3,8 @@ import logging
 import pytest
 from fastapi.testclient import TestClient
 
-from main import create_app, load_fixtures
-from models import MAX_IMAGE_B64_CHARS
+from main import MAX_BODY_BYTES, create_app, load_fixtures
+from models import MAX_IMAGE_B64_CHARS, RETRYABLE, ErrorCode
 
 SECRET = "SECRET_IMAGE_BYTES"
 
@@ -16,24 +16,24 @@ def client() -> TestClient:
 
 def test_fixtures_are_consistent():
     inventory, recommendation = load_fixtures()
-    ids = {item.id for item in inventory.items}
-    assert set(recommendation.outfit) <= ids
-    # The demo case: two near-identical shirts, one stained, and the clean one is chosen.
+    assert set(recommendation.outfit) <= {item.id for item in inventory.items}
+    # The demo case: two near-identical shirts, one stained, and the other one is chosen.
     shirts = [item for item in inventory.items if item.category == "shirt"]
-    assert len(shirts) == 2 and any(s.stain.present for s in shirts)
-    stained = next(s.id for s in shirts if s.stain.present)
-    assert stained not in recommendation.outfit
+    stained = [s.id for s in shirts if s.stain.level != "none"]
+    assert len(shirts) == 2 and len(stained) == 1
+    assert stained[0] not in recommendation.outfit
 
 
 def test_health(client: TestClient):
     assert client.get("/api/health").json() == {"status": "ok", "mock": True}
 
 
-def test_analyze_returns_fixture(client: TestClient):
+def test_analyze_returns_fixture_with_backend_ids(client: TestClient):
     response = client.post("/api/analyze", json={"image_b64": SECRET, "lang": "el"})
     assert response.status_code == 200
     body = response.json()
-    assert body["count"] == len(body["items"]) == 5
+    fixture = load_fixtures()[0].model_dump(mode="json", exclude_none=True)
+    assert body == fixture  # the fixture is already in canonical reading order
     assert "cleaning_tip" not in body["items"][1]  # None fields are left out
 
 
@@ -41,23 +41,58 @@ def test_recommend_returns_fixture(client: TestClient):
     inventory = client.post("/api/analyze", json={"image_b64": SECRET}).json()
     response = client.post("/api/recommend", json={"occasion": "βραδινή έξοδος", "inventory": inventory})
     assert response.status_code == 200
-    assert response.json()["outfit"] == ["g2", "g3", "g5"]
+    assert response.json()["outfit"] == ["g2", "g4", "g5"]
 
 
-def test_without_mock_answers_503():
+def test_without_mock_answers_typed_503():
     client = TestClient(create_app(mock=False, origins=[]))
-    assert client.post("/api/analyze", json={"image_b64": SECRET}).status_code == 503
+    response = client.post("/api/analyze", json={"image_b64": SECRET})
+    assert response.status_code == 503
+    assert response.json() == {"code": "upstream_unavailable", "retryable": True}
 
 
-def test_rejects_oversized_image(client: TestClient):
+def test_oversized_body_is_bad_image_without_reading_it(client: TestClient):
+    response = client.post(
+        "/api/analyze",
+        content=b"x",
+        headers={"Content-Type": "application/json", "Content-Length": str(MAX_BODY_BYTES + 1)},
+    )
+    assert response.status_code == 413
+    assert response.json() == {"code": "bad_image", "retryable": False}
+
+
+def test_image_over_the_limit_is_bad_image(client: TestClient):
     response = client.post("/api/analyze", json={"image_b64": "a" * (MAX_IMAGE_B64_CHARS + 1)})
     assert response.status_code == 422
+    assert response.json()["code"] == "bad_image"
 
 
-def test_validation_error_does_not_echo_the_image(client: TestClient):
+def test_other_validation_errors_are_bad_request_and_never_echo_input(client: TestClient):
     response = client.post("/api/analyze", json={"image_b64": SECRET, "lang": "fr"})
     assert response.status_code == 422
+    assert response.json() == {"code": "bad_request", "retryable": False}
     assert SECRET not in response.text
+
+
+def test_unknown_route_is_typed(client: TestClient):
+    assert client.get("/api/nope").json() == {"code": "bad_request", "retryable": False}
+
+
+def test_crash_is_typed_internal_error():
+    app = create_app(mock=True, origins=[])
+
+    @app.get("/api/boom")
+    def boom():
+        raise RuntimeError(SECRET)
+
+    response = TestClient(app, raise_server_exceptions=False).get("/api/boom")
+    assert response.status_code == 500
+    assert response.json() == {"code": "internal", "retryable": True}
+    assert SECRET not in response.text
+
+
+def test_every_error_code_has_a_retry_decision():
+    assert RETRYABLE <= set(ErrorCode)
 
 
 def test_logs_never_contain_request_data(client: TestClient, caplog: pytest.LogCaptureFixture):

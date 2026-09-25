@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { el } from '../i18n/el';
 import { initialState, isBusy, transition, type Effect, type FlowEvent, type FlowState } from './flow';
 import { DEMO_INVENTORY, DEMO_RECOMMENDATION } from './testData';
+import type { Inventory } from './types';
 
 /** Runs events in order and returns the final state plus the effects of the last event. */
 function run(events: FlowEvent[], from: FlowState = initialState('el')) {
@@ -65,7 +66,7 @@ describe('happy path', () => {
     const { state, effects } = run(toConfirm);
     expect(state.phase).toBe('CONFIRM');
     expect(spoken(effects)).toEqual([
-      'Βλέπω πέντε ρούχα: δύο πουκάμισα, ένα τζιν, μία ζακέτα και ένα ζευγάρι παπούτσια.',
+      'Βλέπω πέντε ρούχα: δύο πουκάμισα, μία ζακέτα, ένα τζιν και ένα ζευγάρι παπούτσια.',
       el.confirmQuestion,
     ]);
   });
@@ -154,17 +155,27 @@ describe('errors and stale results', () => {
   });
 
   it('no clothes: back to CAPTURE', () => {
-    const empty = { items: [], count: 0, frame_issues: [] };
+    const empty = { items: [], frame_issues: [] };
     const { state } = run([...toAnalyzing, { type: 'ANALYZED', requestId: 1, inventory: empty }]);
     expect(state.phase).toBe('CAPTURE');
   });
 
-  it('mentions the first frame issue', () => {
-    const inventory = { ...DEMO_INVENTORY, frame_issues: ['ένα ρούχο κόβεται δεξιά', 'θολή εικόνα'] };
+  it('mentions the first frame issue, translated from its code', () => {
+    const inventory: Inventory = { ...DEMO_INVENTORY, frame_issues: ['cut_off_right', 'blurry'] };
     const { effects } = run([...toAnalyzing, { type: 'ANALYZED', requestId: 1, inventory }]);
-    expect(spoken(effects)).toContain('Προσοχή: ένα ρούχο κόβεται δεξιά.');
-    expect(spoken(effects).join(' ')).not.toContain('θολή');
+    expect(spoken(effects)).toContain(el.frameIssues.cut_off_right);
+    expect(spoken(effects)).not.toContain(el.frameIssues.blurry);
   });
+
+  it.each(['timeout', 'network', 'bad_image', 'upstream_unavailable'] as const)(
+    'analyze failure "%s": says what happened, asks for a new photo',
+    (code) => {
+      const { state, effects } = run([...toAnalyzing, { type: 'ANALYZE_FAILED', requestId: 1, code }]);
+      expect(state.phase).toBe('CAPTURE');
+      expect(spoken(effects)).toEqual([`${el.failures[code]} ${el.retryAnalyze}`]);
+      expect(effects).toContainEqual({ type: 'earcon', name: 'error' });
+    },
+  );
 
   it('drops outfit ids that are not in the inventory', () => {
     const recommendation = { ...DEMO_RECOMMENDATION, outfit: ['g2', 'g99'] };
@@ -178,9 +189,10 @@ describe('errors and stale results', () => {
   });
 
   it('recommend failure returns to CONFIRM so "ναι" retries', () => {
-    const { state } = run([...toConfirm, TAP, heard('ναι'), { type: 'RECOMMEND_FAILED', requestId: 2 }]);
+    const { state } = run([...toConfirm, TAP, heard('ναι'), { type: 'RECOMMEND_FAILED', requestId: 2, code: 'timeout' }]);
     expect(state.phase).toBe('CONFIRM');
     expect(state.inventory).toEqual(DEMO_INVENTORY);
+    expect(state.lastSpoken).toEqual([`${el.failures.timeout} ${el.retryRecommend}`]);
   });
 
   it('no speech: explains and stays put', () => {

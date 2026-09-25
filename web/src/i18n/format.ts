@@ -1,29 +1,9 @@
-import type { Garment } from '../voice/types';
-
-export const CATEGORIES = [
-  'shirt',
-  'tshirt',
-  'trousers',
-  'jeans',
-  'jacket',
-  'dress',
-  'skirt',
-  'shoes',
-  'other',
-] as const;
-export type Category = (typeof CATEGORIES)[number];
-
-export function toCategory(value: string): Category {
-  return (CATEGORIES as readonly string[]).includes(value) ? (value as Category) : 'other';
-}
+import type { Category, Garment } from '../api/client';
 
 /** Counts per category, in the order each category first appears. */
 export function groupByCategory(items: Garment[]): { category: Category; count: number }[] {
   const counts = new Map<Category, number>();
-  for (const item of items) {
-    const category = toCategory(item.category);
-    counts.set(category, (counts.get(category) ?? 0) + 1);
-  }
+  for (const item of items) counts.set(item.category, (counts.get(item.category) ?? 0) + 1);
   return [...counts].map(([category, count]) => ({ category, count }));
 }
 

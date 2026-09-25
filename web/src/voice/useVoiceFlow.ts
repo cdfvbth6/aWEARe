@@ -1,6 +1,7 @@
 // Runs the pure flow (flow.ts) against the browser: speech, mic, earcons, camera and api.
 // The reducer is driven through a ref instead of useReducer so each transition's effects run exactly once.
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ApiFailure, type FailureCode } from '../api/client';
 import { strings, type Lang } from '../i18n';
 import type { VoiceDeps } from './deps';
 import { createEarcons } from './earcons';
@@ -71,19 +72,15 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang) {
         case 'analyze':
           api.analyze({ image_b64: effect.imageB64, lang: effect.lang }).then(
             (inventory) => dispatch({ type: 'ANALYZED', requestId: effect.requestId, inventory }),
-            (error: unknown) => {
-              logFailure('analyze', error);
-              dispatch({ type: 'ANALYZE_FAILED', requestId: effect.requestId });
-            },
+            (error: unknown) =>
+              dispatch({ type: 'ANALYZE_FAILED', requestId: effect.requestId, code: failureCode('analyze', error) }),
           );
           break;
         case 'recommend':
           api.recommend({ occasion: effect.occasion, inventory: effect.inventory, lang: effect.lang }).then(
             (recommendation) => dispatch({ type: 'RECOMMENDED', requestId: effect.requestId, recommendation }),
-            (error: unknown) => {
-              logFailure('recommend', error);
-              dispatch({ type: 'RECOMMEND_FAILED', requestId: effect.requestId });
-            },
+            (error: unknown) =>
+              dispatch({ type: 'RECOMMEND_FAILED', requestId: effect.requestId, code: failureCode('recommend', error) }),
           );
           break;
       }
@@ -130,7 +127,9 @@ function createIo(speechLang: string) {
   };
 }
 
-/** Error type only: never log request data, images or transcripts (golden rule 2). */
-function logFailure(call: string, error: unknown) {
-  console.warn(`${call} failed:`, error instanceof Error ? error.name : typeof error);
+/** Logs the code only: never request data, images or transcripts (golden rule 2). */
+function failureCode(call: string, error: unknown): FailureCode {
+  const code = error instanceof ApiFailure ? error.code : 'internal';
+  console.warn(`${call} failed: ${code}`);
+  return code;
 }

@@ -1,0 +1,50 @@
+import pytest
+from pydantic import ValidationError
+
+from models import DetectedGarment, Garment, Inventory, assign_ids
+
+
+def detected(zone: str, category: str = "shirt", **extra) -> dict:
+    return {
+        "category": category,
+        "color": "μαύρο",
+        "pattern": "solid",
+        "formality": 3,
+        "tactile_cue": "κουμπιά",
+        "zone": zone,
+        "stain": {"level": "none"},
+        **extra,
+    }
+
+
+def test_unknown_category_and_pattern_become_other():
+    garment = DetectedGarment.model_validate(detected("center", category="hoodie", pattern="tie-dye"))
+    assert garment.category == "other"
+    assert garment.pattern == "other"
+
+
+def test_unknown_frame_issues_are_dropped():
+    inventory = Inventory.model_validate({"items": [], "frame_issues": ["blurry", "cosmic_rays"]})
+    assert inventory.frame_issues == ["blurry"]
+
+
+def test_inventory_has_no_stored_count():
+    assert "count" not in Inventory.model_fields
+
+
+def test_ids_follow_reading_order_and_are_stable():
+    raw = [detected("bottom-right", "shoes"), detected("top-left", "shirt"), detected("center", "jacket")]
+    first = assign_ids([DetectedGarment.model_validate(g) for g in raw])
+    second = assign_ids([DetectedGarment.model_validate(g) for g in raw])
+    assert [(g.id, g.zone.value) for g in first] == [("g1", "top-left"), ("g2", "center"), ("g3", "bottom-right")]
+    assert first == second
+
+
+def test_ids_from_the_model_are_discarded():
+    garments = [DetectedGarment.model_validate(detected("top-left", id="shirt-7"))]
+    assert [g.id for g in assign_ids(garments)] == ["g1"]
+
+
+def test_garment_needs_an_id():
+    with pytest.raises(ValidationError):
+        Garment.model_validate(detected("center"))
