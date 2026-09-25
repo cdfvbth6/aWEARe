@@ -6,6 +6,7 @@ import { matchCommand } from './commands';
 import { DEFAULT_RATE, stepRate } from './rate';
 import { findGarments, searchQuery } from './search';
 import type {
+  Access,
   CaptureFailure,
   CaptureHint,
   Command,
@@ -36,6 +37,10 @@ export type FlowState = {
   rate: number;
   /** Where "ετικέτα" was said, to go back there afterwards. */
   labelReturn: { phase: Phase; lastSpoken: string[] } | null;
+  /** Camera and microphone permission. A fact about the browser, not user data: survives wipes. */
+  access: Access;
+  /** The browser is asking (or about to ask) for access: its dialog must not be talked over. */
+  requestingAccess: boolean;
 };
 
 export type FlowEvent =
@@ -52,7 +57,9 @@ export type FlowEvent =
   | { type: 'RECOMMEND_FAILED'; requestId: number; code: FailureCode }
   | { type: 'LABEL_READ'; requestId: number; label: CareLabel }
   | { type: 'LABEL_FAILED'; requestId: number; code: FailureCode }
-  | { type: 'IDLE_TIMEOUT' };
+  | { type: 'IDLE_TIMEOUT' }
+  | { type: 'ACCESS_STATE'; access: Exclude<Access, 'unknown'> }
+  | { type: 'ACCESS_RESULT'; granted: boolean };
 
 export type Effect =
   | { type: 'speak'; texts: string[] }
@@ -64,6 +71,9 @@ export type Effect =
   | { type: 'capture' }
   | { type: 'captureCloseUp' }
   | { type: 'readLabel'; requestId: number; framesB64: string[]; lang: Lang }
+
+  /** Runs once the speech queue is empty, so TalkBack can read the browser's dialog undisturbed. */
+  | { type: 'requestAccess' }
   | { type: 'analyze'; requestId: number; framesB64: string[]; lang: Lang }
   | { type: 'recommend'; requestId: number; occasion: string; inventory: Inventory; lang: Lang };
 
@@ -80,7 +90,7 @@ const PHASE_COMMANDS: Partial<Record<Phase, readonly Command[]>> = {
 /** A fresh session. `keep` carries what survives a wipe. */
 export function initialState(
   lang: Lang,
-  keep: Pick<FlowState, 'seq' | 'rate'> = { seq: 0, rate: DEFAULT_RATE },
+  keep: Pick<FlowState, 'seq' | 'rate' | 'access'> = { seq: 0, rate: DEFAULT_RATE, access: 'unknown' },
 ): FlowState {
   return {
     phase: 'IDLE',
@@ -96,8 +106,13 @@ export function initialState(
     seq: keep.seq,
     rate: keep.rate,
     labelReturn: null,
+    access: keep.access,
+    requestingAccess: false,
   };
 }
+
+/** A new session: everything wiped except what describes the browser. */
+const fresh = (state: FlowState): FlowState => initialState(state.lang, state);
 
 // Helpers
 
@@ -117,7 +132,7 @@ function note(state: FlowState, texts: string[], ...before: Effect[]): Transitio
 
 /** Wipe the session (golden rule 2) and say goodbye. */
 function finish(state: FlowState, text: string, ...before: Effect[]): Transition {
-  const wiped: FlowState = { ...initialState(state.lang, state), phase: 'DONE' };
+  const wiped: FlowState = { ...fresh(state), phase: 'DONE' };
   return prompt(wiped, [text], ...before, { type: 'stopListening' }, earcon('done'));
 }
 
@@ -139,6 +154,8 @@ function closeUp(state: FlowState, ...before: Effect[]): Transition {
 function startLabel(state: FlowState): Transition {
   const s = strings(state.lang);
   if (isBusy(state)) return note(state, [s.stillWorking]);
+  // The browser's permission dialog belongs to the access step, never to the middle of a close-up.
+  if (state.access !== 'granted') return start(state);
   const labelReturn = state.labelReturn ?? { phase: state.phase, lastSpoken: state.lastSpoken };
   return prompt({ ...state, phase: 'LABEL', labelReturn }, [s.labelInstructions]);
 }
@@ -195,6 +212,38 @@ function askRecommendation(state: FlowState): Transition {
   );
 }
 
+/**
+ * The first tap of a session. With access, straight to the occasion. Otherwise ACCESS: say what is about to
+ * happen, then (after the speech) let the browser ask once for camera and microphone together, so no system
+ * dialog pops up later in the middle of the flow. Already refused: say how to allow it instead.
+ */
+function start(state: FlowState): Transition {
+  const s = strings(state.lang);
+  if (state.access === 'granted') return askOccasion(state, STOP_SPEECH);
+  const asking = { ...state, phase: 'ACCESS' as const };
+  if (state.access === 'denied') return prompt(asking, [s.accessDenied], STOP_SPEECH);
+  const { state: next, effects } = prompt({ ...asking, requestingAccess: true }, [s.accessPrompt], STOP_SPEECH);
+  return { state: next, effects: [...effects, { type: 'requestAccess' }] };
+}
+
+function askOccasion(state: FlowState, ...before: Effect[]): Transition {
+  return prompt({ ...state, phase: 'ASK_OCCASION' }, [strings(state.lang).askOccasion], ...before);
+}
+
+function hintText(lang: Lang, hint: CaptureHint): string {
+  const s = strings(lang);
+  switch (hint.kind) {
+    case 'fix':
+      return s.captureHints[hint.issue];
+    case 'frame':
+      return s.frameIssues[hint.issue];
+    case 'count':
+      return s.liveCount(hint.garments);
+    case 'recording':
+      return s.captureHints.recording;
+  }
+}
+
 // Events
 
 function onTap(state: FlowState): Transition {
@@ -205,7 +254,11 @@ function onTap(state: FlowState): Transition {
   switch (state.phase) {
     case 'IDLE':
     case 'DONE':
-      return prompt({ ...initialState(state.lang, state), phase: 'ASK_OCCASION' }, [s.askOccasion], STOP_SPEECH);
+      return start(fresh(state));
+    case 'ACCESS':
+      // Asking already: a tap only stops our speech, so the browser's dialog is heard.
+      if (state.requestingAccess) return stay(state, STOP_SPEECH);
+      return stay({ ...state, requestingAccess: true }, STOP_SPEECH, earcon('working'), { type: 'requestAccess' });
     case 'ASK_OCCASION':
     case 'CONFIRM':
       return listen(state, STOP_SPEECH);
@@ -367,7 +420,7 @@ export function transition(state: FlowState, event: FlowEvent): Transition {
     case 'CAPTURE_HINT':
       // Live guidance while filming; not what "επανάλαβε" repeats.
       if (!state.capturing) return stay(state);
-      return note(state, [s.captureHints[event.hint]]);
+      return note(state, [hintText(state.lang, event.hint)]);
     case 'CAPTURED': {
       if (!state.capturing) return stay(state);
       const requestId = state.seq + 1;
@@ -427,7 +480,18 @@ export function transition(state: FlowState, event: FlowEvent): Transition {
 
     case 'IDLE_TIMEOUT':
       if (state.phase === 'IDLE') return stay(state);
-      return note(initialState(state.lang, state), [s.timeout], STOP_SPEECH, { type: 'stopListening' });
+      return note(fresh(state), [s.timeout], STOP_SPEECH, { type: 'stopListening' });
+
+    case 'ACCESS_STATE': {
+      const next = { ...state, access: event.access };
+      // Allowed in the site settings while we waited: carry on without another tap.
+      if (state.phase === 'ACCESS' && !state.requestingAccess && event.access === 'granted') return askOccasion(next);
+      return stay(next);
+    }
+    case 'ACCESS_RESULT':
+      if (!state.requestingAccess) return stay(state);
+      if (event.granted) return askOccasion({ ...state, access: 'granted', requestingAccess: false });
+      return prompt({ ...state, access: 'denied', requestingAccess: false }, [s.accessDenied], earcon('error'));
   }
 }
 

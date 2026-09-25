@@ -1,6 +1,7 @@
 // Types of the camera module. The contract with the voice flow (CaptureResult and its failure codes)
 // lives in web/src/voice/deps.ts; nothing here produces user-facing text.
 import type { CaptureResult } from '../voice/deps';
+import type { DeviceIssue } from '../voice/types';
 
 /** 'video': a burst of video frames (fast). 'photo': takePhoto() at full sensor resolution (Chrome, slower). */
 export type CaptureSource = 'video' | 'photo';
@@ -25,12 +26,12 @@ export interface Shot {
 /** A shot with its stats, or one of the voice flow's failures. capture() reduces it to CaptureResult. */
 export type ShotResult = { ok: true; shot: Shot } | Extract<CaptureResult, { ok: false }>;
 
-/** Guided scan: what to fix first, in priority order. */
-export type GuidanceIssue =
-  | 'settling' // camera warming up or exposure still adjusting; brief, usually not worth speaking
-  | 'dark' // still too dark after exposure settled
-  | 'tilted' // phone not parallel to the surface
-  | 'shaky'; // phone moving
+/**
+ * Guided scan: what to fix first, in priority order. 'settling': camera warming up or exposure still
+ * adjusting, brief and not spoken; then 'dark' (still too dark after exposure settled), 'tilted' (phone not
+ * parallel to the surface), 'shaky' (phone moving).
+ */
+export type GuidanceIssue = 'settling' | DeviceIssue;
 
 /** Guided scan: live state, sent every GUIDANCE_INTERVAL_MS. */
 export interface GuidanceState {

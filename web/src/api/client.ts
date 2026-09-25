@@ -10,6 +10,9 @@ export type RecommendRequest = Schemas['RecommendRequest'];
 export type CareLabelRequest = Schemas['CareLabelRequest'];
 export type CareLabel = Schemas['CareLabel'];
 export type CareSymbol = Schemas['CareSymbol'];
+
+export type LiveRequest = Schemas['LiveRequest'];
+export type LiveView = Schemas['LiveView'];
 export type Category = Schemas['Category'];
 export type Zone = Schemas['Zone'];
 export type FrameIssue = Schemas['FrameIssue'];
@@ -20,6 +23,8 @@ export type FailureCode = Schemas['ErrorCode'] | 'network';
 const API_BASE: string = import.meta.env.VITE_API_URL ?? '';
 /** Past this the user hears an error instead of waiting forever. The api's own upstream timeout is shorter. */
 export const API_TIMEOUT_MS = 30_000;
+/** The live view is only useful while the user still holds the same frame; above the api's 6 s deadline. */
+export const LIVE_TIMEOUT_MS = 8_000;
 
 export class ApiFailure extends Error {
   constructor(readonly code: FailureCode) {
@@ -28,14 +33,14 @@ export class ApiFailure extends Error {
   }
 }
 
-async function post<T>(path: string, body: unknown): Promise<T> {
+async function post<T>(path: string, body: unknown, timeoutMs = API_TIMEOUT_MS): Promise<T> {
   let response: Response;
   try {
     response = await fetch(`${API_BASE}${path}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(API_TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (error) {
     throw new ApiFailure(error instanceof DOMException && error.name === 'TimeoutError' ? 'timeout' : 'network');
@@ -51,4 +56,6 @@ export const api = {
   analyze: (request: AnalyzeRequest) => post<Inventory>('/api/analyze', request),
   recommend: (request: RecommendRequest) => post<Recommendation>('/api/recommend', request),
   careLabel: (request: CareLabelRequest) => post<CareLabel>('/api/care-label', request),
+
+  live: (request: LiveRequest) => post<LiveView>('/api/live', request, LIVE_TIMEOUT_MS),
 };

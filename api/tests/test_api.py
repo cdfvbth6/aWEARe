@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from main import MAX_BODY_BYTES, create_app, load_fixtures
-from models import MAX_FRAMES, MAX_IMAGES_B64_CHARS, RETRYABLE, ErrorCode
+from models import MAX_FRAMES, MAX_IMAGES_B64_CHARS, MAX_LIVE_IMAGE_B64_CHARS, RETRYABLE, ErrorCode
 
 SECRET = "SECRET_IMAGE_BYTES"
 
@@ -15,13 +15,14 @@ def client() -> TestClient:
 
 
 def test_fixtures_are_consistent():
-    inventory, recommendation, _ = load_fixtures()
+    inventory, recommendation, _, view = load_fixtures()
     assert set(recommendation.outfit) <= {item.id for item in inventory.items}
     # The demo case: two near-identical shirts, one stained, and the other one is chosen.
     shirts = [item for item in inventory.items if item.category == "shirt"]
     stained = [s.id for s in shirts if s.stain.level != "none"]
     assert len(shirts) == 2 and len(stained) == 1
     assert stained[0] not in recommendation.outfit
+    assert view.garment_count == len(inventory.items) and view.frame_issues == []
 
 
 def test_health(client: TestClient):
@@ -133,4 +134,16 @@ def test_care_label_returns_fixture(client: TestClient):
 
 def test_care_label_rejects_missing_frames_as_bad_image(client: TestClient):
     response = client.post("/api/care-label", json={"images_b64": []})
+    assert response.json() == {"code": "bad_image", "retryable": False}
+
+
+def test_live_returns_fixture(client: TestClient):
+    response = client.post("/api/live", json={"image_b64": SECRET})
+    assert response.status_code == 200
+    assert response.json() == {"garment_count": 5, "frame_issues": []}
+
+
+def test_live_frame_over_the_limit_is_bad_image(client: TestClient):
+    response = client.post("/api/live", json={"image_b64": "a" * (MAX_LIVE_IMAGE_B64_CHARS + 1)})
+    assert response.status_code == 422
     assert response.json() == {"code": "bad_image", "retryable": False}

@@ -1,12 +1,14 @@
 # Backend & privacy (D)
 
-## Contract v0.3 (`models.py`, the only definition of every shape)
+## Contract v0.4 (`models.py`, the only definition of every shape)
 - `POST /api/analyze` `{images_b64, lang}` → `Inventory`. One to `MAX_FRAMES` frames of the same view from a
   short video; zones refer to the first. All frames together stay under `MAX_IMAGES_B64_CHARS`, below
   Vercel's 4.5 MB body limit.
 - `POST /api/recommend` `{occasion, inventory, lang}` → `Recommendation`
 - `POST /api/care-label` `{images_b64, lang}` → `CareLabel {readable, wash_temp_c?, symbols}`; symbols are codes
-- `GET /api/health`. With `MOCK=1` analyze, recommend and care-label return `api/fixtures/`.
+- `POST /api/live` `{image_b64}` → `LiveView {garment_count, frame_issues}`: one small frame while the user
+  films, answered by a fast model within 6 s and never retried. Framing only: no garment details, no text.
+- `GET /api/health`. With `MOCK=1` analyze, recommend, care-label and live return `api/fixtures/`.
 - Every failure: non 2xx with `ApiError {code, retryable}`, built by `error_response()`. Never a stack trace,
   never the request echoed back. A new `ErrorCode` needs a phrase in both languages in `web/src/i18n/`.
 - Enums stay English and are translated in `web/src/i18n/`. Free-text fields come back in the request's

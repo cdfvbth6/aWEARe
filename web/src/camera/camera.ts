@@ -26,14 +26,7 @@ export async function startCamera(video: HTMLVideoElement): Promise<StartResult>
   }
   let stream: MediaStream;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({
-      audio: false,
-      video: {
-        facingMode: { ideal: 'environment' }, // ideal, not exact: laptops only have a front camera
-        width: { ideal: VIDEO_IDEAL_WIDTH },
-        height: { ideal: VIDEO_IDEAL_HEIGHT },
-      },
-    });
+    stream = await openRearStream();
   } catch (err) {
     return { ok: false, reason: failureReason(err) };
   }
@@ -74,12 +67,41 @@ export async function startCamera(video: HTMLVideoElement): Promise<StartResult>
 }
 
 /**
+ * The rear camera's stream. `exact` first: an `ideal` facing mode is only weighed against the resolution,
+ * and some phones then open the selfie camera. Only a device without a rear camera (a laptop) gets the
+ * second, `ideal` request; a refused permission is never asked twice. `audio` adds the microphone, so
+ * one browser dialog asks for both.
+ */
+export async function openRearStream(audio = false): Promise<MediaStream> {
+  const size = { width: { ideal: VIDEO_IDEAL_WIDTH }, height: { ideal: VIDEO_IDEAL_HEIGHT } };
+  try {
+    return await navigator.mediaDevices.getUserMedia({
+      audio,
+      video: { ...size, facingMode: { exact: 'environment' } },
+    });
+  } catch (err) {
+    if (!noRearCamera(err)) throw err;
+  }
+  return navigator.mediaDevices.getUserMedia({ audio, video: { ...size, facingMode: { ideal: 'environment' } } });
+}
+
+/** getUserMedia found no camera matching `exact: 'environment'`. */
+function noRearCamera(err: unknown): boolean {
+  const name = errorName(err);
+  return name === 'OverconstrainedError' || name === 'NotFoundError';
+}
+
+/** The DOMException name of a getUserMedia error, or '' for anything else. */
+export function errorName(err: unknown): string {
+  return typeof err === 'object' && err !== null && 'name' in err ? String(err.name) : '';
+}
+
+/**
  * The voice flow's code for a getUserMedia error: a blocked, missing or unreachable camera is
  * 'no_camera' (the user is told to check permissions), anything else is 'error' (tap again).
  */
 export function failureReason(err: unknown): CaptureFailure {
-  const name = typeof err === 'object' && err !== null && 'name' in err ? String(err.name) : '';
-  switch (name) {
+  switch (errorName(err)) {
     case 'NotAllowedError':
     case 'SecurityError':
     case 'NotFoundError':

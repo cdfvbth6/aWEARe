@@ -54,3 +54,13 @@ export const HINT_INTERVAL_MS = 2000;
 export const HINT_REPEAT_MS = 5000;
 /** Without a good view by then, shoot anyway and let analyze report the frame issues. [PROVISIONAL] */
 export const SCAN_TIMEOUT_MS = 15_000;
+
+/** Live view: one small frame to /api/live this often, never two at once. [PROVISIONAL] */
+export const LIVE_INTERVAL_MS = 2500;
+/** A live view of a frame older than this no longer describes what the camera sees. */
+export const LIVE_MAX_AGE_MS = 4000;
+/** After this many failures in a row the live view is off and no longer holds the shot back. */
+export const LIVE_MAX_FAILURES = 2;
+/** Live frames only need to show the framing: small and fast. Under MAX_LIVE_IMAGE_B64_CHARS in api/models.py. */
+export const LIVE_LONG_EDGE = 640;
+export const LIVE_JPEG_QUALITY = 0.7;

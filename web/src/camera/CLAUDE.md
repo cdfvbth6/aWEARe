@@ -4,15 +4,23 @@
   the guided scan (`scan.ts`), speaks what to fix through `onHint` (rate limits in `hints.ts`), takes the
   frames once the view is good or after `SCAN_TIMEOUT_MS`, and turns the camera off as soon as the signal
   aborts. A too dark frame returns `{ ok: false, reason: 'too_dark' }` without sending.
+- Permission (`access.ts`): `watchAccess` reads camera and microphone through the Permissions API, and
+  `requestAccess` opens both at once (one browser dialog) and closes them at once. The voice flow decides
+  when, so no dialog ever pops up in the middle of filming.
+- Live view (`live.ts`, wired in `App.tsx`): a 640 px frame to `/api/live` every 2.5 s, never two at once.
+  Its framing problems and garment count become hints (`pickHint` in `hints.ts`: phone fixes first, then
+  framing, then the count when it changes), and the automatic shot waits for a fresh clean view. After
+  two failures in a row it stops holding the shot back, so a bad network never blocks the capture.
 - `captureCloseUp()` in `closeup.ts` is `VoiceDeps.captureCloseUp` for care labels: no guided scan, the light
   check and the sharpest frames from full-resolution photos where the browser offers them.
-- Rear camera via getUserMedia. Send one to `MAX_FRAMES` JPEG frames of the same view from the live video
+- Rear camera via getUserMedia, never the selfie one on a phone: `openRearStream()` asks for
+  `exact: 'environment'` first and falls back to `ideal` only on a device without a rear camera. Send one to `MAX_FRAMES` JPEG frames of the same view from the live video
   (limits in `api/models.py`), each as base64 without the `data:` prefix. The first frame sets the zones.
 - Every tunable value lives in `config.ts` [PROVISIONAL]; calibrate on the demo phone with `dev/index.html`
   (`npm run dev:phone`, then open `/src/camera/dev/`). Long edge and JPEG quality must not add artifacts that
   hide or imitate a faint stain: settle them with C's `eval.py` runs, not by preference.
 - Only if eval shows zone accuracy is poor: draw a labelled 3 by 3 grid before encoding and have C's prompt
   reference the labels.
-- Step 2: live detections (a garment cut off, overlapping) add framing hints through the same `onHint`
+- Step 2: an on-device detector could replace the live model for framing, through the same `onHint`
   path (one per 2 s at most), using the `FrameIssue` codes.
   MediaPipe runs on-device only; host `hand_landmarker.task` in `web/public/models/`. Feature-detect everything.

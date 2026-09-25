@@ -13,13 +13,13 @@ so keep it short: history goes to CHANGELOG.md.
 ## Status board (updated 2026-09-25)
 | Role | Area | Current task | Branch | State |
 |---|---|---|---|---|
-| A | Voice & UX | Step 1 | `main` | Speech controls, "βρες", mood and "ετικέτα" in main. Next: phone test |
-| B | Camera | Step 1: care-label close-up | `main` | `captureCloseUp()` in main (built by A on B's `captureBest`). Next: phone test of close focus on small labels |
-| C (same person as A and D, for now) | AI & stylist | Step 1: mood and care-label prompts | `main` | Both prompts in main. Next: the weather prompt |
-| D (same person as A) | Backend | Step 1: weather service | none yet | `/api/care-label` (contract v0.3) in main and on Vercel |
+| A | Voice & UX | Step 1 | `main` | Speech controls, "βρες", mood, "ετικέτα", and Maria's spoken permission step in main. Next: phone test |
+| B | Camera | Step 1: care-label close-up | `main` | Live mode (a fast model checks the framing while filming), rear camera only, permission step and `captureCloseUp()` in main. Next: phone test with TalkBack |
+| C (same person as A and D, for now) | AI & stylist | Step 1: weather prompt | `main` | Mood, care-label and live prompts in main. Next: the weather prompt |
+| D (same person as A) | Backend | Step 1: weather service | none yet | Contract v0.4 (`/api/care-label`, `/api/live`) in main and on Vercel |
 
 ## Next up (in order, each one unblocks others)
-1. All: test Step 1 on the phone (speech controls, "βρες", mood, "ετικέτα") with the API key, then tick the boxes.
+1. All: test on the phone with TalkBack and the API key: the permission dialog, live mode while filming, speech controls, "βρες", mood, "ετικέτα". Then tick the boxes.
 2. D, C: weather + whole-day advice, the last Step 1 item.
 
 ## Pending
@@ -42,7 +42,7 @@ so keep it short: history goes to CHANGELOG.md.
 - [ ] "πιο αργά", "πιο γρήγορα", "σταμάτα", vibration (A). In main; tick after the phone test
 
 **Step 2: Real-time & reliability**
-- [ ] Live detection + framing hints: the "perfect photo" (B). Ultralytics YOLOE / YOLO-World, frames over
+- [ ] Live detection + framing hints: the "perfect photo" (B). Started early with a fast LLM on `b/live-mode`. Ultralytics YOLOE / YOLO-World, frames over
   WebSocket; brings back `bbox`, filled by the detector, never by the LLM
 - [ ] Wrinkled → "θέλει σιδέρωμα"; inside-out via seams (C). Brings back `Garment.condition`
 - [ ] Own dataset (Roboflow, our flat-lay photos) + fine-tune (B)

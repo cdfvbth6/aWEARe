@@ -5,12 +5,15 @@
   (invalid output or unavailable upstream) inside a 25 s deadline, and raises `AiError(code)`.
   Provider from `LLM_PROVIDER` (only `anthropic`), model from `LLM_MODEL` (default `claude-opus-5`),
   key from `ANTHROPIC_API_KEY`. Structured output from the Pydantic model; server-side refusal fallback on.
+  `effort=None` is a fast model without reasoning (`LLM_LIVE_MODEL`, default `claude-haiku-4-5`): no
+  thinking, effort or fallback are sent, since Haiku 4.5 rejects them.
 - `schemas.py`: what the model returns (`LlmAnalysis`, `LlmProposal`), the stain thresholds (defined
   only here), and the Greek-only check for free text.
 - `analyze.py`: video frames → `Inventory`. Validates every base64 JPEG/PNG first (one bad frame is
   `bad_image`, the model is never called), sends them in order, then numbers garments with `assign_ids()`.
   The prompt counts each garment once across frames, takes zones from the first frame, and tells a stain
   (same spot in every frame) from glare (moves between frames).
+- `live.py`: one live frame → `LiveView` (garment count and frame issues) with the fast model, 6 s, no retry.
 - `recommend.py`: the model proposes, `stylist.enforce()` decides; if the model fails, `stylist.rules_outfit()`.
 - `stylist.py`: pure rules, no network: occasion → formality range (default for anything unmapped),
   duplicate without a visible stain wins, no stained item when an unstained one of the same category is
