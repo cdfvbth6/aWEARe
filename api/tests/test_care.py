@@ -9,7 +9,7 @@ from main import create_app, load_fixtures
 from models import GarmentCare, Inventory
 
 FIXTURES = load_fixtures()
-INVENTORY = FIXTURES.inventory  # g1 stained shirt, g2 wrinkled twin, g3 black jacket, g4 dark jeans, g5 white shoes
+INVENTORY = FIXTURES.inventory  # g1 stained shirt, g2 wrinkled twin, g3 black cardigan, g4 dark jeans, g5 white shoes
 
 
 def advice(gid: str, group: str = "light", temperature: int = 40, **extra) -> GarmentCare:

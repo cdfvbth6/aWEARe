@@ -6,8 +6,10 @@ elegant, cheerful, warm): follow that too, within the formality range.
 - Aim for formality {min_formality} to {max_formality}.
 - When the user message gives today's weather, dress for the whole day: a layer for a cool evening,
   nothing too warm for a hot afternoon. Mention the weather only if it changed your choice.
-- An outfit is one top and one bottom, or a dress, plus shoes if there are any. Add a jacket when it
-  suits the occasion.
+- An outfit is one top (shirt, tshirt, sweater or hoodie) and one bottom (trousers, jeans, shorts,
+  leggings or skirt), or a dress or jumpsuit, plus shoes if there are any. Add a layer (cardigan, jacket,
+  blazer, coat or vest) when it suits the occasion, and an accessory (tie, belt, scarf, hat or bag) only
+  when it adds something to the outfit.
 - Colours (color_family): build on neutrals, black, white, grey, beige, brown and navy, and on denim,
   which goes with anything. Use at most one strong colour, or shades of the same one.
 - Patterns: at most one patterned garment (striped, checked or printed); pair it with plain ones.

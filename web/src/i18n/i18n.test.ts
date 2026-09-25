@@ -10,12 +10,29 @@ describe('inventorySummary', () => {
       garment('g1', 'tshirt', 'άσπρη'),
       garment('g2', 'trousers', 'μαύρο'),
       garment('g3', 'tshirt', 'μπλε'),
-      garment('g4', 'jacket', 'γκρι'),
+      garment('g4', 'cardigan', 'γκρι'),
       garment('g5', 'tshirt', 'κόκκινη'),
       garment('g6', 'trousers', 'μπεζ'),
-      garment('g7', 'jacket', 'μαύρη'),
+      garment('g7', 'cardigan', 'μαύρη'),
     ];
     expect(el.inventorySummary(items)).toBe('Βλέπω επτά ρούχα: τρεις μπλούζες, δύο παντελόνια και δύο ζακέτες.');
+  });
+
+  it('counts the newer kinds with their own words and gender', () => {
+    const items = [
+      garment('g1', 'sweater', 'γκρι'),
+      garment('g2', 'sweater', 'μπλε'),
+      garment('g3', 'shorts', 'μπεζ'),
+      garment('g4', 'jumpsuit', 'μαύρη'),
+      garment('g5', 'belt', 'καφέ'),
+      garment('g6', 'bag', 'κόκκινη'),
+    ];
+    expect(el.inventorySummary(items)).toBe(
+      'Βλέπω έξι ρούχα: δύο πουλόβερ, ένα σορτς, μία ολόσωμη φόρμα, μία ζώνη και μία τσάντα.',
+    );
+    expect(en.inventorySummary(items)).toBe(
+      'I see six items: two sweaters, one pair of shorts, one jumpsuit, one belt and one bag.',
+    );
   });
 
   it('handles a single item and the "other" category', () => {
@@ -25,7 +42,7 @@ describe('inventorySummary', () => {
 
   it('works in English', () => {
     expect(en.inventorySummary(DEMO_INVENTORY.items)).toBe(
-      'I see five items: two shirts, one jacket, one pair of jeans and one pair of shoes.',
+      'I see five items: two shirts, one cardigan, one pair of jeans and one pair of shoes.',
     );
   });
 });

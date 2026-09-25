@@ -33,12 +33,14 @@
 - `stylist.py`: pure rules, no network: occasion → formality range (default for anything unmapped). The model
   proposes with its own taste; the rules only make sure a stained garment gives way to an unstained one of
   the same category (else a warning), a wrinkled one to its identical twin, one garment per category, a top
-  with a bottom and shoes, and no clash (at most one pattern and one strong colour; neutrals and denim go
-  with anything), fixed with a same-category garment or said as a warning. Formality alone never overrules
-  the model, and a swap that changes the look replaces its rationale. `rules_outfit` picks the combination
-  with the least stain and fewest clashes when the model fails. Then the day (`day_rules`): a jacket for a
-  cool evening, an umbrella for rain, and `gaps` when the clothes cannot cover the occasion's formality,
-  the cold, the rain or a stain, each also said as a warning.
+  with a bottom (or a one-piece) and shoes, and no clash (at most one pattern and one strong colour; neutrals
+  and denim go with anything), fixed with a same-category garment or said as a warning. Where each category
+  goes is in the groups at the top of `stylist.py`; accessories are never needed and never count for the
+  occasion. Formality alone never overrules the model, and a swap that changes the look replaces its
+  rationale. `rules_outfit` picks the combination with the least stain and fewest clashes when the model
+  fails. Then the day (`day_rules`): a layer for a cool evening (cardigan, jacket, blazer or coat), an
+  umbrella for rain, and `gaps` when the clothes cannot cover the occasion's formality, the cold, the rain or
+  a stain, each also said as a warning.
 - `prompts/*.md`: one per call, filled by `prompts.load()`. `eval.py`: accuracy on our own photos.
 
 ## Rules

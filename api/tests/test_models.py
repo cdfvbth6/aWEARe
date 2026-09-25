@@ -26,7 +26,7 @@ def detected(zone: str, category: str = "shirt", **extra) -> dict:
 
 
 def test_unknown_category_and_pattern_become_other():
-    garment = DetectedGarment.model_validate(detected("center", category="hoodie", pattern="tie-dye"))
+    garment = DetectedGarment.model_validate(detected("center", category="kimono", pattern="tie-dye"))
     assert garment.category == "other"
     assert garment.pattern == "other"
 

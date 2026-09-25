@@ -46,8 +46,15 @@ COOL_EVENING_C = 17
 RAIN_WARNING_PROB = 50
 
 STAIN_RANK = {StainLevel.NONE: 0, StainLevel.POSSIBLE: 1, StainLevel.LIKELY: 2}
-TOPS = {Category.SHIRT, Category.TSHIRT}
-BOTTOMS = {Category.TROUSERS, Category.JEANS, Category.SKIRT}
+# Where each category goes in an outfit; the rest (a vest, "other") only when the model picks it.
+TOPS = {Category.SHIRT, Category.TSHIRT, Category.SWEATER, Category.HOODIE}
+BOTTOMS = {Category.TROUSERS, Category.JEANS, Category.SHORTS, Category.LEGGINGS, Category.SKIRT}
+ONE_PIECES = {Category.DRESS, Category.JUMPSUIT}
+# Worn over the outfit: what a cool evening asks for, and the ones that dress it up for a formal occasion.
+WARM_LAYERS = {Category.CARDIGAN, Category.JACKET, Category.BLAZER, Category.COAT}
+SMART_LAYERS = {Category.BLAZER, Category.CARDIGAN}
+# Never needed for an outfit, and never counted for its formality.
+ACCESSORIES = {Category.TIE, Category.BELT, Category.SCARF, Category.HAT, Category.BAG}
 # Colours that go with anything. Denim goes with anything too, whatever its shade (see _neutral). [PROVISIONAL]
 NEUTRALS = {
     ColorFamily.BLACK,
@@ -145,14 +152,14 @@ def _pick(candidates: list[Garment], outfit: list[Garment], allowed: FormalityRa
 
 
 def _complete(outfit: list[Garment], inventory: Inventory, allowed: FormalityRange) -> list[Garment]:
-    """A top gets a bottom (and a bottom a top) unless there is a dress, and shoes go on when there are any."""
+    """A top gets a bottom (and a bottom a top) unless there is a one-piece, and shoes go on when there are any."""
     outfit = list(outfit)
 
     def free(categories: set[Category]) -> list[Garment]:
         return [g for g in inventory.items if g.category in categories and g not in outfit]
 
     has = {g.category for g in outfit}
-    if Category.DRESS not in has:
+    if not has & ONE_PIECES:
         for present, missing in ((TOPS, BOTTOMS), (BOTTOMS, TOPS)):
             if has & present and not has & missing and free(missing):
                 outfit.append(_pick(free(missing), outfit, allowed))
@@ -228,16 +235,17 @@ def enforce(
 
 
 def rules_outfit(inventory: Inventory, lang: Lang, allowed: FormalityRange) -> Recommendation:
-    """Outfit without the model, used when the model fails: the top and bottom (or dress) that go together
-    best, then shoes, and a jacket for formal occasions."""
+    """Outfit without the model, used when the model fails: the top and bottom (or one-piece) that go together
+    best, then shoes, and a blazer or cardigan for a formal occasion."""
 
     def of(categories: set[Category]) -> list[Garment]:
         return [g for g in inventory.items if g.category in categories]
 
     bases = [[top, bottom] for top in of(TOPS) for bottom in of(BOTTOMS)]
-    bases += [[dress] for dress in of({Category.DRESS})]
+    bases += [[piece] for piece in of(ONE_PIECES)]
     if not bases:
-        bases = [[g] for g in inventory.items]
+        # One garment then, and an accessory only when there is nothing else.
+        bases = [[g] for g in inventory.items if g.category not in ACCESSORIES] or [[g] for g in inventory.items]
     if not bases:
         return _finish([], RATIONALES["rules"][lang], lang)
     outfit = min(
@@ -249,8 +257,8 @@ def rules_outfit(inventory: Inventory, lang: Lang, allowed: FormalityRange) -> R
             sum(_wrinkled(g) for g in o),
         ),
     )
-    for extra, wanted in ((Category.SHOES, True), (Category.JACKET, allowed[0] >= 3)):
-        candidates = [g for g in of({extra}) if g not in outfit]
+    for extra, wanted in (({Category.SHOES}, True), (SMART_LAYERS, allowed[0] >= 3)):
+        candidates = [g for g in of(extra) if g not in outfit]
         if wanted and candidates:
             outfit = [*outfit, _pick(candidates, outfit, allowed)]
     return _finish(outfit, RATIONALES["rules"][lang], lang)
@@ -271,16 +279,16 @@ def _gap_warning(kind: GapKind, lang: Lang) -> str:
 def day_rules(
     result: Recommendation, inventory: Inventory, weather: Weather | None, lang: Lang, allowed: FormalityRange
 ) -> Recommendation:
-    """The whole day on top of any outfit: a jacket for a cool evening when one is free, an umbrella for likely
-    rain, and what the clothes could not cover (`gaps`: the occasion's formality, warmth, rain, a stain), each
-    also said as a warning. Attaches the forecast so the voice can say it."""
+    """The whole day on top of any outfit: something warm to wear on top for a cool evening when one is free, an
+    umbrella for likely rain, and what the clothes could not cover (`gaps`: the occasion's formality, warmth,
+    rain, a stain), each also said as a warning. Attaches the forecast so the voice can say it."""
     by_id = {g.id: g for g in inventory.items}
     outfit = [by_id[i] for i in result.outfit if i in by_id]
     warnings = list(result.warnings)
     gaps: list[Gap] = []
 
-    # The occasion: the main pieces (not shoes) all outside the allowed formality means nothing closer was there.
-    main = [g for g in outfit if g.category != Category.SHOES]
+    # The occasion: when every main piece (no shoes, no accessories) is outside the range, nothing closer was there.
+    main = [g for g in outfit if g.category != Category.SHOES and g.category not in ACCESSORIES]
     if main and all(_distance(g, allowed) > 0 for g in main):
         kind = GapKind.MORE_FORMAL if all(g.formality < allowed[0] for g in main) else GapKind.MORE_CASUAL
         gaps.append(Gap(kind=kind))
@@ -288,24 +296,25 @@ def day_rules(
 
     if weather is not None:
         coldest = min(weather.evening_c, weather.min_c)
-        has_jacket = any(g.category == Category.JACKET for g in outfit)
-        jackets = [g for g in inventory.items if g.category == Category.JACKET and g not in outfit]
-        if coldest <= COOL_EVENING_C and not has_jacket and jackets:
-            jacket = _pick(jackets, outfit, allowed)
-            outfit.append(jacket)
+        has_layer = any(g.category in WARM_LAYERS for g in outfit)
+        layers = [g for g in inventory.items if g.category in WARM_LAYERS and g not in outfit]
+        if coldest <= COOL_EVENING_C and not has_layer and layers:
+            layer = _pick(layers, outfit, allowed)
+            outfit.append(layer)
+            # The outfit, said just before this, names it with its own word: a coat, a blazer, a cardigan.
             warnings.append(
-                f"Θα πέσει στους {coldest} βαθμούς, γι' αυτό πρόσθεσα και τη ζακέτα σου, τη {jacket.color}."
+                f"Θα πέσει στους {coldest} βαθμούς, γι' αυτό πρόσθεσα και κάτι ζεστό να φορέσεις από πάνω."
                 if lang == "el"
-                else f"It will drop to {coldest} degrees, so I added your {jacket.color} jacket."
+                else f"It will drop to {coldest} degrees, so I added something warm to wear on top."
             )
-            if jacket.stain.level != StainLevel.NONE:
-                warnings.append(stain_warning(jacket, lang))
-        elif coldest <= COOL_EVENING_C and not has_jacket:
-            gaps.append(Gap(kind=GapKind.WARM_LAYER, category=Category.JACKET))
+            if layer.stain.level != StainLevel.NONE:
+                warnings.append(stain_warning(layer, lang))
+        elif coldest <= COOL_EVENING_C and not has_layer:
+            gaps.append(Gap(kind=GapKind.WARM_LAYER))
             warnings.append(
-                f"Θα πέσει στους {coldest} βαθμούς και δεν βλέπω ζακέτα: πάρε κάτι ζεστό μαζί σου."
+                f"Θα πέσει στους {coldest} βαθμούς και δεν βλέπω πανωφόρι: πάρε κάτι ζεστό μαζί σου."
                 if lang == "el"
-                else f"It will drop to {coldest} degrees and I see no jacket: take something warm with you."
+                else f"It will drop to {coldest} degrees and I see no jacket or coat: take something warm with you."
             )
         if weather.rain_prob >= RAIN_WARNING_PROB:
             gaps.append(Gap(kind=GapKind.RAIN))
