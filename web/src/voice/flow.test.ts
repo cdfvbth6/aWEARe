@@ -112,7 +112,10 @@ describe('happy path', () => {
     ]);
 
     const first = run([TAP], state);
-    expect(spoken(first.effects)).toEqual(['Το πουκάμισο, γαλάζιο, πάνω δεξιά, με κουμπάκια στον γιακά.']);
+    // The demo's chosen shirt is the wrinkled twin without a stain: its condition is said when it is found.
+    expect(spoken(first.effects)).toEqual([
+      'Το πουκάμισο, γαλάζιο, πάνω δεξιά, με κουμπάκια στον γιακά. Ίσως θέλει σιδέρωμα.',
+    ]);
   });
 
   it('after the last item says goodbye and wipes the session', () => {

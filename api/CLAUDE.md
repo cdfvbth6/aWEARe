@@ -1,6 +1,6 @@
 # Backend & privacy (D)
 
-## Contract v0.3 (`models.py`, the only definition of every shape)
+## Contract v0.4 (`models.py`, the only definition of every shape)
 - `POST /api/analyze` `{images_b64, lang}` → `Inventory`. One to `MAX_FRAMES` frames of the same view from a
   short video; zones refer to the first. All frames together stay under `MAX_IMAGES_B64_CHARS`, below
   Vercel's 4.5 MB body limit.
@@ -13,7 +13,8 @@
 - Enums stay English and are translated in `web/src/i18n/`. Free-text fields come back in the request's
   `lang`, e.g. "σκούρο μπλε", never "navy blue".
 - The backend numbers garments with `assign_ids()` in reading order; ids from the model are ignored.
-- Step 1 and 2 fields (weather, mood, condition, bbox) are added in the PR that uses them.
+- `Garment.condition`: codes (`wrinkled`, `inside_out`), only what is clearly visible. Spoken in LOCATE.
+- Step 1 and 2 fields still to come (weather, mood, bbox) are added in the PR that uses them.
 - Changing the contract: edit `models.py`, run the api, `npm run gen:api` in `web/`, update the fixtures and
   the i18n phrases, then `python scripts/check.py`. See `.claude/commands/contract.md`.
 

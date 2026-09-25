@@ -16,7 +16,7 @@
 - `live.py`: one live frame → `LiveView` (garment count and frame issues) with the fast model, 6 s, no retry.
 - `recommend.py`: the model proposes, `stylist.enforce()` decides; if the model fails, `stylist.rules_outfit()`.
 - `stylist.py`: pure rules, no network: occasion → formality range (default for anything unmapped),
-  duplicate without a visible stain wins, no stained item when an unstained one of the same category is
+  duplicate without a visible stain wins, then the one that is not wrinkled (inside out never counts), no stained item when an unstained one of the same category is
   free (else a warning), unknown ids dropped.
 - `prompts/*.md`: one per call, filled by `prompts.load()`. `eval.py`: accuracy on our own photos.
 

@@ -5,7 +5,8 @@ named and the garments they laid out, as JSON. Choose one outfit from those garm
 - An outfit is one top and one bottom, or a dress, plus shoes if there are any. Add a jacket when it
   suits the occasion.
 - Of two similar garments, choose the one whose stain level is "none". Never choose a garment with a
-  stain when one of the same category without a stain exists.
+  stain when one of the same category without a stain exists. Between two similar garments without a
+  stain, prefer the one whose condition does not include "wrinkled".
 - rationale: at most two short sentences, read aloud. Say why the outfit fits the occasion, and when you
   chose between two similar garments, that you took the one with no visible stain. Never promise that a
   garment has no stain: say that no stain is visible.

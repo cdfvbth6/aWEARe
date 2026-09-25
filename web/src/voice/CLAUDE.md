@@ -13,6 +13,7 @@ IDLE → (ACCESS) → ASK_OCCASION → CAPTURE → ANALYZING → CONFIRM → REC
   dark, speak a hint and don't send.
 - CONFIRM: read the inventory grouped by category; "ναι" continues, "όχι" re-captures.
 - LOCATE: per item, zone + tactile cue: "Το πουκάμισο, γαλάζιο, πάνω αριστερά, με κουμπάκια στον γιακά."
+  A garment's condition follows as a hedged second sentence: "Ίσως θέλει σιδέρωμα."
 - DONE: wipe all session state. Same on "τέλος" and after 10 min idle [PROVISIONAL].
 - Commands in every state: "επανάλαβε", "βοήθεια", "τέλος" (Step 0); "πιο αργά", "σταμάτα", "βρες …" (Step 1).
 - Every api failure code has a phrase in `web/src/i18n/`; analyze failures go back to CAPTURE (the image is

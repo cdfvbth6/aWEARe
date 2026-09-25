@@ -17,6 +17,7 @@ def detected(zone: str, category: str = "shirt", **extra) -> dict:
         "formality": 3,
         "tactile_cue": "κουμπιά",
         "zone": zone,
+        "condition": [],
         "stain": {"level": "none"},
         **extra,
     }
@@ -64,3 +65,8 @@ def test_the_camera_sends_what_analyze_accepts():
 
     assert 1 <= constant("FRAMES_SENT") <= MAX_FRAMES
     assert constant("MAX_UPLOAD_B64_CHARS") <= MAX_IMAGES_B64_CHARS
+
+
+def test_unknown_conditions_are_dropped():
+    garment = DetectedGarment.model_validate(detected("center", condition=["wrinkled", "sparkly", "inside_out"]))
+    assert garment.condition == ["wrinkled", "inside_out"]

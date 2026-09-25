@@ -16,6 +16,10 @@ garment.
   stain_location (for example the right sleeve), stain_kind (for example coffee) and a one-sentence
   cleaning_tip.
 
+- condition: add "wrinkled" when creases are clear enough that it needs ironing, and "inside_out" when
+  you see what belongs inside: exposed seams, a care label, a lining. Only what is clearly visible;
+  leave it empty when unsure. It is spoken to the user when they pick the garment up.
+
 Two garments that look alike are common: judge each one on its own, especially for stains.
 
 frame_issues: judge the first frame. Add a code when a garment is cut off at an edge, the frame is too
