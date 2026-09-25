@@ -9,6 +9,7 @@ import type {
   RecommendRequest,
   Zone,
 } from '../api/client';
+import type { ShareResult } from '../call/call';
 import type { Access, CaptureFailure, CaptureHint, GuideHint } from './types';
 
 /** Frames of the same view from the live video, sharpest first: it sets the zones. JPEG base64, no prefix. */
@@ -44,6 +45,10 @@ export type VoiceDeps = {
 
   /** Guides the user's hand to `zone` with the rear camera, on the device. Rejects if it cannot start. */
   guide(zone: Zone, options: GuideOptions): Promise<void>;
+  /** Sends a new video call link through the phone's share menu. Must start inside the tap. */
+  shareCall(message: string): Promise<ShareResult>;
+  /** Opens the shared call in place of the app. */
+  joinCall(): void;
   analyze(request: AnalyzeRequest): Promise<Inventory>;
   recommend(request: RecommendRequest): Promise<Recommendation>;
   readLabel(request: CareLabelRequest): Promise<CareLabel>;

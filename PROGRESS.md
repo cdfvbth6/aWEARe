@@ -46,8 +46,8 @@ so keep it short: history goes to CHANGELOG.md.
   WebSocket; brings back `bbox`, filled by the detector, never by the LLM
 - [ ] Wrinkled → "θέλει σιδέρωμα"; inside-out via seams (C). Brings back `Garment.condition`. In main, not tested on real photos
 - [ ] Own dataset (Roboflow, our flat-lay photos) + fine-tune (B)
-- [ ] Low confidence → offer a volunteer video call via Jitsi Meet iframe API (D, A)
-- [ ] Hand guidance to the chosen item: MediaPipe HandLandmarker, VIDEO mode, on-device (B). In main (zone level), not tested on a phone
+- [ ] Low confidence → offer a volunteer video call via Jitsi Meet iframe API (D, A). In main as a shared meet.jit.si link (the iframe ends after 5 min), not tested on a phone
+- [ ] Hand guidance to the chosen item: MediaPipe HandLandmarker, VIDEO mode, on-device (B). Built on `b/hand-guide` (zone level), not tested on a phone
 
 **Step 3: Memory & native app (after the hackathon):** favorites, a note per garment, Capacitor app.
 Opt-in and on-device only (IndexedDB or SQLite + image embeddings): store embeddings + text, never images;

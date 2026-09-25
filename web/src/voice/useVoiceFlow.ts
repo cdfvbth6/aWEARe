@@ -116,6 +116,18 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang) {
             .catch(() => console.warn('hand guidance unavailable'));
           break;
         }
+        case 'shareCall':
+          // Synchronous up to navigator.share(): the share menu opens only inside the tap.
+          void api
+            .shareCall(effect.message)
+            .then(
+              (result) => dispatch(result.ok ? { type: 'CALL_SHARED' } : { type: 'CALL_SHARE_FAILED', reason: result.reason }),
+              () => dispatch({ type: 'CALL_SHARE_FAILED', reason: 'unsupported' }),
+            );
+          break;
+        case 'joinCall':
+          void speaker.idle().then(() => api.joinCall());
+          break;
         case 'requestAccess':
           // After our own speech, so TalkBack reads the browser's dialog on its own.
           void speaker

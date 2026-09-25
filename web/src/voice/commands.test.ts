@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { el } from '../i18n/el';
 import { en } from '../i18n/en';
 import { matchCommand, normalize } from './commands';
+import type { Command } from './types';
 
 describe('normalize', () => {
   it('strips accents, case, punctuation and final sigma', () => {
@@ -12,7 +13,7 @@ describe('normalize', () => {
 });
 
 describe('matchCommand', () => {
-  const all = ['end', 'repeat', 'help', 'stop', 'slower', 'faster', 'no', 'yes', 'next', 'shoot'] as const;
+  const all = ['end', 'call', 'repeat', 'help', 'stop', 'slower', 'faster', 'no', 'yes', 'next', 'shoot'] as const;
 
   it('matches Greek commands regardless of accents', () => {
     expect(matchCommand(['επαναλαβε'], el.commands, all)).toBe('repeat');
@@ -35,10 +36,10 @@ describe('matchCommand', () => {
   });
 
   it('common occasions are not commands', () => {
-    for (const occasion of ['βραδινή έξοδος', 'δουλειά', 'γάμος', 'γυμναστήριο', 'ραντεβού']) {
+    for (const occasion of ['βραδινή έξοδος', 'δουλειά', 'γάμος', 'γυμναστήριο', 'ραντεβού', 'βιντεοκλήση']) {
       expect(matchCommand([occasion], el.commands, all)).toBeNull();
     }
-    for (const occasion of ['night out', 'work', 'wedding', 'gym', 'date']) {
+    for (const occasion of ['night out', 'work', 'wedding', 'gym', 'date', 'video call']) {
       expect(matchCommand([occasion], en.commands, all)).toBeNull();
     }
   });
@@ -58,5 +59,21 @@ describe('matchCommand', () => {
     expect(matchCommand(['σταμάτα'], el.commands, all)).toBe('stop');
     expect(matchCommand(['slow down'], en.commands, all)).toBe('slower');
     expect(matchCommand(['be quiet'], en.commands, all)).toBe('stop');
+  });
+});
+
+describe('call command', () => {
+  const all = Object.keys(el.commands) as Command[];
+  const order: Command[] = ['end', 'call', 'repeat', 'help'];
+
+  it('asks for a person in Greek and English', () => {
+    expect(matchCommand(['θέλω άνθρωπο'], el.commands, all)).toBe('call');
+    expect(matchCommand(['εθελοντής'], el.commands, all)).toBe('call');
+    expect(matchCommand(['I want a human'], en.commands, all)).toBe('call');
+  });
+
+  it('wins over "βοήθεια" when a person is asked for', () => {
+    expect(matchCommand(['βοήθεια από άνθρωπο'], el.commands, order)).toBe('call');
+    expect(matchCommand(['βοήθεια'], el.commands, order)).toBe('help');
   });
 });

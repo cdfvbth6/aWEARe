@@ -58,6 +58,7 @@ export const en: Messages = {
     LOCATE: 'Next item',
     LABEL: 'Take a photo of the label',
     READING_LABEL: 'Please wait, reading the label',
+    CALL: 'Video call with a person',
     DONE: 'Start over',
   },
   listening: 'Listening…',
@@ -74,6 +75,7 @@ export const en: Messages = {
     LOCATE: 'Tap for the next item. Press and hold and say "repeat", "end" or "find" and the item.',
     LABEL: 'Hold the care label about a palm away from the camera, in good light, and tap the screen. Say "back" to return to where we were.',
     READING_LABEL: 'Reading the label, one moment.',
+    CALL: 'Tap to send a video call link to someone you know. Press and hold and say "no" to go on without a call.',
     DONE: 'Tap the screen to start over.',
   },
   commands: {
@@ -86,6 +88,8 @@ export const en: Messages = {
     label: ['label', 'care label', 'washing label', 'read the label'],
     back: ['back', 'go back', 'cancel'],
     skip: ['skip', 'no', 'nowhere', 'not sure'],
+    // Not "video call": dressing for a video call is an occasion.
+    call: ['volunteer', 'human', 'a person', 'someone to help'],
     yes: ['yes', 'yeah', 'yep', 'correct', 'right', 'ok', 'okay'],
     no: ['no', 'nope', 'wrong'],
     next: ['next', 'found it', 'got it', 'continue', 'go on'],
@@ -154,6 +158,14 @@ export const en: Messages = {
     noHand: 'I do not see your hand. Reach under the phone.',
     found: 'That is it. Tap for the next one.',
   },
+  callOffer: 'I can send a video call link to someone you know, so they can look at the clothes with you. Tap to choose who.',
+  callOfferAfterRejections:
+    'The list was wrong twice: I can send a video call link to someone you know. Tap to choose who, or press and hold and say "no" to record again.',
+  callMessage: 'Hi! I need help choosing clothes. Join the video call:',
+  callShared: 'Sent. Tap to join the call: your phone will ask again for camera and microphone.',
+  callNotShared: 'Not sent. Tap to try again, or press and hold and say "no".',
+  callUnsupported: 'This browser cannot send the link. Press and hold and say "no" to go on.',
+  callJoining: 'Opening the call. Hold the phone above the clothes.',
   allDone: 'That is everything. Have a great day!',
   noOutfit: 'I could not find a matching outfit with these clothes. Tap to try again.',
   failures: {

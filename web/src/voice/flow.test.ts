@@ -562,5 +562,56 @@ describe('hand guidance with the other commands', () => {
     expect(state.guiding).toBe(false);
     expect(state.phase).toBe('LOCATE');
   });
+
+  it('"θέλω άνθρωπο" ends the guidance before the call', () => {
+    const { state } = run([HOLD, heard('θέλω άνθρωπο')], guided());
+    expect(state.phase).toBe('CALL');
+    expect(state.guiding).toBe(false);
+  });
 });
 
+
+describe('video call', () => {
+  const types = (effects: Effect[]) => effects.map((effect) => effect.type);
+  const ask = (state: FlowState, ...words: string[]) => run([{ type: 'LONG_PRESS' }, heard(...words)], state);
+
+  it('"θέλω άνθρωπο" offers a call from any step, and stops what was running', () => {
+    const filming = run([...toCapture, TAP]).state;
+    const { state, effects } = ask(filming, 'θέλω άνθρωπο');
+    expect(state.phase).toBe('CALL');
+    expect(state.capturing).toBe(false); // the camera turns off
+    expect(spoken(effects)).toEqual([el.callOffer]);
+  });
+
+  it('the second "όχι" to the inventory offers a call instead of filming again', () => {
+    const once = run([...toConfirm, TAP, heard('όχι')]);
+    expect(once.state.phase).toBe('CAPTURE');
+    const again = run([TAP, { type: 'CAPTURED', framesB64: ['img'] }, { type: 'ANALYZED', requestId: 2, inventory: DEMO_INVENTORY }, TAP, heard('όχι')], once.state);
+    expect(again.state.phase).toBe('CALL');
+    expect(spoken(again.effects)).toEqual([el.callOfferAfterRejections]);
+  });
+
+  it('a tap opens the share menu inside the tap, then a tap joins after wiping the session', () => {
+    const offered = ask(run([...toCapture]).state, 'εθελοντής').state;
+    const sharing = run([TAP], offered);
+    expect(find(sharing.effects, 'shareCall')).toEqual({ type: 'shareCall', message: el.callMessage });
+    expect(run([TAP], sharing.state).effects).toEqual([{ type: 'stopSpeech' }]); // menu open: nothing else
+    const shared = run([{ type: 'CALL_SHARED' }], sharing.state);
+    expect(spoken(shared.effects)).toEqual([el.callShared]);
+    const joining = run([TAP], shared.state);
+    expect(joining.state.phase).toBe('DONE');
+    expect(joining.state.occasion).toBeNull();
+    expect(spoken(joining.effects)).toEqual([el.callJoining]);
+    expect(types(joining.effects).at(-1)).toBe('joinCall');
+  });
+
+  it('a closed share menu can be tried again; "όχι" goes back to filming', () => {
+    const offered = ask(run([...toCapture]).state, 'εθελοντής').state;
+    const failed = run([TAP, { type: 'CALL_SHARE_FAILED', reason: 'cancelled' }], offered);
+    expect(spoken(failed.effects)).toEqual([el.callNotShared]);
+    expect(find(run([TAP], failed.state).effects, 'shareCall')).toBeDefined();
+    const back = ask(failed.state, 'όχι');
+    expect(back.state.phase).toBe('CAPTURE');
+    expect(spoken(back.effects)).toEqual([el.captureInstructions]);
+  });
+});

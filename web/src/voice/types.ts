@@ -14,11 +14,13 @@ export type Phase =
   | 'LOCATE'
   | 'LABEL'
   | 'READING_LABEL'
+  | 'CALL'
   | 'DONE';
 
 export type Earcon = 'listening' | 'working' | 'done' | 'error';
 export type Command =
   | 'end'
+  | 'call'
   | 'repeat'
   | 'help'
   | 'stop'
