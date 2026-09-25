@@ -1,5 +1,5 @@
 import type { FailureCode, FrameIssue, Garment } from '../api/client';
-import type { Command, Phase } from '../voice/types';
+import type { CaptureHint, Command, Phase } from '../voice/types';
 
 export type Messages = {
   /** BCP-47 tag for speechSynthesis and SpeechRecognition. */
@@ -17,6 +17,8 @@ export type Messages = {
   tooDark: string;
   noCamera: string;
   captureError: string;
+  /** Live guidance while filming, at most one every few seconds. */
+  captureHints: Record<CaptureHint, string>;
   analyzing: string;
   stillWorking: string;
   noClothes: string;

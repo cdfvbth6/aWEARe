@@ -1,4 +1,4 @@
-"""POST /api/analyze without MOCK: one photo → Inventory."""
+"""POST /api/analyze without MOCK: frames of one short video → Inventory."""
 
 import base64
 import binascii
@@ -14,7 +14,7 @@ _SIGNATURES = {b"\xff\xd8\xff": "image/jpeg", b"\x89PNG": "image/png"}
 
 
 def decode_image(image_b64: str) -> Image:
-    """The camera sends one JPEG as base64 without a data: prefix (web/src/camera/CLAUDE.md)."""
+    """The camera sends each frame as a JPEG in base64 without a data: prefix (web/src/camera/CLAUDE.md)."""
     try:
         head = base64.b64decode(image_b64, validate=True)[:4]
     except (binascii.Error, ValueError) as error:
@@ -25,13 +25,14 @@ def decode_image(image_b64: str) -> Image:
     raise AiError(ErrorCode.BAD_IMAGE)
 
 
-def analyze_photo(request: AnalyzeRequest) -> Inventory:
+def analyze_frames(request: AnalyzeRequest) -> Inventory:
+    images = [decode_image(frame) for frame in request.images_b64]  # every frame, before the model is called
     analysis = complete(
         system=prompts.load("analyze", request.lang),
-        prompt="List the garments in this photo.",
+        prompt=f"List the garments in these {len(images)} frames.",
         output=LlmAnalysis,
         effort=EFFORT,
-        image=decode_image(request.image_b64),
+        images=images,
         check=lambda result: require_language(request.lang, analysis_texts(result)),
     )
     detected = [to_detected(g) for g in analysis.garments]

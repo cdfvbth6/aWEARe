@@ -1,4 +1,4 @@
-// Scores the frames of a burst so that only the sharpest one is sent.
+// Scores the frames of a burst so that only the sharpest ones are sent.
 import { luma } from './frame';
 
 /** Share of a frame's regions (its worst ones) that decides its score. */
@@ -40,12 +40,13 @@ export function regionSharpness(gray: Float32Array, width: number, height: numbe
 }
 
 /**
- * Chooses the frame to send from each frame's region sharpness.
+ * Ranks the frames of a burst from each frame's region sharpness: `order` lists their indices,
+ * sharpest first (earlier frame on a tie).
  * Every region is compared across frames (sharpness ÷ the sharpest frame there), so a plain
  * sheet counts as much as a patterned shirt. A frame scores the mean of its worst quarter of
  * regions: the winner has no blurry area where a stain could hide, rather than the best average.
  */
-export function pickSharpest(frames: number[][]): { index: number; scores: number[] } {
+export function rankSharpest(frames: number[][]): { order: number[]; scores: number[] } {
   const regions = frames[0]?.length ?? 0;
   const best = Array.from({ length: regions }, (_, r) => Math.max(...frames.map((f) => f[r])));
   const scores = frames.map((f) => {
@@ -53,7 +54,6 @@ export function pickSharpest(frames: number[][]): { index: number; scores: numbe
     const worst = relative.slice(0, Math.max(1, Math.round(relative.length * WORST_SHARE)));
     return worst.reduce((a, b) => a + b, 0) / worst.length;
   });
-  let index = 0;
-  for (let i = 1; i < scores.length; i++) if (scores[i] > scores[index]) index = i;
-  return { index, scores };
+  const order = scores.map((_, i) => i).sort((a, b) => scores[b] - scores[a] || a - b);
+  return { order, scores };
 }

@@ -21,7 +21,7 @@ const TAP: FlowEvent = { type: 'TAP' };
 const heard = (...alternatives: string[]): FlowEvent => ({ type: 'HEARD', alternatives });
 
 const toCapture: FlowEvent[] = [TAP, TAP, heard('βραδινή έξοδος')];
-const toAnalyzing: FlowEvent[] = [...toCapture, TAP, { type: 'CAPTURED', imageB64: 'img' }];
+const toAnalyzing: FlowEvent[] = [...toCapture, TAP, { type: 'CAPTURED', framesB64: ['img1', 'img2'] }];
 const toConfirm: FlowEvent[] = [...toAnalyzing, { type: 'ANALYZED', requestId: 1, inventory: DEMO_INVENTORY }];
 const toLocate: FlowEvent[] = [
   ...toConfirm,
@@ -50,16 +50,29 @@ describe('happy path', () => {
     expect(spoken(effects)[0]).toContain('βραδινή έξοδος');
   });
 
-  it('a tap in CAPTURE takes the photo; the image goes to analyze but is never stored', () => {
+  it('a tap in CAPTURE films; the frames go to analyze but are never stored', () => {
     const afterTap = run([...toCapture, TAP]);
     expect(find(afterTap.effects, 'capture')).toBeDefined();
     expect(isBusy(afterTap.state)).toBe(true);
 
     const { state, effects } = run(toAnalyzing);
     expect(state.phase).toBe('ANALYZING');
-    expect(find(effects, 'analyze')).toMatchObject({ imageB64: 'img', requestId: 1 });
+    expect(find(effects, 'analyze')).toMatchObject({ framesB64: ['img1', 'img2'], requestId: 1 });
     expect(JSON.stringify(state)).not.toContain('img');
     expect(spoken(effects)).toEqual([el.analyzing]);
+  });
+
+  it('speaks live guidance while filming, without changing what "επανάλαβε" repeats', () => {
+    const filming = run([...toCapture, TAP]);
+    const { state, effects } = run([{ type: 'CAPTURE_HINT', hint: 'tilted' }], filming.state);
+    expect(spoken(effects)).toEqual([el.captureHints.tilted]);
+    expect(state.lastSpoken).toEqual(filming.state.lastSpoken);
+    expect(state.capturing).toBe(true);
+  });
+
+  it('ignores guidance that arrives after filming ended', () => {
+    const { effects } = run([...toAnalyzing, { type: 'CAPTURE_HINT', hint: 'shaky' }]);
+    expect(effects).toEqual([]);
   });
 
   it('reads the grouped inventory and asks for confirmation', () => {
@@ -127,7 +140,7 @@ describe('global commands', () => {
     expect(spoken(effects)).toEqual([el.goodbye]);
   });
 
-  it('long press opens the mic for commands in CAPTURE, and "τράβα" takes the photo', () => {
+  it('long press opens the mic for commands in CAPTURE, and "τράβα" starts filming', () => {
     const { effects } = run([...toCapture, { type: 'LONG_PRESS' }, heard('τράβα')]);
     expect(find(effects, 'capture')).toBeDefined();
   });
@@ -168,7 +181,7 @@ describe('errors and stale results', () => {
   });
 
   it.each(['timeout', 'network', 'bad_image', 'upstream_unavailable'] as const)(
-    'analyze failure "%s": says what happened, asks for a new photo',
+    'analyze failure "%s": says what happened, asks to film again',
     (code) => {
       const { state, effects } = run([...toAnalyzing, { type: 'ANALYZE_FAILED', requestId: 1, code }]);
       expect(state.phase).toBe('CAPTURE');

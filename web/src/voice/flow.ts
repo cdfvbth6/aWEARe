@@ -5,6 +5,7 @@ import { strings, type Lang } from '../i18n';
 import { matchCommand } from './commands';
 import type {
   CaptureFailure,
+  CaptureHint,
   Command,
   Earcon,
   Garment,
@@ -36,7 +37,8 @@ export type FlowEvent =
   | { type: 'LONG_PRESS' }
   | { type: 'HEARD'; alternatives: string[] }
   | { type: 'LISTEN_FAILED'; reason: ListenFailure }
-  | { type: 'CAPTURED'; imageB64: string }
+  | { type: 'CAPTURE_HINT'; hint: CaptureHint }
+  | { type: 'CAPTURED'; framesB64: string[] }
   | { type: 'CAPTURE_FAILED'; reason: CaptureFailure }
   | { type: 'ANALYZED'; requestId: number; inventory: Inventory }
   | { type: 'ANALYZE_FAILED'; requestId: number; code: FailureCode }
@@ -51,7 +53,7 @@ export type Effect =
   | { type: 'listen' }
   | { type: 'stopListening' }
   | { type: 'capture' }
-  | { type: 'analyze'; requestId: number; imageB64: string; lang: Lang }
+  | { type: 'analyze'; requestId: number; framesB64: string[]; lang: Lang }
   | { type: 'recommend'; requestId: number; occasion: string; inventory: Inventory; lang: Lang };
 
 export type Transition = { state: FlowState; effects: Effect[] };
@@ -275,6 +277,10 @@ export function transition(state: FlowState, event: FlowEvent): Transition {
       if (!state.listening) return stay(state);
       return onListenFailed({ ...state, listening: false }, event.reason);
 
+    case 'CAPTURE_HINT':
+      // Live guidance while filming; not what "επανάλαβε" repeats.
+      if (!state.capturing) return stay(state);
+      return note(state, [s.captureHints[event.hint]]);
     case 'CAPTURED': {
       if (state.phase !== 'CAPTURE' || !state.capturing) return stay(state);
       const requestId = state.seq + 1;
@@ -282,7 +288,7 @@ export function transition(state: FlowState, event: FlowEvent): Transition {
         { ...state, phase: 'ANALYZING', capturing: false, seq: requestId, pendingRequest: requestId },
         earcon('working'),
         { type: 'speak', texts: [s.analyzing] },
-        { type: 'analyze', requestId, imageB64: event.imageB64, lang: state.lang },
+        { type: 'analyze', requestId, framesB64: event.framesB64, lang: state.lang },
       );
     }
     case 'CAPTURE_FAILED':
@@ -294,7 +300,7 @@ export function transition(state: FlowState, event: FlowEvent): Transition {
       return onAnalyzed(state, event.inventory);
     case 'ANALYZE_FAILED':
       if (!waitingFor('ANALYZING', event.requestId)) return stay(state);
-      // The image is never kept, so every analyze failure means a new photo.
+      // The frames are never kept, so every analyze failure means filming again.
       return prompt(
         { ...state, phase: 'CAPTURE', pendingRequest: null },
         [`${s.failures[event.code]} ${s.retryAnalyze}`],

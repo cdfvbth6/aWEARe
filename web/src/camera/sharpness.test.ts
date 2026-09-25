@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pickSharpest, regionSharpness, toGray } from './sharpness';
+import { rankSharpest, regionSharpness, toGray } from './sharpness';
 
 const W = 64;
 const H = 64;
@@ -56,29 +56,33 @@ describe('regionSharpness', () => {
   });
 });
 
-describe('pickSharpest', () => {
+describe('rankSharpest', () => {
   it('prefers a frame with no blurry region over one that is sharper on average', () => {
     const even = [10, 10, 10, 10];
     const patchy = [14, 14, 14, 2]; // one region blurred: a stain there could vanish
-    expect(pickSharpest([patchy, even]).index).toBe(1);
+    expect(rankSharpest([patchy, even]).order[0]).toBe(1);
   });
 
-  it('picks the sharpest of otherwise similar frames', () => {
-    const { index, scores } = pickSharpest([
+  it('orders similar frames sharpest first', () => {
+    const { order, scores } = rankSharpest([
       [5, 5, 5, 5],
       [9, 9, 9, 9],
       [7, 7, 7, 7],
     ]);
-    expect(index).toBe(1);
+    expect(order).toEqual([1, 2, 0]);
     expect(scores[1]).toBe(1);
+  });
+
+  it('keeps the earlier frame first on a tie', () => {
+    expect(rankSharpest([[4, 4], [8, 8], [4, 4]]).order).toEqual([1, 0, 2]);
   });
 
   it('ignores regions that are flat in every frame', () => {
     expect(
-      pickSharpest([
+      rankSharpest([
         [0, 3, 3, 3],
         [0, 6, 6, 6],
-      ]).index,
+      ]).order[0],
     ).toBe(1);
   });
 });

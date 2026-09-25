@@ -15,6 +15,7 @@ from main import create_app, load_fixtures
 from models import ErrorCode
 
 JPEG = base64.b64encode(b"\xff\xd8\xff\xe0" + b"\0" * 32).decode()
+PNG = base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"\0" * 8).decode()
 INVENTORY = load_fixtures()[0].model_dump(mode="json", exclude_none=True)
 
 
@@ -32,11 +33,18 @@ def raw_garment(zone: str, category: str = "shirt", score: float = 0.0, color: s
 
 
 @pytest.fixture
-def replies(monkeypatch):
+def seen() -> list:
+    """The images each call to the fake model received, in call order."""
+    return []
+
+
+@pytest.fixture
+def replies(monkeypatch, seen):
     """Queue of what the fake model answers, in call order: a dict, or an exception to raise."""
     queue: list = []
 
-    def fake(system, prompt, output, effort, image, timeout):
+    def fake(system, prompt, output, effort, images, timeout):
+        seen.append(list(images))
         reply = queue.pop(0)
         if isinstance(reply, Exception):
             raise reply
@@ -63,7 +71,7 @@ def test_analyze_numbers_garments_and_maps_stain_scores(client, replies):
             "frame_issues": ["cut_off_right"],
         }
     )
-    body = client.post("/api/analyze", json={"image_b64": JPEG, "lang": "el"}).json()
+    body = client.post("/api/analyze", json={"images_b64": [JPEG], "lang": "el"}).json()
     assert [(g["id"], g["zone"], g["stain"]["level"]) for g in body["items"]] == [
         ("g1", "top-left", "likely"),
         ("g2", "top-right", "possible"),
@@ -80,40 +88,47 @@ def test_latin_text_in_a_greek_answer_is_retried_once(client, replies):
         {"garments": [raw_garment("center", color="navy blue")], "frame_issues": []},
         {"garments": [raw_garment("center", color="σκούρο μπλε")], "frame_issues": []},
     ]
-    body = client.post("/api/analyze", json={"image_b64": JPEG, "lang": "el"}).json()
+    body = client.post("/api/analyze", json={"images_b64": [JPEG], "lang": "el"}).json()
     assert body["items"][0]["color"] == "σκούρο μπλε"
 
 
 def test_two_invalid_answers_are_a_typed_error(client, replies):
     replies += [{"garments": [raw_garment("center", color="navy blue")], "frame_issues": []}] * 2
-    response = client.post("/api/analyze", json={"image_b64": JPEG, "lang": "el"})
+    response = client.post("/api/analyze", json={"images_b64": [JPEG], "lang": "el"})
     assert response.status_code == 502
     assert response.json() == {"code": "llm_invalid_json", "retryable": True}
 
 
 def test_english_answers_may_use_latin_letters(client, replies):
     replies.append({"garments": [raw_garment("center", color="navy blue")], "frame_issues": []})
-    assert client.post("/api/analyze", json={"image_b64": JPEG, "lang": "en"}).status_code == 200
+    assert client.post("/api/analyze", json={"images_b64": [JPEG], "lang": "en"}).status_code == 200
+
+
+def test_every_frame_reaches_the_model_in_order(client, replies, seen):
+    replies.append({"garments": [], "frame_issues": []})
+    assert client.post("/api/analyze", json={"images_b64": [JPEG, PNG, JPEG]}).status_code == 200
+    assert seen == [[("image/jpeg", JPEG), ("image/png", PNG), ("image/jpeg", JPEG)]]
 
 
 @pytest.mark.parametrize("image", ["not base64!", base64.b64encode(b"GIF89a....").decode()])
-def test_bad_images_never_reach_the_model(client, replies, image):
-    response = client.post("/api/analyze", json={"image_b64": image})
+def test_bad_images_never_reach_the_model(client, replies, seen, image):
+    # One bad frame among good ones fails the whole request: the model never sees a partial video.
+    response = client.post("/api/analyze", json={"images_b64": [JPEG, image]})
     assert response.status_code == 422
     assert response.json()["code"] == "bad_image"
-    assert replies == []
+    assert seen == []
 
 
 def test_upstream_timeout_is_a_typed_504(client, replies):
     replies.append(AiError(ErrorCode.TIMEOUT))
-    response = client.post("/api/analyze", json={"image_b64": JPEG})
+    response = client.post("/api/analyze", json={"images_b64": [JPEG]})
     assert response.status_code == 504
     assert response.json() == {"code": "timeout", "retryable": True}
 
 
 def test_unavailable_upstream_is_retried_once(client, replies):
     replies += [AiError(ErrorCode.UPSTREAM_UNAVAILABLE), {"garments": [], "frame_issues": []}]
-    assert client.post("/api/analyze", json={"image_b64": JPEG}).json() == {"items": [], "frame_issues": []}
+    assert client.post("/api/analyze", json={"images_b64": [JPEG]}).json() == {"items": [], "frame_issues": []}
 
 
 def test_recommend_applies_the_stylist_rules_to_the_proposal(client, replies):
@@ -131,8 +146,7 @@ def test_recommend_falls_back_to_rules_when_the_model_fails(client, replies):
 
 def test_decode_image_accepts_jpeg_and_png():
     assert decode_image(JPEG)[0] == "image/jpeg"
-    png = base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"\0" * 8).decode()
-    assert decode_image(png)[0] == "image/png"
+    assert decode_image(PNG)[0] == "image/png"
 
 
 def test_sdk_errors_map_to_codes(monkeypatch):
@@ -149,7 +163,7 @@ def test_sdk_errors_map_to_codes(monkeypatch):
         fake = type("Client", (), {"beta": type("Beta", (), {"messages": FakeMessages(error)})()})()
         monkeypatch.setattr(llm, "_anthropic_client", fake)
         with pytest.raises(AiError) as caught:
-            llm._call_anthropic("s", "p", LlmProposal, "low", None, 5.0)
+            llm._call_anthropic("s", "p", LlmProposal, "low", (), 5.0)
         return caught.value.code
 
     assert call_with(anthropic.APITimeoutError(request=request)) == ErrorCode.TIMEOUT
@@ -169,7 +183,7 @@ def test_eval_scores_stains_per_category(monkeypatch, tmp_path):
                        tactile_cue="κουμπιά", zone="center", stain={"level": level})
 
     items = [found("g1", "shirt", "likely"), found("g2", "jeans", "none")]
-    monkeypatch.setattr(ev, "analyze_photo", lambda _: type("Result", (), {"items": items}))
+    monkeypatch.setattr(ev, "analyze_frames", lambda _: type("Result", (), {"items": items}))
     monkeypatch.setattr(ev, "FIXTURES", tmp_path)
     (tmp_path / "a.jpg").write_bytes(b"\xff\xd8\xff")
     labels = {"a.jpg": [{"category": "shirt", "stained": True}, {"category": "shirt", "stained": False},
