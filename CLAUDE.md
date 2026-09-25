@@ -76,7 +76,7 @@ With 3 people: C also owns D's backend, B owns deploy.
 | Frontend | React + Vite + TypeScript in the phone browser (demo: Android + Chrome) | 0 |
 | Speech | Web Speech API (SpeechRecognition) + speechSynthesis, lang from config | 0 |
 | Backend | FastAPI, Pydantic v2, httpx | 0 |
-| Vision LLM | Google Gemini only, behind `api/ai/llm.py`; env `GEMINI_API_KEY`, `LLM_MODEL`, `LLM_LIVE_MODEL` | 0 |
+| Vision LLM | Claude Haiku 4.5 (default) or Gemini, behind `api/ai/llm.py`; env `LLM_PROVIDER`, `ANTHROPIC_API_KEY` or `GEMINI_API_KEY` | 0 |
 | Types | Pydantic is the source of truth; `openapi-typescript` generates `web/src/api/schema.ts` | 0 |
 | Deploy | Vercel (web), Render or Railway (api). Camera and mic need HTTPS | 0 |
 | Weather | Open-Meteo (no API key) + browser Geolocation | 1 |
@@ -102,7 +102,8 @@ cd api && MOCK=1 uvicorn main:app --reload --port 8000 --no-access-log   # Power
 ## Deploy (Vercel, two projects from this repo, Git push deploys)
 - `aweare-api`: Root Directory `api`, FastAPI preset (entrypoint `main.py`), config in `api/vercel.json`,
   Python from `api/.python-version`, runtime deps only from `api/requirements.txt`. Env: `MOCK`, and
-  `GEMINI_API_KEY` when `MOCK` is off (set in the Vercel dashboard, never in the repo).
+  `ANTHROPIC_API_KEY` when `MOCK` is off (or `LLM_PROVIDER=gemini` and `GEMINI_API_KEY`), set in the Vercel
+  dashboard, never in the repo.
 - Hobby plan: Vercel deploys only commits authored by the owner (`cdfvbth6`). Pushes by others wait until
   the owner merges or redeploys them.
 - `aweare`: Root Directory `web`, Vite preset. `web/vercel.json` proxies `/api/*` to the api project, so
@@ -162,3 +163,5 @@ updated if shapes changed.
 - 2026-09-25: outfits match in colour, pattern and texture: the model gets style guidance and the codes
   `color_family` and `fabric`; code only fixes clashes (two patterns, two strong colours) and stains, and
   never overrules the model for formality alone, so the rationale always names what the user wears.
+- 2026-09-25: the model provider is Anthropic again, Claude Haiku 4.5 for every call, at the owner's request
+  (the Gemini free tier was busy and may use what we send). Gemini stays as `LLM_PROVIDER=gemini`. [PROVISIONAL]

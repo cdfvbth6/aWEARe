@@ -257,8 +257,8 @@ class FakeModels:
 
 
 def gemini_call(monkeypatch, models: FakeModels, effort="low", images=()):
-    monkeypatch.setattr(llm, "_client", type("Client", (), {"models": models})())
-    return llm._call("system", "prompt", LlmProposal, "some-model", effort, images, 5.0)
+    monkeypatch.setattr(llm, "_gemini_client", type("Client", (), {"models": models})())
+    return llm._call_gemini("system", "prompt", LlmProposal, "some-model", effort, images, 5.0)
 
 
 def test_gemini_gets_frames_first_the_json_schema_and_the_thinking_level(monkeypatch):
@@ -323,7 +323,8 @@ def test_gemini_refusal_logs_only_its_status(monkeypatch, caplog):
 
     secret = "user text that must never reach the logs"
     error = errors.APIError(404, {"error": {"message": secret, "status": "NOT_FOUND"}})
-    monkeypatch.setattr(llm, "_client", type("Client", (), {"models": FakeModels(error=error)})())
+    monkeypatch.setattr(llm, "PROVIDER", "gemini")
+    monkeypatch.setattr(llm, "_gemini_client", type("Client", (), {"models": FakeModels(error=error)})())
     with caplog.at_level("INFO"), pytest.raises(AiError):
         llm.complete(system="s", prompt="p", output=LlmProposal, effort="low", model="some-model")
     assert "model some-model llm_failed 404 NOT_FOUND" in caplog.text
@@ -391,4 +392,73 @@ def test_the_first_attempt_leaves_time_for_the_fallback_after_a_short_wait(monke
     assert timeouts[0] == round(llm.DEADLINE_S - llm.FALLBACK_RESERVE_S)
     assert timeouts[1] >= llm.MIN_RETRY_S
     assert waits == [llm.BACKOFF_S]
+
+
+class FakeMessages:
+    """Stands in for anthropic's client.messages: records the call, answers or raises."""
+
+    def __init__(self, parsed=None, stop="end_turn", error=None):
+        self.parsed, self.stop, self.error, self.sent = parsed, stop, error, {}
+
+    def parse(self, **kwargs):
+        self.sent.update(kwargs)
+        if self.error:
+            raise self.error
+        return type("Message", (), {"stop_reason": self.stop, "parsed_output": self.parsed})()
+
+
+def anthropic_call(monkeypatch, messages: FakeMessages, model="claude-haiku-4-5", effort="low", images=()):
+    monkeypatch.setattr(llm, "_anthropic_client", type("Client", (), {"messages": messages})())
+    return llm._call_anthropic("system", "prompt", LlmProposal, model, effort, images, 5.0)
+
+
+def test_haiku_gets_frames_first_the_pydantic_output_and_no_effort(monkeypatch):
+    answer = LlmProposal(outfit=["g1"], rationale="Ταιριάζει.")
+    messages = FakeMessages(parsed=answer)
+    assert anthropic_call(monkeypatch, messages, images=[("image/jpeg", JPEG)]) == answer
+    sent = messages.sent
+    assert sent["model"] == "claude-haiku-4-5" and sent["output_format"] is LlmProposal and sent["timeout"] == 5.0
+    assert [block["type"] for block in sent["messages"][0]["content"]] == ["image", "text"]
+    assert "thinking" not in sent and "output_config" not in sent  # Haiku would reject them
+    anthropic_call(monkeypatch, messages, model="claude-sonnet-5")
+    assert messages.sent["output_config"] == {"effort": "low"}
+
+
+def _status_error(status: int):
+    import anthropic
+
+    request = httpx.Request("POST", "https://api.anthropic.com/v1/messages")
+    response = httpx.Response(status, request=request)
+    return anthropic.APIStatusError("x", response=response, body=None)
+
+
+@pytest.mark.parametrize(
+    ("status", "code"),
+    [(529, ErrorCode.UPSTREAM_UNAVAILABLE), (429, ErrorCode.UPSTREAM_UNAVAILABLE), (401, ErrorCode.LLM_FAILED)],
+)
+def test_anthropic_errors_map_to_codes(monkeypatch, status, code):
+    with pytest.raises(AiError) as caught:
+        anthropic_call(monkeypatch, FakeMessages(error=_status_error(status)))
+    assert caught.value.code == code
+    assert caught.value.upstream.startswith(str(status))
+
+
+def test_anthropic_refusal_and_cut_answers(monkeypatch):
+    with pytest.raises(AiError) as caught:
+        anthropic_call(monkeypatch, FakeMessages(stop="refusal"))
+    assert caught.value.code == ErrorCode.LLM_FAILED
+    with pytest.raises(llm.InvalidOutput):
+        anthropic_call(monkeypatch, FakeMessages(stop="max_tokens"))
+
+
+def test_the_provider_defaults_to_anthropic_haiku():
+    assert llm.DEFAULTS["anthropic"] == ("claude-haiku-4-5",) * 3
+
+
+def test_a_missing_anthropic_key_is_a_clear_failure(monkeypatch):
+    monkeypatch.setattr(llm, "_anthropic_client", None)
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    with pytest.raises(AiError) as caught:
+        llm._call_anthropic("system", "prompt", LlmProposal, "claude-haiku-4-5", None, (), 5.0)
+    assert (caught.value.code, caught.value.upstream) == (ErrorCode.LLM_FAILED, "no ANTHROPIC_API_KEY")
 

@@ -3,10 +3,12 @@
 ## Map
 - `llm.py`: the only way to call a model. `complete()` returns a validated Pydantic object, retries once
   (invalid output or unavailable upstream) inside a 25 s deadline, and raises `AiError(code)`.
-  Google Gemini only: `LLM_MODEL` (default `gemini-3.8-flash`), key from `GEMINI_API_KEY`. The JSON schema
-  of the Pydantic model goes as `response_json_schema` (`response_schema` refuses enums of numbers such as
-  formality), and the answer is validated with Pydantic. `effort` sets the thinking level; `effort=None`
-  is the fast live view (`LLM_LIVE_MODEL`, default `gemini-3.5-flash-lite`) with the model's own thinking.
+  `LLM_PROVIDER` picks the provider: `anthropic` (default: Claude Haiku 4.5 for every call, key from
+  `ANTHROPIC_API_KEY`, `messages.parse` with the Pydantic model as `output_format`; Haiku takes no effort
+  or adaptive thinking, so they are sent only to other models; a missing key is `llm_failed` with a log
+  line) or `gemini` (key from `GEMINI_API_KEY`; the JSON schema goes as `response_json_schema`, since
+  `response_schema` refuses enums of numbers such as formality). Models default per provider
+  (`llm.DEFAULTS`: main, fallback, live) and each can be set by env. `effort=None` is the fast live view.
   A 429 (free tier quota) or 503 (busy) counts as unavailable: after `BACKOFF_S`, one retry on
   `LLM_FALLBACK_MODEL` (default `gemini-3.5-flash`), then a typed error. The first attempt leaves
   `FALLBACK_RESERVE_S` of the deadline for that retry, since a busy model can hang until the deadline. The deadline declared to Gemini is at least 10 s (a shorter one is
