@@ -75,6 +75,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stain
+         * @description The grid cell of a stain on a close-up, so the web can guide the user's fingertip to it.
+         */
+        post: operations["stain_api_stain_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -237,6 +257,43 @@ export interface components {
          * @enum {string}
          */
         StainLevel: "none" | "possible" | "likely";
+        /** StainRequest */
+        StainRequest: {
+            /**
+             * Image B64
+             * @description one close-up JPEG with the numbered grid drawn on it, base64 without a data: prefix
+             */
+            image_b64: string;
+            /** @description the stained garment from the inventory, to say what to look for */
+            garment: components["schemas"]["Garment"];
+            /**
+             * Lang
+             * @default el
+             * @enum {string}
+             */
+            lang: "el" | "en";
+        };
+        /**
+         * StainSpot
+         * @description Where the stain is on the close-up's grid. No cell when none is visible: never a guess.
+         */
+        StainSpot: {
+            /**
+             * Cell
+             * @description grid cell, row by row from the top left
+             */
+            cell: number | null;
+            /**
+             * Kind
+             * @description in the request lang, e.g. "καφές"; none when unsure
+             */
+            kind: string | null;
+            /**
+             * Cleaning Tip
+             * @description one short sentence for this kind of stain, at this spot
+             */
+            cleaning_tip: string | null;
+        };
         /**
          * Zone
          * @description Where the garment lies on the surface, read row by row. No coordinates: vision models are bad at them.
@@ -466,6 +523,93 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LiveView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Gateway Timeout */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    stain_api_stain_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StainRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StainSpot"];
                 };
             };
             /** @description Bad Request */

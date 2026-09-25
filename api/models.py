@@ -1,4 +1,4 @@
-"""API contract v0.4: the single source of truth for request and response shapes.
+"""API contract v0.5: the single source of truth for request and response shapes.
 
 Change it only in its own PR, and in that PR regenerate web/src/api/schema.ts (npm run gen:api)
 and update api/fixtures/.
@@ -18,6 +18,11 @@ MAX_FRAMES = 4
 MAX_IMAGES_B64_CHARS = 4_000_000
 # One small frame of the live video (/api/live), sent every few seconds while the user films.
 MAX_LIVE_IMAGE_B64_CHARS = 400_000
+# One close-up of a garment (/api/stain), sharp enough to show a faint stain.
+MAX_CLOSEUP_B64_CHARS = 1_500_000
+# The close-up carries a numbered STAIN_GRID by STAIN_GRID grid, cells 1.. row by row from the top left, drawn by
+# the web (STAIN_GRID in web/src/camera/config.ts, an api test checks they match). Cells are codes, not coordinates.
+STAIN_GRID = 5
 
 
 class Category(StrEnum):
@@ -206,6 +211,24 @@ class LiveView(BaseModel):
 
     garment_count: int = Field(ge=0, le=30)
     frame_issues: FrameIssues
+
+
+class StainRequest(BaseModel):
+    image_b64: str = Field(
+        min_length=1,
+        max_length=MAX_CLOSEUP_B64_CHARS,
+        description="one close-up JPEG with the numbered grid drawn on it, base64 without a data: prefix",
+    )
+    garment: Garment = Field(description="the stained garment from the inventory, to say what to look for")
+    lang: Lang = "el"
+
+
+class StainSpot(BaseModel):
+    """Where the stain is on the close-up's grid. No cell when none is visible: never a guess."""
+
+    cell: int | None = Field(ge=1, le=STAIN_GRID * STAIN_GRID, description="grid cell, row by row from the top left")
+    kind: str | None = Field(description='in the request lang, e.g. "καφές"; none when unsure')
+    cleaning_tip: str | None = Field(description="one short sentence for this kind of stain, at this spot")
 
 
 class RecommendRequest(BaseModel):

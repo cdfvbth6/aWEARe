@@ -18,6 +18,7 @@ from ai.analyze import analyze_frames
 from ai.live import look
 from ai.llm import AiError
 from ai.recommend import recommend_outfit
+from ai.stain import locate_stain
 from logs import log_request
 from models import (
     MAX_IMAGES_B64_CHARS,
@@ -31,6 +32,8 @@ from models import (
     LiveView,
     Recommendation,
     RecommendRequest,
+    StainRequest,
+    StainSpot,
     assign_ids,
 )
 
@@ -59,12 +62,13 @@ def error_response(status: int, code: ErrorCode) -> JSONResponse:
     return JSONResponse(status_code=status, content=body.model_dump(mode="json"))
 
 
-def load_fixtures() -> tuple[Inventory, Recommendation, LiveView]:
+def load_fixtures() -> tuple[Inventory, Recommendation, LiveView, StainSpot]:
     """Validated at startup, so fixtures can never drift from the contract."""
     inventory = Inventory.model_validate_json((FIXTURES / "analyze.json").read_text(encoding="utf-8"))
     recommendation = Recommendation.model_validate_json((FIXTURES / "recommend.json").read_text(encoding="utf-8"))
     view = LiveView.model_validate_json((FIXTURES / "live.json").read_text(encoding="utf-8"))
-    return inventory, recommendation, view
+    spot = StainSpot.model_validate_json((FIXTURES / "stain.json").read_text(encoding="utf-8"))
+    return inventory, recommendation, view, spot
 
 
 def create_app(mock: bool | None = None, origins: list[str] | None = None) -> FastAPI:
@@ -133,6 +137,11 @@ def create_app(mock: bool | None = None, origins: list[str] | None = None) -> Fa
     def live(request: LiveRequest) -> LiveView:
         """Framing feedback while the user films; the web client calls it every few seconds."""
         return fixtures[2] if fixtures else look(request)
+
+    @app.post("/api/stain", responses=ERROR_RESPONSES)
+    def stain(request: StainRequest) -> StainSpot:
+        """The grid cell of a stain on a close-up, so the web can guide the user's fingertip to it."""
+        return fixtures[3] if fixtures else locate_stain(request)
 
     return app
 

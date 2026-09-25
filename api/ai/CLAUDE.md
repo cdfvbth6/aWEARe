@@ -14,6 +14,8 @@
   The prompt counts each garment once across frames, takes zones from the first frame, and tells a stain
   (same spot in every frame) from glare (moves between frames).
 - `live.py`: one live frame → `LiveView` (garment count and frame issues) with the fast model, 6 s, no retry.
+- `stain.py`: one close-up with a numbered grid → `StainSpot` (cell, kind, tip), main model, low effort.
+  A cell number is a code, like a zone: the only kind of position a prompt may ask for.
 - `recommend.py`: the model proposes, `stylist.enforce()` decides; if the model fails, `stylist.rules_outfit()`.
 - `stylist.py`: pure rules, no network: occasion → formality range (default for anything unmapped),
   duplicate without a visible stain wins, then the one that is not wrinkled (inside out never counts), no stained item when an unstained one of the same category is
@@ -21,7 +23,7 @@
 - `prompts/*.md`: one per call, filled by `prompts.load()`. `eval.py`: accuracy on our own photos.
 
 ## Rules
-- Prompts never ask for coordinates (use `Zone`), ids, or prose frame problems (use `FrameIssue`), and
+- Prompts never ask for coordinates (use `Zone`, or a cell of a drawn grid), ids, or prose frame problems (use `FrameIssue`), and
   never claim an item is clean: "no visible stain".
 - The model reports `stain_score`; only `schemas.stain_level()` turns it into a `StainLevel`.
 - Analyze failures are typed errors (there is no rule-based image analysis); recommend always answers.

@@ -9,6 +9,8 @@ export type AnalyzeRequest = Schemas['AnalyzeRequest'];
 export type RecommendRequest = Schemas['RecommendRequest'];
 export type LiveRequest = Schemas['LiveRequest'];
 export type LiveView = Schemas['LiveView'];
+export type StainRequest = Schemas['StainRequest'];
+export type StainSpot = Schemas['StainSpot'];
 export type Category = Schemas['Category'];
 export type Zone = Schemas['Zone'];
 export type Condition = Schemas['Condition'];
@@ -53,4 +55,5 @@ export const api = {
   analyze: (request: AnalyzeRequest) => post<Inventory>('/api/analyze', request),
   recommend: (request: RecommendRequest) => post<Recommendation>('/api/recommend', request),
   live: (request: LiveRequest) => post<LiveView>('/api/live', request, LIVE_TIMEOUT_MS),
+  stain: (request: StainRequest) => post<StainSpot>('/api/stain', request),
 };

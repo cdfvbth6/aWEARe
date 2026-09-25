@@ -4,7 +4,15 @@ import pytest
 from fastapi.testclient import TestClient
 
 from main import MAX_BODY_BYTES, create_app, load_fixtures
-from models import MAX_FRAMES, MAX_IMAGES_B64_CHARS, MAX_LIVE_IMAGE_B64_CHARS, RETRYABLE, ErrorCode
+from models import (
+    MAX_CLOSEUP_B64_CHARS,
+    MAX_FRAMES,
+    MAX_IMAGES_B64_CHARS,
+    MAX_LIVE_IMAGE_B64_CHARS,
+    RETRYABLE,
+    STAIN_GRID,
+    ErrorCode,
+)
 
 SECRET = "SECRET_IMAGE_BYTES"
 
@@ -15,7 +23,7 @@ def client() -> TestClient:
 
 
 def test_fixtures_are_consistent():
-    inventory, recommendation, view = load_fixtures()
+    inventory, recommendation, view, spot = load_fixtures()
     assert set(recommendation.outfit) <= {item.id for item in inventory.items}
     # The demo case: two near-identical shirts, one stained, and the other one is chosen.
     shirts = [item for item in inventory.items if item.category == "shirt"]
@@ -23,6 +31,7 @@ def test_fixtures_are_consistent():
     assert len(shirts) == 2 and len(stained) == 1
     assert stained[0] not in recommendation.outfit
     assert view.garment_count == len(inventory.items) and view.frame_issues == []
+    assert spot.cell is not None and 1 <= spot.cell <= STAIN_GRID * STAIN_GRID
 
 
 def test_health(client: TestClient):
@@ -132,3 +141,22 @@ def test_live_frame_over_the_limit_is_bad_image(client: TestClient):
     response = client.post("/api/live", json={"image_b64": "a" * (MAX_LIVE_IMAGE_B64_CHARS + 1)})
     assert response.status_code == 422
     assert response.json() == {"code": "bad_image", "retryable": False}
+
+
+STAINED = load_fixtures()[0].items[0].model_dump(mode="json", exclude_none=True)
+
+
+def test_stain_returns_fixture(client: TestClient):
+    response = client.post("/api/stain", json={"image_b64": SECRET, "garment": STAINED})
+    assert response.status_code == 200
+    assert response.json()["cell"] == 8
+
+
+def test_stain_close_up_over_the_limit_is_bad_image(client: TestClient):
+    response = client.post("/api/stain", json={"image_b64": "a" * (MAX_CLOSEUP_B64_CHARS + 1), "garment": STAINED})
+    assert response.json() == {"code": "bad_image", "retryable": False}
+
+
+def test_stain_needs_the_garment(client: TestClient):
+    response = client.post("/api/stain", json={"image_b64": SECRET})
+    assert response.json() == {"code": "bad_request", "retryable": False}
