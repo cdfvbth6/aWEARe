@@ -27,7 +27,12 @@ def test_fixtures_are_consistent():
 
 
 def test_health(client: TestClient):
-    assert client.get("/api/health").json() == {"status": "ok", "mock": True}
+    assert client.get("/api/health").json() == {"status": "ok", "mock": True, "commit": None}
+
+
+def test_health_names_the_deployed_commit(monkeypatch):
+    monkeypatch.setenv("VERCEL_GIT_COMMIT_SHA", "ac894c9d0e1f")
+    assert TestClient(create_app(mock=True)).get("/api/health").json()["commit"] == "ac894c9"
 
 
 def test_analyze_returns_fixture_with_backend_ids(client: TestClient):

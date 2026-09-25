@@ -226,6 +226,11 @@ export interface components {
             status: "ok";
             /** Mock */
             mock: boolean;
+            /**
+             * Commit
+             * @description the deployed git commit, short; None when run locally
+             */
+            commit?: string | null;
         };
         /** Inventory */
         Inventory: {

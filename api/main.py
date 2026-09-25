@@ -138,7 +138,8 @@ def create_app(mock: bool | None = None, origins: list[str] | None = None) -> Fa
 
     @app.get("/api/health")
     def health() -> Health:
-        return Health(mock=mock)
+        # Set by Vercel on every deploy: tells which commit answers, e.g. after a push.
+        return Health(mock=mock, commit=(os.getenv("VERCEL_GIT_COMMIT_SHA") or "")[:7] or None)
 
     @app.post("/api/analyze", response_model_exclude_none=True, responses=ERROR_RESPONSES)
     def analyze(request: AnalyzeRequest) -> Inventory:
