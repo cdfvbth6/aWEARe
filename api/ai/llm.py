@@ -1,9 +1,9 @@
-"""The only way the api talks to a language model: Google Gemini, through `complete()`.
+"""The only way the api talks to a language model, through `complete()`.
 
-Configured by env: GEMINI_API_KEY, LLM_MODEL (default "gemini-3.8-flash") for analyze, recommend and care
-labels, LLM_FALLBACK_MODEL (default "gemini-3.5-flash") for the retry when that one is busy, LLM_LIVE_MODEL
-(default "gemini-3.5-flash-lite") for the live view while filming.
-The free tier lets Google use what we send to improve its products: only our own test photos go through it.
+LLM_PROVIDER picks it: "anthropic" (default, Claude Haiku 4.5 for every call, key in ANTHROPIC_API_KEY) or
+"gemini" (key in GEMINI_API_KEY; its free tier lets Google use what we send). LLM_MODEL is for analyze,
+recommend, care, care labels and stains, LLM_FALLBACK_MODEL for the retry when that one is busy,
+LLM_LIVE_MODEL for the live view while filming; each defaults per provider (`DEFAULTS`).
 """
 
 import base64
@@ -13,6 +13,7 @@ import time
 from collections.abc import Callable, Sequence
 from typing import TypeVar
 
+import anthropic
 import httpx
 from google import genai
 from google.genai import errors as genai_errors
@@ -25,11 +26,16 @@ from models import ErrorCode
 T = TypeVar("T", bound=BaseModel)
 Image = tuple[str, str]  # (media type, base64 data)
 
-MODEL = os.getenv("LLM_MODEL", "gemini-3.8-flash")
-# The newest model is the first to answer 503 to the free tier under load: the retry goes elsewhere.
-FALLBACK_MODEL = os.getenv("LLM_FALLBACK_MODEL", "gemini-3.5-flash")
-# A view that arrives late is useless: the user has moved on. [PROVISIONAL]
-LIVE_MODEL = os.getenv("LLM_LIVE_MODEL", "gemini-3.5-flash-lite")
+PROVIDER = os.getenv("LLM_PROVIDER", "anthropic")
+# (main, fallback, live) per provider. Gemini: the newest model is the first to answer 503 to the free tier,
+# so the retry goes elsewhere. A view that arrives late is useless, so live is the fastest model. [PROVISIONAL]
+DEFAULTS: dict[str, tuple[str, str, str]] = {
+    "anthropic": ("claude-haiku-4-5", "claude-haiku-4-5", "claude-haiku-4-5"),
+    "gemini": ("gemini-3.8-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite"),
+}
+MODEL = os.getenv("LLM_MODEL", DEFAULTS[PROVIDER][0])
+FALLBACK_MODEL = os.getenv("LLM_FALLBACK_MODEL", DEFAULTS[PROVIDER][1])
+LIVE_MODEL = os.getenv("LLM_LIVE_MODEL", DEFAULTS[PROVIDER][2])
 # The web client gives up at 30 s (API_TIMEOUT_MS in web/src/api/client.ts): answer, even with an error, before.
 DEADLINE_S = 25.0
 # A retry that can't finish in time only turns a clear error into a timeout.
@@ -71,8 +77,8 @@ def complete(
     """One structured answer, validated against `output` and `check`, retried once within `deadline_s`
     unless `retry` is False. A retry after a busy upstream goes to FALLBACK_MODEL.
 
-    `effort` ("low", "medium", "high") sets the thinking level; None leaves it to the model, for the fast
-    live view.
+    `effort` ("low", "medium", "high") sets the thinking level where the model takes one; None leaves it to
+    the model, for the fast live view. Haiku 4.5 takes none.
     """
     deadline = time.monotonic() + deadline_s
     failure = ErrorCode.LLM_INVALID_JSON
@@ -102,9 +108,6 @@ def complete(
     raise AiError(failure)
 
 
-_client: genai.Client | None = None
-
-
 def _call(
     system: str,
     prompt: str,
@@ -114,10 +117,88 @@ def _call(
     images: Sequence[Image],
     timeout: float,
 ) -> T:
-    global _client
-    if _client is None:
+    """One attempt at the configured provider."""
+    call = _call_anthropic if PROVIDER == "anthropic" else _call_gemini
+    return call(system, prompt, output, model, effort, images, timeout)
+
+
+_anthropic_client: anthropic.Anthropic | None = None
+
+
+def _call_anthropic(
+    system: str,
+    prompt: str,
+    output: type[T],
+    model: str,
+    effort: str | None,
+    images: Sequence[Image],
+    timeout: float,
+) -> T:
+    global _anthropic_client
+    if _anthropic_client is None and not os.getenv("ANTHROPIC_API_KEY"):
+        # Not set in the Vercel dashboard yet: a clear line in the logs instead of a crash.
+        raise AiError(ErrorCode.LLM_FAILED, "no ANTHROPIC_API_KEY")
+    if _anthropic_client is None:
+        # Credentials from ANTHROPIC_API_KEY (backend env only). Retries are ours, inside the deadline.
+        _anthropic_client = anthropic.Anthropic(max_retries=0)
+
+    # Frames first, in order: the prompt refers to "the first frame".
+    content: list[dict] = [
+        {"type": "image", "source": {"type": "base64", "media_type": media_type, "data": data}}
+        for media_type, data in images
+    ]
+    content.append({"type": "text", "text": prompt})
+    # Haiku takes neither adaptive thinking nor effort: they would be rejected.
+    reasoning: dict = (
+        {}
+        if effort is None or "haiku" in model
+        else {"thinking": {"type": "adaptive"}, "output_config": {"effort": effort}}
+    )
+    try:
+        response = _anthropic_client.messages.parse(
+            model=model,
+            max_tokens=MAX_TOKENS,
+            system=system,
+            messages=[{"role": "user", "content": content}],
+            output_format=output,
+            timeout=timeout,
+            **reasoning,
+        )
+    except anthropic.APITimeoutError as error:
+        raise AiError(ErrorCode.TIMEOUT) from error
+    except anthropic.APIConnectionError as error:
+        raise AiError(ErrorCode.UPSTREAM_UNAVAILABLE) from error
+    except anthropic.APIStatusError as error:
+        # 429 (rate limit) and 5xx, 529 overloaded included, are worth one retry.
+        busy = error.status_code == 429 or error.status_code >= 500
+        upstream = f"{error.status_code} {type(error).__name__}"
+        raise AiError(ErrorCode.UPSTREAM_UNAVAILABLE if busy else ErrorCode.LLM_FAILED, upstream) from error
+    except (ValueError, ValidationError) as error:  # the answer did not parse into `output`
+        raise InvalidOutput from error
+
+    if response.stop_reason == "refusal":
+        raise AiError(ErrorCode.LLM_FAILED, "refusal")
+    if response.stop_reason == "max_tokens" or response.parsed_output is None:
+        raise InvalidOutput
+    return response.parsed_output
+
+
+_gemini_client: genai.Client | None = None
+
+
+def _call_gemini(
+    system: str,
+    prompt: str,
+    output: type[T],
+    model: str,
+    effort: str | None,
+    images: Sequence[Image],
+    timeout: float,
+) -> T:
+    global _gemini_client
+    if _gemini_client is None:
         # Credentials from GEMINI_API_KEY (backend env only). Retries are ours, inside the deadline.
-        _client = genai.Client(
+        _gemini_client = genai.Client(
             http_options=genai_types.HttpOptions(retry_options=genai_types.HttpRetryOptions(attempts=1))
         )
 
@@ -131,7 +212,7 @@ def _call(
     )
 
     try:
-        response = _client.models.generate_content(
+        response = _gemini_client.models.generate_content(
             model=model,
             contents=parts,
             config=genai_types.GenerateContentConfig(

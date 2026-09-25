@@ -15,7 +15,7 @@ so keep it short: history goes to CHANGELOG.md.
 |---|---|---|---|---|
 | A | Voice & UX | Steps 1, 2, 4 built | `main` | Everything in "What is built" below is in main and on Vercel. Next: phone test |
 | B | Camera | Steps 1, 2 built | `main` | Video capture, live framing, label close-up, hand guidance, stain pointing and the stain dataset page in main. Next: phone test with TalkBack, stain photos |
-| C (same person as A and D, for now) | AI & stylist | Steps 1, 2 built | `main` | Gemini only, day rules with gaps, garment condition, stain cell, care plan in main. Blocked: Gemini free tier is often busy (see Open questions) |
+| C (same person as A and D, for now) | AI & stylist | Steps 1, 2 built | `main` | Claude Haiku 4.5 by default (Gemini by env), day rules with gaps, outfit harmony, garment condition, stain cell, care plan in main. Next: a real run once the key is in Vercel |
 | D (same person as A) | Backend | Step 4 built | `main` | Contract v0.10 (8 endpoints) in main and on Vercel; `/api/health` names the deployed commit |
 
 ## What is built (2026-09-25, all in `main` and on Vercel)
@@ -60,8 +60,7 @@ The whole flow, in the order the user meets it. Not yet ticked in the Roadmap un
 ## Next up (in order, each one unblocks others)
 1. All: test on the phone with TalkBack: the permission dialog, filming, the list, the day's weather, finding
    items, "ετικέτα", "βρες τον λεκέ", "πώς τα πλένω", the call, shopping ideas, "θυμήσου με". Then tick.
-2. Team: decide on Gemini billing (Open questions); until then analyze, labels, stains and care often fail
-   with "η υπηρεσία δεν είναι διαθέσιμη".
+2. Owner: set `ANTHROPIC_API_KEY` for `aweare-api` in the Vercel dashboard (Production), then redeploy.
 3. B, C: label 30 or more close-ups of our own stained (and clean) clothes on the dataset page, run
    `python -m ai.eval_stain` with a real key, and tune the grid, the effort and the moved threshold.
 
@@ -129,11 +128,8 @@ volunteer network (Supabase). Needs accounts + DB, so it must be a separate opt-
 from the user's own clothes must never be influenced by sponsored content.
 
 ## Open questions
-- Gemini free tier, needs a team decision: the Gemini API terms allow only Paid Services for apps offered to
-  users in the EEA (Greece included), the UK or Switzerland, and forbid personal information in Unpaid
-  Services (which Google may use and have people review). The free tier is also served last under load: on
-  2026-09-25 it answered 503, 504 and 429 for minutes on end (`model ...` lines in the Vercel logs). Billing
-  on the same Google project keeps the key and fixes all three; until then, only the team's own test photos.
+- Provider: Claude Haiku 4.5 is the default since 2026-09-25 (`ANTHROPIC_API_KEY` in the Vercel dashboard).
+  Gemini stays as `LLM_PROVIDER=gemini`; its free tier is Unpaid Services, not allowed for EEA users.
 - Hosting our own models: the hand model now loads from Google's URL, and the stain detector will be a
   `.tflite` that `scripts/guard_paths.py` keeps out of the repo. Our own URL, or allow it in `web/public/models/`?
 - Handwritten notes: "wrinkled / needs ironing" and "inside-out / seams" were read with some doubt, and
