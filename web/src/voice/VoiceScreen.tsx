@@ -5,8 +5,12 @@ import { useVoiceFlow } from './useVoiceFlow';
 import './VoiceScreen.css';
 
 export const LONG_PRESS_MS = 600;
-/** Change to 'off' if TalkBack reads the mirror on top of our own TTS (test on a phone). */
-const LIVE_REGION: 'polite' | 'off' = 'polite';
+/**
+ * Our own TTS is the only speech channel. The on-screen transcript is for sighted helpers and is not
+ * announced, otherwise TalkBack reads everything a second time. Flip to 'polite' to hand speech to the
+ * screen reader instead.
+ */
+const LIVE_REGION: 'polite' | 'off' = 'off';
 
 type Props = { deps: VoiceDeps; lang: Lang };
 

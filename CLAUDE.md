@@ -105,7 +105,8 @@ the PR that uses them.
 
 ## Voice & UX (A)
 - One full-screen button with an aria-label; it must work with TalkBack double-tap. Any tap stops TTS.
-- Mirror everything spoken into an `aria-live="polite"` region.
+- One speech channel: our own TTS. The transcript is shown on screen but not announced (`LIVE_REGION` in
+  `VoiceScreen.tsx`), so TalkBack never says everything twice.
 - No hard-coded strings: everything goes through `web/src/i18n/`. Default lang `el-GR` [PROVISIONAL].
 - Earcons in `web/public/sounds/`: listening, working, done, error.
 - Read counts grouped: "Βλέπω 7 ρούχα: 3 μπλούζες, 2 παντελόνια και 2 ζακέτες."

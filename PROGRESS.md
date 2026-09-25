@@ -58,8 +58,6 @@ volunteer network. Needs accounts + DB, so it must be a separate opt-in product.
 - Demo language (el-GR vs en-US) · LLM provider · YOLOE vs LLM-only counting · MediaPipe scope.
 - Handwritten notes: "wrinkled / needs ironing" and "inside-out / seams" were read with some doubt, and
   "Μαζί όλα και…" was unreadable. Clarify and fix the Roadmap.
-- A: TalkBack may read the `aria-live` mirror on top of our own TTS (double speech). Test on a phone; if it
-  happens, set `LIVE_REGION` to `'off'` in `web/src/voice/VoiceScreen.tsx`.
 - A: a tap takes the photo in CAPTURE and moves to the next item in LOCATE, so voice commands there need
   press-and-hold. Check that TalkBack's double-tap-and-hold triggers it.
 
@@ -76,3 +74,4 @@ volunteer network. Needs accounts + DB, so it must be a separate opt-in product.
 - 2026-09-25 · D · `main` · Squash-merged `d/api-mock` into main.
 - 2026-09-25 · D · `d/contract-v0.1` · Contract v0.1 from the improvements review: real enums (unknown category or pattern becomes `other`), no stored `count`, backend assigns ids in reading order (`assign_ids`), `zone` enum instead of `position`/`bbox`, `frame_issues` as codes, stain `level` instead of a float, typed `ApiError {code, retryable}` on every failure (incl. 413 for oversized bodies and 500 crashes), Step 1 and 2 fields removed. 19 api tests.
 - 2026-09-25 · A · `d/contract-v0.1` · Voice speaks one phrase per frame issue and per failure code, zones translated in i18n, duplicate category list removed from i18n. Fixture rationale no longer claims an item is clean. 41 web tests.
+- 2026-09-25 · A · `a/voice-hardening` · First tap now speaks without a second tap on mobile (no delay after cancel unless speech was playing); voice picked after `voiceschanged`; screen Wake Lock during a session; speech rate 1.1; own TTS is the only speech channel (`aria-live` off, decided in one constant). 43 web tests.
