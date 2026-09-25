@@ -58,7 +58,10 @@ volunteer network (Supabase). Needs accounts + DB, so it must be a separate opt-
 from the user's own clothes must never be influenced by sponsored content.
 
 ## Open questions
-- Gemini free tier: Google may use what we send to improve its products. Fine for our own test photos;
-  before real users, a paid key (not used for training) or another decision.
+- Gemini free tier, needs a team decision: the Gemini API terms allow only Paid Services for apps offered to
+  users in the EEA (Greece included), the UK or Switzerland, and forbid personal information in Unpaid
+  Services (which Google may use and have people review). The free tier is also served last under load: on
+  2026-09-25 it answered 503, 504 and 429 for minutes on end (`model ...` lines in the Vercel logs). Billing
+  on the same Google project keeps the key and fixes all three; until then, only the team's own test photos.
 - Handwritten notes: "wrinkled / needs ironing" and "inside-out / seams" were read with some doubt, and
   "Μαζί όλα και…" was unreadable. Clarify and fix the Roadmap.
