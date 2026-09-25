@@ -120,6 +120,14 @@ export const en: Messages = {
     DONE: 'Start over',
   },
   listening: 'Listening…',
+  screen: {
+    start: 'Let us get dressed',
+    tagline: 'Your voice stylist',
+    steps: { occasion: 'Occasion', scan: 'Clothes', outfit: 'Outfit', find: 'Find', care: 'Care' },
+    tap: 'Tap anywhere',
+    hold: 'Press and hold for a command',
+  },
+  garmentShort: (category, color) => capitalize(`${color} ${NOUNS[category].bare}`),
   help: {
     IDLE: 'Tap the screen to start. At any time, press and hold and say "slower", "faster" or "stop".',
     ACCESS: 'I need access to the camera and microphone. Tap the screen and your phone will ask again.',

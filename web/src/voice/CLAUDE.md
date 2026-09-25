@@ -74,6 +74,11 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → FLIP → ANALYZ
 
 ## Rules
 - One full-screen button with an aria-label; it must work with TalkBack double-tap. Any tap stops TTS.
+- The screen, for the people around (`Stage.tsx`, `screen.ts`, `VoiceScreen.css`): the steps, an orb that
+  breathes, listens (blue ripples) or works (a turning ring), the step's label, the garments by the numbers
+  the user hears (outfit in gold, the one being found glowing, a dot for a stain) and the caption. All of it
+  is aria-hidden and lets taps through: the button stays the only control, and all of it is also spoken.
+  Large type and high contrast for users with some sight left; no motion with prefers-reduced-motion.
 - One speech channel: our own TTS. The transcript is shown on screen but not announced (`LIVE_REGION` in
   `VoiceScreen.tsx`), so TalkBack never says everything twice.
 - The first utterance must start inside the tap handler, or mobile browsers block it (see `tts.ts`).
