@@ -169,9 +169,14 @@ export interface components {
         AnalyzeRequest: {
             /**
              * Images B64
-             * @description JPEG frames of the same view, a moment apart, sharpest first
+             * @description the front: JPEG frames of the same view, a moment apart; zones refer to the first one
              */
             images_b64: string[];
+            /**
+             * Back Images B64
+             * @description the same garments turned over where they lay; empty when the back was skipped
+             */
+            back_images_b64?: string[];
             /**
              * Lang
              * @default el
@@ -210,9 +215,14 @@ export interface components {
         CareLabelRequest: {
             /**
              * Images B64
-             * @description JPEG frames of the same view, a moment apart, sharpest first
+             * @description the front: JPEG frames of the same view, a moment apart; zones refer to the first one
              */
             images_b64: string[];
+            /**
+             * Back Images B64
+             * @description the same garments turned over where they lay; empty when the back was skipped
+             */
+            back_images_b64?: string[];
             /**
              * Lang
              * @default el
@@ -520,6 +530,8 @@ export interface components {
         /** Stain */
         Stain: {
             level: components["schemas"]["StainLevel"];
+            /** @description only for a stain; back only if the back was seen */
+            side?: components["schemas"]["StainSide"] | null;
             /** Location */
             location?: string | null;
             /** Kind */
@@ -547,6 +559,12 @@ export interface components {
              */
             lang: "el" | "en";
         };
+        /**
+         * StainSide
+         * @description The side that was up in the first capture, or the other one, seen after the garments were turned over.
+         * @enum {string}
+         */
+        StainSide: "front" | "back";
         /**
          * StainSpot
          * @description Where the stain is on the close-up's grid. No cell when none is visible: never a guess.

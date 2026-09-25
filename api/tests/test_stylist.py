@@ -255,3 +255,10 @@ def test_rules_outfit_picks_colours_that_go_together():
         frame_issues=[],
     )
     assert rules_outfit(inventory, "el", (2, 4)).outfit == ["g1", "g3"]
+
+
+def test_a_stain_on_the_back_is_said_to_be_there():
+    item = garment("g1", "shirt", stain="likely", color="γαλάζιο")
+    back = item.model_copy(update={"stain": item.stain.model_copy(update={"side": "back"})})
+    assert "πίσω πλευρά" in stylist.stain_warning(back, "el")
+    assert "πίσω" not in stylist.stain_warning(item, "el")

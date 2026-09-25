@@ -68,6 +68,13 @@ export type FlowState = {
    * care. "πού ήμασταν" and the end of a detour go back to it. Wiped with the session, like everything else.
    */
   current: string | null;
+  /**
+   * FLIP: the front frames, held in memory only while the user turns the clothes over; gone as soon as the
+   * analysis starts (never stored, never logged).
+   */
+  frontFrames: string[] | null;
+  /** The back was skipped: the inventory is said to cover the front only. */
+  frontOnly: boolean;
 };
 
 export type ShopState = {
@@ -148,7 +155,7 @@ export type Effect =
   | { type: 'shareCall'; message: string }
   /** Runs once the speech queue is empty. */
   | { type: 'joinCall' }
-  | { type: 'analyze'; requestId: number; framesB64: string[]; lang: Lang }
+  | { type: 'analyze'; requestId: number; frontB64: string[]; backB64: string[]; lang: Lang }
   | { type: 'care'; requestId: number; inventory: Inventory; lang: Lang }
   /** Partner offers; the recurring gaps come from the on-device profile when it is on. */
   | { type: 'shop'; requestId: number; gaps: Gap[]; lang: Lang }
@@ -180,6 +187,7 @@ const GLOBAL_COMMANDS: readonly Command[] = [
 ];
 const PHASE_COMMANDS: Partial<Record<Phase, readonly Command[]>> = {
   CAPTURE: ['shoot'],
+  FLIP: ['shoot', 'skip'],
   CONFIRM: ['no', 'yes'],
   LABEL: ['shoot', 'back'],
   ASK_PLACE: ['skip'],
@@ -228,6 +236,8 @@ export function initialState(
     shop: null,
     care: null,
     current: null,
+    frontFrames: null,
+    frontOnly: false,
   };
 }
 
@@ -428,7 +438,7 @@ function onStainTap(state: FlowState, stain: StainState): Transition {
   const s = strings(state.lang);
   switch (stain.step) {
     case 'toGarment': // found by touch: no need to guide the hand further
-      return prompt(stainStep({ ...state, guiding: false }, stain, 'ready'), [s.stainCloseup], STOP_SPEECH);
+      return prompt(stainStep({ ...state, guiding: false }, stain, 'ready'), [s.stainCloseup(stain.garment)], STOP_SPEECH);
     case 'ready':
     case 'pointing': // while pointing: locate the stain again, e.g. after the phone moved
       return pointStain(state, stain, STOP_SPEECH);
@@ -529,7 +539,7 @@ function careItem(state: FlowState, plan: CarePlan, index: number, ...before: Ef
   const garment = state.inventory?.items.find((item) => item.id === advice?.id);
   if (!advice || !garment) return careLoads({ ...state, guiding: false }, plan, ...before);
   const texts = [s.careItem(garment, advice, numberOf(state, garment.id))];
-  if (advice.stain_care) texts.push(s.careStain(advice), s.careFindStain);
+  if (advice.stain_care) texts.push(s.careStain(advice), s.careFindStain(garment));
   const next: FlowState = { ...state, guiding: true, current: garment.id, care: { step: 'item', plan, index } };
   const { state: after, effects } = prompt(next, texts, ...before);
   return { state: after, effects: [...effects, { type: 'guide', zone: garment.zone }] };
@@ -601,6 +611,7 @@ function onTap(state: FlowState): Transition {
     case 'CONFIRM':
       return listen(state, STOP_SPEECH);
     case 'CAPTURE':
+    case 'FLIP':
       return capture(state, STOP_SPEECH);
     case 'ANALYZING':
     case 'RECOMMEND':
@@ -720,6 +731,10 @@ function onHeard(state: FlowState, alternatives: string[]): Transition {
     case 'back':
       return leaveLabel(state, state.labelReturn?.lastSpoken ?? []);
     case 'skip':
+      // In FLIP: analyse the front alone, and say so with the inventory. In ASK_PLACE: no weather.
+      if (state.phase === 'FLIP') {
+        return state.frontFrames ? analyzeSides(state, state.frontFrames, []) : note(state, [s.didntUnderstand]);
+      }
       return prompt({ ...state, phase: 'CAPTURE', place: null }, [s.captureInstructions]);
     case null:
       break;
@@ -771,6 +786,25 @@ function onCaptureFailed(state: FlowState, reason: CaptureFailure): Transition {
   return note({ ...state, capturing: false }, [messages[reason]], earcon('error'));
 }
 
+/** One analysis for both sides (or the front only). The frames leave the state here: nothing keeps them. */
+function analyzeSides(state: FlowState, frontB64: string[], backB64: string[]): Transition {
+  const s = strings(state.lang);
+  const requestId = state.seq + 1;
+  return stay(
+    {
+      ...state,
+      phase: 'ANALYZING',
+      frontFrames: null,
+      frontOnly: backB64.length === 0,
+      seq: requestId,
+      pendingRequest: requestId,
+    },
+    earcon('working'),
+    { type: 'speak', texts: [s.analyzing] },
+    { type: 'analyze', requestId, frontB64, backB64, lang: state.lang },
+  );
+}
+
 function onAnalyzed(state: FlowState, inventory: Inventory): Transition {
   const s = strings(state.lang);
   const next = { ...state, pendingRequest: null };
@@ -782,6 +816,7 @@ function onAnalyzed(state: FlowState, inventory: Inventory): Transition {
 
   const texts = [
     s.inventorySummary(inventory.items),
+    ...(state.frontOnly ? [s.frontOnlyNote] : []),
     s.numberingNote,
     ...inventory.frame_issues.slice(0, 1).map((issue) => s.frameIssues[issue]),
     s.confirmQuestion,
@@ -872,8 +907,8 @@ export function transition(state: FlowState, event: FlowEvent): Transition {
       return note(state, [hintText(state.lang, event.hint)]);
     case 'CAPTURED': {
       if (!state.capturing) return stay(state);
-      const requestId = state.seq + 1;
       if (state.phase === 'LABEL') {
+        const requestId = state.seq + 1;
         return stay(
           { ...state, phase: 'READING_LABEL', capturing: false, seq: requestId, pendingRequest: requestId },
           earcon('working'),
@@ -881,13 +916,16 @@ export function transition(state: FlowState, event: FlowEvent): Transition {
           { type: 'readLabel', requestId, framesB64: event.framesB64, lang: state.lang },
         );
       }
-      if (state.phase !== 'CAPTURE') return stay(state);
-      return stay(
-        { ...state, phase: 'ANALYZING', capturing: false, seq: requestId, pendingRequest: requestId },
-        earcon('working'),
-        { type: 'speak', texts: [s.analyzing] },
-        { type: 'analyze', requestId, framesB64: event.framesB64, lang: state.lang },
-      );
+      if (state.phase === 'CAPTURE') {
+        // The front is in: now the back, since a stain can be behind.
+        return prompt(
+          { ...state, phase: 'FLIP', capturing: false, frontFrames: event.framesB64 },
+          [s.flipInstructions],
+          earcon('done'),
+        );
+      }
+      if (state.phase !== 'FLIP' || !state.frontFrames) return stay(state);
+      return analyzeSides({ ...state, capturing: false }, state.frontFrames, event.framesB64);
     }
     case 'CAPTURE_FAILED':
       if (!state.capturing) return stay(state);
@@ -952,7 +990,8 @@ export function transition(state: FlowState, event: FlowEvent): Transition {
       // Directions are not what "επανάλαβε" repeats; "found" ends the guidance for this item.
       if (!state.guiding) return stay(state);
       if (event.hint === 'found' && state.stain?.step === 'toGarment') {
-        return prompt(stainStep({ ...state, guiding: false }, state.stain, 'ready'), [s.stainCloseup], earcon('done'));
+        const closeup = s.stainCloseup(state.stain.garment);
+        return prompt(stainStep({ ...state, guiding: false }, state.stain, 'ready'), [closeup], earcon('done'));
       }
       if (event.hint === 'found') {
         // "Πάτα για το επόμενο" only where a tap moves on to the next garment.

@@ -58,7 +58,7 @@ DEFAULT_ORIGINS = "http://localhost:5173"
 MAX_BODY_BYTES = MAX_IMAGES_B64_CHARS + 64_000
 
 # Request fields that carry images: their validation errors are bad_image.
-IMAGE_FIELDS = {"images_b64", "image_b64"}
+IMAGE_FIELDS = {"images_b64", "back_images_b64", "image_b64"}
 # Every failure status the api can return, all with an ApiError body.
 ERROR_RESPONSES = {status: {"model": ApiError} for status in (400, 413, 422, 500, 502, 503, 504)}
 

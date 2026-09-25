@@ -8,6 +8,7 @@ export type Phase =
   | 'ASK_OCCASION'
   | 'ASK_PLACE'
   | 'CAPTURE'
+  | 'FLIP'
   | 'ANALYZING'
   | 'CONFIRM'
   | 'RECOMMEND'

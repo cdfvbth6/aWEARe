@@ -1,4 +1,4 @@
-"""API contract v0.13: the single source of truth for request and response shapes.
+"""API contract v0.14: the single source of truth for request and response shapes.
 
 Change it only in its own PR, and in that PR regenerate web/src/api/schema.ts (npm run gen:api)
 and update api/fixtures/.
@@ -158,8 +158,16 @@ class ApiError(BaseModel):
     retryable: bool
 
 
+class StainSide(StrEnum):
+    """The side that was up in the first capture, or the other one, seen after the garments were turned over."""
+
+    FRONT = "front"
+    BACK = "back"
+
+
 class Stain(BaseModel):
     level: StainLevel
+    side: StainSide | None = Field(default=None, description="only for a stain; back only if the back was seen")
     location: str | None = None
     kind: str | None = None
 
@@ -287,14 +295,21 @@ class FramesRequest(BaseModel):
     images_b64: list[str] = Field(
         min_length=1,
         max_length=MAX_FRAMES,
-        description="JPEG frames of the same view, a moment apart, sharpest first",
+        description="the front: JPEG frames of the same view, a moment apart; zones refer to the first one",
+    )
+    back_images_b64: list[str] = Field(
+        default_factory=list,
+        max_length=MAX_FRAMES,
+        description="the same garments turned over where they lay; empty when the back was skipped",
     )
     lang: Lang = "el"
 
-    @field_validator("images_b64")
+    @field_validator("images_b64", "back_images_b64")
     @classmethod
-    def frames_fit(cls, frames: list[str]) -> list[str]:
-        if any(not frame for frame in frames) or sum(map(len, frames)) > MAX_IMAGES_B64_CHARS:
+    def frames_fit(cls, frames: list[str], info: ValidationInfo) -> list[str]:
+        # Both sides together stay under the limit: the front is validated first, so it is in info.data.
+        earlier = info.data.get("images_b64", []) if info.field_name == "back_images_b64" else []
+        if any(not frame for frame in frames) or sum(map(len, [*earlier, *frames])) > MAX_IMAGES_B64_CHARS:
             raise ValueError("frames empty or too large")
         return frames
 

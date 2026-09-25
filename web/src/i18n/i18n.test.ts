@@ -127,3 +127,20 @@ describe('garment numbers', () => {
     expect(loads).toContain('Εκτός πλυντηρίου μένει το πέμπτο.');
   });
 });
+
+describe('stain on the back', () => {
+  const back = garment('g1', 'shirt', 'γαλάζιο', { stain: { level: 'likely', side: 'back', location: 'πλάτη' } });
+  const front = garment('g1', 'shirt', 'γαλάζιο', { stain: { level: 'likely', side: 'front' } });
+
+  it('says the stain is on the back, and to turn the garment over for the close-up', () => {
+    expect(el.stainIntro(back, 1)).toContain('στην πίσω πλευρά: πλάτη');
+    expect(el.stainCloseup(back)).toMatch(/^Γύρισε το πουκάμισο από την πίσω πλευρά/);
+    expect(el.careFindStain(back)).toMatch(/^Ο λεκές είναι στην πίσω πλευρά\./);
+  });
+
+  it('says nothing about sides for a stain on the front', () => {
+    expect(el.stainIntro(front, 1)).not.toContain('πίσω');
+    expect(el.stainCloseup(front)).not.toContain('πίσω');
+    expect(el.careFindStain(front)).not.toContain('πίσω');
+  });
+});

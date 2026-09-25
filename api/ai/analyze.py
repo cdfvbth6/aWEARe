@@ -26,14 +26,18 @@ def decode_image(image_b64: str) -> Image:
 
 
 def analyze_frames(request: AnalyzeRequest) -> Inventory:
-    images = [decode_image(frame) for frame in request.images_b64]  # every frame, before the model is called
+    front = [decode_image(frame) for frame in request.images_b64]  # every frame, before the model is called
+    back = [decode_image(frame) for frame in request.back_images_b64]
+    frames = f"Frames 1 to {len(front)}: the front of the clothes."
+    if back:
+        frames += f" Frames {len(front) + 1} to {len(front) + len(back)}: the same clothes turned over where they lay."
     analysis = complete(
         system=prompts.load("analyze", request.lang),
-        prompt=f"List the garments in these {len(images)} frames.",
+        prompt=f"{frames} List the garments.",
         output=LlmAnalysis,
         effort=EFFORT,
-        images=images,
+        images=[*front, *back],
         check=lambda result: require_language(request.lang, analysis_texts(result)),
     )
-    detected = [to_detected(g) for g in analysis.garments]
+    detected = [to_detected(g, back_seen=bool(back)) for g in analysis.garments]
     return Inventory(items=assign_ids(detected), frame_issues=analysis.frame_issues)

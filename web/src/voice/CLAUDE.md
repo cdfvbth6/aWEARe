@@ -1,10 +1,12 @@
 # Voice & UX (A)
 
 ## App flow (`flow.ts`: pure transition function; `useVoiceFlow.ts` runs its effects)
-IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → ANALYZING → CONFIRM → RECOMMEND → LOCATE → CARE → (SHOP) → DONE
+IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → FLIP → ANALYZING → CONFIRM → RECOMMEND → LOCATE → CARE → (SHOP) → DONE
 - ASK_PLACE: "σε ποια πόλη θα είσαι σήμερα"; the words go to `/api/recommend` as `place` for the weather,
   "παράλειψη" skips it. The recommendation then starts with the day's weather (`weatherSummary`), or says it
   was not found.
+- FLIP: after the front, turn every garment over where it lies and film the back; "προσπέρασε" / "μόνο μπροστά"
+  analyses the front alone (the same `skip` command as in ASK_PLACE, acting per step).
 - ACCESS, only when the browser has not granted camera and microphone yet: say what is coming
   (`accessPrompt`), wait until our speech ends, then let the browser ask once for both (`requestAccess`).
   While its dialog is up we stay silent on purpose (no working ticks), so TalkBack reads it: the one
@@ -14,6 +16,10 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → ANALYZING → C
 - CAPTURE: a tap films. The camera's live hints (a fix on the phone, a framing problem or the garment
   count from the live view, "recording") are spoken while filming and never change what "επανάλαβε" repeats. Leaving CAPTURE in any way turns the camera off. If too
   dark, speak a hint and don't send.
+- FLIP: after the front, "turn every garment over where it lies" and a second capture of the back, since a
+  stain can be behind. The front frames wait in memory only (`frontFrames`) and leave the state when both go
+  to analyze. "προσπέρασε" analyses the front alone, and the inventory then says honestly that only the
+  front was looked at. A stain on the back is said as such, and stain pointing asks to turn the garment over.
 - CONFIRM: read the inventory grouped by category, then that the garments are numbered from the top left;
   "ναι" continues, "όχι" re-captures.
 - Garment numbers: a garment's number is its place in the inventory (the backend's reading order), the same
