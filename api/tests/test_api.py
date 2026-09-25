@@ -15,7 +15,7 @@ def client() -> TestClient:
 
 
 def test_fixtures_are_consistent():
-    inventory, recommendation = load_fixtures()
+    inventory, recommendation, _ = load_fixtures()
     assert set(recommendation.outfit) <= {item.id for item in inventory.items}
     # The demo case: two near-identical shirts, one stained, and the other one is chosen.
     shirts = [item for item in inventory.items if item.category == "shirt"]
@@ -32,7 +32,7 @@ def test_analyze_returns_fixture_with_backend_ids(client: TestClient):
     response = client.post("/api/analyze", json={"images_b64": [SECRET], "lang": "el"})
     assert response.status_code == 200
     body = response.json()
-    fixture = load_fixtures()[0].model_dump(mode="json", exclude_none=True)
+    fixture = load_fixtures().inventory.model_dump(mode="json", exclude_none=True)
     assert body == fixture  # the fixture is already in canonical reading order
     assert "cleaning_tip" not in body["items"][1]  # None fields are left out
 
@@ -119,3 +119,18 @@ def test_cors_allows_only_configured_origins(client: TestClient):
 
     assert preflight("http://localhost:5173").headers.get("access-control-allow-origin") == "http://localhost:5173"
     assert "access-control-allow-origin" not in preflight("https://evil.example").headers
+
+
+def test_care_label_returns_fixture(client: TestClient):
+    response = client.post("/api/care-label", json={"images_b64": [SECRET], "lang": "el"})
+    assert response.status_code == 200
+    assert response.json() == {
+        "readable": True,
+        "wash_temp_c": 30,
+        "symbols": ["machine_wash", "no_bleach", "do_not_tumble_dry", "iron_low"],
+    }
+
+
+def test_care_label_rejects_missing_frames_as_bad_image(client: TestClient):
+    response = client.post("/api/care-label", json={"images_b64": []})
+    assert response.json() == {"code": "bad_image", "retryable": False}

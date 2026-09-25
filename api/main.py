@@ -7,6 +7,7 @@ images or transcripts; log only method, path, status, timing and error codes.
 import os
 import time
 from pathlib import Path
+from typing import NamedTuple
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -15,6 +16,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from ai.analyze import analyze_frames
+from ai.care_label import read_care_label
 from ai.llm import AiError
 from ai.recommend import recommend_outfit
 from logs import log_request
@@ -23,6 +25,8 @@ from models import (
     RETRYABLE,
     AnalyzeRequest,
     ApiError,
+    CareLabel,
+    CareLabelRequest,
     ErrorCode,
     Health,
     Inventory,
@@ -54,11 +58,23 @@ def error_response(status: int, code: ErrorCode) -> JSONResponse:
     return JSONResponse(status_code=status, content=body.model_dump(mode="json"))
 
 
-def load_fixtures() -> tuple[Inventory, Recommendation]:
+class Fixtures(NamedTuple):
+    inventory: Inventory
+    recommendation: Recommendation
+    care_label: CareLabel
+
+
+def load_fixtures() -> Fixtures:
     """Validated at startup, so fixtures can never drift from the contract."""
-    inventory = Inventory.model_validate_json((FIXTURES / "analyze.json").read_text(encoding="utf-8"))
-    recommendation = Recommendation.model_validate_json((FIXTURES / "recommend.json").read_text(encoding="utf-8"))
-    return inventory, recommendation
+
+    def read(name: str) -> str:
+        return (FIXTURES / f"{name}.json").read_text(encoding="utf-8")
+
+    return Fixtures(
+        inventory=Inventory.model_validate_json(read("analyze")),
+        recommendation=Recommendation.model_validate_json(read("recommend")),
+        care_label=CareLabel.model_validate_json(read("care_label")),
+    )
 
 
 def create_app(mock: bool | None = None, origins: list[str] | None = None) -> FastAPI:
@@ -116,12 +132,16 @@ def create_app(mock: bool | None = None, origins: list[str] | None = None) -> Fa
     def analyze(request: AnalyzeRequest) -> Inventory:
         if fixtures is None:
             return analyze_frames(request)
-        inventory = fixtures[0]
+        inventory = fixtures.inventory
         return Inventory(items=assign_ids(inventory.items), frame_issues=inventory.frame_issues)
 
     @app.post("/api/recommend", response_model_exclude_none=True, responses=ERROR_RESPONSES)
     def recommend(request: RecommendRequest) -> Recommendation:
-        return fixtures[1] if fixtures else recommend_outfit(request)
+        return fixtures.recommendation if fixtures else recommend_outfit(request)
+
+    @app.post("/api/care-label", response_model_exclude_none=True, responses=ERROR_RESPONSES)
+    def care_label(request: CareLabelRequest) -> CareLabel:
+        return fixtures.care_label if fixtures else read_care_label(request)
 
     return app
 

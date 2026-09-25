@@ -55,15 +55,35 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/care-label": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Care Label */
+        post: operations["care_label_api_care_label_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** AnalyzeRequest */
+        /**
+         * AnalyzeRequest
+         * @description Frames of the clothes; zones refer to the first frame.
+         */
         AnalyzeRequest: {
             /**
              * Images B64
-             * @description JPEG frames of the same view, a moment apart; zones refer to the first one
+             * @description JPEG frames of the same view, a moment apart, sharpest first
              */
             images_b64: string[];
             /**
@@ -82,6 +102,44 @@ export interface components {
             /** Retryable */
             retryable: boolean;
         };
+        /** CareLabel */
+        CareLabel: {
+            /**
+             * Readable
+             * @description false when no care label could be read in the frames
+             */
+            readable: boolean;
+            /**
+             * Wash Temp C
+             * @description maximum wash temperature printed on the label
+             */
+            wash_temp_c?: number | null;
+            /** Symbols */
+            symbols: components["schemas"]["CareSymbol"][];
+        };
+        /**
+         * CareLabelRequest
+         * @description Close-up frames of one garment's care label.
+         */
+        CareLabelRequest: {
+            /**
+             * Images B64
+             * @description JPEG frames of the same view, a moment apart, sharpest first
+             */
+            images_b64: string[];
+            /**
+             * Lang
+             * @default el
+             * @enum {string}
+             */
+            lang: "el" | "en";
+        };
+        /**
+         * CareSymbol
+         * @description ISO 3758 care symbols, as codes: web/src/i18n/ says them. The temperature is a separate field.
+         * @enum {string}
+         */
+        CareSymbol: "machine_wash" | "hand_wash" | "do_not_wash" | "bleach_ok" | "no_bleach" | "tumble_dry_low" | "tumble_dry_normal" | "do_not_tumble_dry" | "line_dry" | "dry_flat" | "iron_low" | "iron_medium" | "iron_high" | "do_not_iron" | "dry_clean" | "do_not_dry_clean";
         /**
          * Category
          * @enum {string}
@@ -330,6 +388,93 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Recommendation"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Gateway Timeout */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    care_label_api_care_label_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CareLabelRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareLabel"];
                 };
             };
             /** @description Bad Request */

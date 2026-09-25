@@ -1,4 +1,4 @@
-"""API contract v0.2: the single source of truth for request and response shapes.
+"""API contract v0.3: the single source of truth for request and response shapes.
 
 Change it only in its own PR, and in that PR regenerate web/src/api/schema.ts (npm run gen:api)
 and update api/fixtures/.
@@ -160,11 +160,11 @@ class Recommendation(BaseModel):
     warnings: list[str]
 
 
-class AnalyzeRequest(BaseModel):
+class FramesRequest(BaseModel):
     images_b64: list[str] = Field(
         min_length=1,
         max_length=MAX_FRAMES,
-        description="JPEG frames of the same view, a moment apart; zones refer to the first one",
+        description="JPEG frames of the same view, a moment apart, sharpest first",
     )
     lang: Lang = "el"
 
@@ -174,6 +174,58 @@ class AnalyzeRequest(BaseModel):
         if any(not frame for frame in frames) or sum(map(len, frames)) > MAX_IMAGES_B64_CHARS:
             raise ValueError("frames empty or too large")
         return frames
+
+
+class AnalyzeRequest(FramesRequest):
+    """Frames of the clothes; zones refer to the first frame."""
+
+
+class CareLabelRequest(FramesRequest):
+    """Close-up frames of one garment's care label."""
+
+
+class CareSymbol(StrEnum):
+    """ISO 3758 care symbols, as codes: web/src/i18n/ says them. The temperature is a separate field."""
+
+    MACHINE_WASH = "machine_wash"
+    HAND_WASH = "hand_wash"
+    DO_NOT_WASH = "do_not_wash"
+    BLEACH_OK = "bleach_ok"
+    NO_BLEACH = "no_bleach"
+    TUMBLE_DRY_LOW = "tumble_dry_low"
+    TUMBLE_DRY_NORMAL = "tumble_dry_normal"
+    DO_NOT_TUMBLE_DRY = "do_not_tumble_dry"
+    LINE_DRY = "line_dry"
+    DRY_FLAT = "dry_flat"
+    IRON_LOW = "iron_low"
+    IRON_MEDIUM = "iron_medium"
+    IRON_HIGH = "iron_high"
+    DO_NOT_IRON = "do_not_iron"
+    DRY_CLEAN = "dry_clean"
+    DO_NOT_DRY_CLEAN = "do_not_dry_clean"
+
+
+# Wash temperatures printed on care labels, in °C.
+WASH_TEMPERATURES = (20, 30, 40, 50, 60, 70, 95)
+
+
+class CareLabel(BaseModel):
+    readable: bool = Field(description="false when no care label could be read in the frames")
+    wash_temp_c: int | None = Field(default=None, description="maximum wash temperature printed on the label")
+    symbols: list[CareSymbol]
+
+    @field_validator("symbols", mode="before")
+    @classmethod
+    def drop_unknown_symbols(cls, value: object) -> object:
+        if isinstance(value, list):
+            return [symbol for symbol in value if symbol in {*CareSymbol}]
+        return value
+
+    @field_validator("wash_temp_c", mode="before")
+    @classmethod
+    def printed_temperatures_only(cls, value: object) -> object:
+        # A misread number is worse than none: the user would wash at it.
+        return value if value in WASH_TEMPERATURES else None
 
 
 class RecommendRequest(BaseModel):
