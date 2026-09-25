@@ -23,8 +23,8 @@ def test_a_stain_gap_offers_the_same_category_or_a_service():
     assert offer.category is None and offer.partner == "Καθαριστήριο Φροντίδα"  # cheaper than a new shirt
 
 
-def test_a_warm_layer_gap_offers_a_jacket():
-    assert ask({"kind": "warm_layer", "category": "jacket"}).offers[0].category == "jacket"
+def test_a_warm_layer_gap_offers_the_cheapest_layer_of_any_kind():
+    assert ask({"kind": "warm_layer"}).offers[0].name == "ελαφρύ μπουφάν"  # before the cardigan and the raincoat
 
 
 def test_recurring_gaps_from_the_profile_come_after_todays_and_the_list_stays_short():

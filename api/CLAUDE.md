@@ -1,6 +1,6 @@
 # Backend & privacy (D)
 
-## Contract v0.14 (`models.py`, the only definition of every shape)
+## Contract v0.15 (`models.py`, the only definition of every shape)
 - `POST /api/analyze` `{images_b64, back_images_b64, lang}` → `Inventory`. `back_images_b64` (optional) is the
   same view with every garment turned over where it lay; `Stain.side` is then front or back, and without it
   always front. Both sides share one size limit. One to `MAX_FRAMES` frames of the same view from a

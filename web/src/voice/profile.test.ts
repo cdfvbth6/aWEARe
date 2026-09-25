@@ -37,12 +37,19 @@ describe('on-device profile', () => {
   it('a gap seen on enough days recurs, and a core kind never seen counts as missing', () => {
     const profile = createProfile(memory());
     profile.enable();
-    const noJacket = { ...DEMO_INVENTORY, items: DEMO_INVENTORY.items.filter((item) => item.category !== 'jacket') };
+    const noLayer = { ...DEMO_INVENTORY, items: DEMO_INVENTORY.items.filter((item) => item.category !== 'cardigan') };
     for (let day = 0; day < Math.max(RECURRING_FROM, MISSING_AFTER); day++) {
-      profile.noteClothes(noJacket);
+      profile.noteClothes(noLayer);
       profile.noteGaps([{ kind: 'more_formal' }, { kind: 'more_formal' }]); // twice in a day counts once
     }
     expect(profile.recurring()).toEqual([{ kind: 'more_formal' }, { kind: 'missing', category: 'jacket' }]);
+  });
+
+  it('any layer counts for the core: a cardigan means no jacket is missing', () => {
+    const profile = createProfile(memory());
+    profile.enable();
+    for (let day = 0; day < MISSING_AFTER; day++) profile.noteClothes(DEMO_INVENTORY); // a cardigan, no jacket
+    expect(profile.recurring()).toEqual([]);
   });
 
   it('"ξέχασέ με" deletes it all, and a broken storage never throws', () => {

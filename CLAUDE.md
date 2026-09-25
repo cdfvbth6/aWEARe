@@ -174,3 +174,6 @@ updated if shapes changed.
 - 2026-09-25: stains, Step 2 first (no own photos yet, and no fine-tuning of Sonnet or new OpenAI users): our own
   MediaPipe detector, trained in Colab (`ml/stain_detector.ipynb`) on the CC0 Fabric Stain Dataset, tried on the
   close-up before the model is asked. Combining it with a better Sonnet prompt (Step 1) comes later. [PROVISIONAL]
+- 2026-09-25: contract v0.15, more garment categories, since sweaters, shorts or coats were heard as a
+  "μπλούζα", a "παντελόνι" or a "ζακέτα": knitwear, four layers ("jacket" is now μπουφάν, "cardigan" the
+  ζακέτα), shorts, leggings, a jumpsuit and accessories. Accessories are never needed for an outfit. [PROVISIONAL]

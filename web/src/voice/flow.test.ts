@@ -745,7 +745,7 @@ describe('shopping ideas (Step 4) and the on-device profile', () => {
     demo: true,
     offers: [
       { partner: 'Ψιχάλα', name: 'ομπρέλα τσέπης', color: 'μαύρη', category: null, price_eur: 14, reason: 'rain' as const },
-      { partner: 'Λινό και Μαλλί', name: 'σακάκι', color: null, category: 'jacket' as const, price_eur: 119.5, reason: 'more_formal' as const },
+      { partner: 'Λινό και Μαλλί', name: 'σακάκι', color: null, category: 'blazer' as const, price_eur: 119.5, reason: 'more_formal' as const },
     ],
   };
 

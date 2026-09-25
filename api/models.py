@@ -1,4 +1,4 @@
-"""API contract v0.14: the single source of truth for request and response shapes.
+"""API contract v0.15: the single source of truth for request and response shapes.
 
 Change it only in its own PR, and in that PR regenerate web/src/api/schema.ts (npm run gen:api)
 and update api/fixtures/.
@@ -26,14 +26,31 @@ STAIN_GRID = 5
 
 
 class Category(StrEnum):
+    """What the garment is. The analyze prompt says what each one covers, the stylist rules (ai/stylist.py) where it
+    goes in an outfit, and web/src/i18n/ how it is said."""
+
     SHIRT = "shirt"
     TSHIRT = "tshirt"
+    SWEATER = "sweater"
+    HOODIE = "hoodie"
+    CARDIGAN = "cardigan"
+    JACKET = "jacket"
+    BLAZER = "blazer"
+    COAT = "coat"
+    VEST = "vest"
     TROUSERS = "trousers"
     JEANS = "jeans"
-    JACKET = "jacket"
-    DRESS = "dress"
+    SHORTS = "shorts"
+    LEGGINGS = "leggings"
     SKIRT = "skirt"
+    DRESS = "dress"
+    JUMPSUIT = "jumpsuit"
     SHOES = "shoes"
+    TIE = "tie"
+    BELT = "belt"
+    SCARF = "scarf"
+    HAT = "hat"
+    BAG = "bag"
     OTHER = "other"
 
 
@@ -244,7 +261,7 @@ class GapKind(StrEnum):
 
     MORE_FORMAL = "more_formal"  # nothing formal enough for the occasion
     MORE_CASUAL = "more_casual"  # nothing relaxed enough, e.g. for the gym
-    WARM_LAYER = "warm_layer"  # a cool evening and no free jacket
+    WARM_LAYER = "warm_layer"  # a cool evening and nothing free to wear on top
     RAIN = "rain"  # likely rain
     UNSTAINED = "unstained"  # the only item of a category has a stain
     MISSING = "missing"  # never seen in the user's clothes (from the on-device profile only)

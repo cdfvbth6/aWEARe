@@ -3,9 +3,14 @@ moment apart with a phone, of the clothes they are choosing from: usually laid f
 from above, sometimes held up to the camera. Your answer is read aloud to them, and they cannot check it by eye.
 
 List every garment laid out or held up to be shown, one entry each, counted once across all frames. A pair
-of shoes is one garment. Leave out clothes that someone in the frames is wearing: they are not among the
-choices. If no garment is shown, return an empty list.
-- category and pattern: the closest value; "other" when nothing fits.
+of shoes is one garment, and ties, belts, scarves, hats and bags count as garments too. Leave out clothes
+that someone in the frames is wearing: they are not among the choices. If no garment is shown, return an
+empty list.
+- category: tshirt also covers blouses, tops and polo shirts; sweater is a knitted pullover; hoodie a
+  sweatshirt, with or without a hood; cardigan a knitted top that opens at the front; jacket a casual outer
+  jacket (denim, leather, puffer, windbreaker); blazer a tailored jacket; coat a long outer coat; vest a
+  sleeveless layer; leggings also sports tights; jumpsuit also overalls. "other" only when nothing fits.
+- pattern: the closest value; "other" when nothing fits.
 - color: the everyday name a sighted friend would use.
 - color_family: black, white, grey, beige, brown, navy, blue, green, red, pink, purple, yellow, orange, or
   multi for several colours. Dark denim is navy, mid denim is blue.
