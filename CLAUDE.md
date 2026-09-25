@@ -1,4 +1,4 @@
-# aWEARe — CLAUDE.md
+# aWEARe: CLAUDE.md
 
 <!--
 Notes for humans (block-level HTML comments are stripped before Claude reads this file, so they cost no context):
@@ -6,8 +6,7 @@ Notes for humans (block-level HTML comments are stripped before Claude reads thi
 - Keep this file under ~200 lines. Once code exists, trim what Claude can read from the code
   (layout, dependency lists) and keep rules, pitfalls and rationale.
 - Each teammate adds a git-ignored CLAUDE.local.md with one line, e.g. "My role: A (Voice & UX)".
-- From the handwritten notes: "wrinkled / needs ironing" and "inside-out / seams" were read with some doubt,
-  and "Μαζί όλα και…" was unreadable. Clarify and edit the Roadmap.
+- Plan, status, Roadmap, open questions and changelog live in PROGRESS.md, not here.
 -->
 
 ## What we're building
@@ -18,10 +17,11 @@ the user find each item by position and touch. Nothing is kept between sessions.
 Built by a team of 4 at Open Hackathon Athens: a reliable demo beats extra features.
 
 ## Before every task
+- Read PROGRESS.md: who is on what, what is left, open questions and recent changes.
 - Read the teammate's role (A/B/C/D) from CLAUDE.local.md. If it's missing, ask before editing.
 - Edit only that role's area (see Layout); D may touch everything during the Step 0 scaffold.
   If another area needs a change, say so and propose it instead of making it.
-- Prioritize the lowest unfinished Step in the Roadmap; work on later Steps only when asked.
+- Prioritize the lowest unfinished Step in the Roadmap (PROGRESS.md); work on later Steps only when asked.
 - For changes spanning more than one file, propose a short plan first.
 - If a [PROVISIONAL] choice looks wrong, raise it; don't switch silently.
 
@@ -37,6 +37,16 @@ Built by a team of 4 at Open Hackathon Athens: a reliable demo beats extra featu
 8. The contract (`api/models.py` + `contracts/fixtures/`) is shared: change it only in its own PR,
    and regenerate the web types and update the fixtures in that same PR.
 9. Suggestions from the user's own clothes must never be influenced by sponsored content (future Steps).
+
+## Code & docs rules (IMPORTANT)
+- Single source of truth: every type, constant, string, rule and doc fact lives in exactly one place;
+  everything else imports it or links to it. Never copy it. If you find a duplicate, merge it into one.
+- No bloat: write only what the current task needs. No speculative abstractions, unused options,
+  dead or commented-out code. Delete what is no longer used.
+- Log every change: add a Changelog line to PROGRESS.md in the same commit, and update the Status board
+  and Roadmap there if they changed.
+- Never use double dashes (— or --) in any text: docs, comments, UI strings, commit and PR messages.
+  Use a colon, comma or period instead. CLI flags such as `--host` are code, not text.
 
 ## Layout & ownership
 ```
@@ -135,38 +145,14 @@ Enums stay English and are translated in `web/src/i18n/`. Free-text fields come 
 - CORS: allow only the web origin(s) from env.
 - Keep `MOCK=1` working at all times: it's how the other three unblock themselves.
 
-## Roadmap (current: Step 0)
-**Step 0 — Core loop (demo must-have)**
-- [ ] Scaffold, Pydantic contract + fixtures, MOCK mode, HTTPS deploy (D)
-- [ ] Tap-to-talk, STT/TTS, flow state machine, "επανάλαβε" (A)
-- [ ] Capture, brightness check, JPEG compression (B)
-- [ ] Analyze prompt (type, color, pattern, count, stains + tip); stylist with cleaner-duplicate rule (C)
-- [ ] End-to-end on a phone, eyes-free, mocks off (all)
-
-**Step 1 — Context**
-- [ ] Weather + whole-day advice (D service, C prompt)
-- [ ] Mood in the recommendation (A input, C prompt)
-- [ ] Voice search "βρες μακρύ παντελόνι" → position + tactile cue (A, C)
-- [ ] Care-label symbols + wash temperature (B close-up mode, C prompt)
-- [ ] "πιο αργά", "σταμάτα", vibration (A)
-
-**Step 2 — Real-time & reliability**
-- [ ] Live detection + framing hints: the "perfect photo" (B)
-- [ ] Wrinkled → "θέλει σιδέρωμα"; inside-out via seams (C)
-- [ ] Own dataset + fine-tune (B)
-- [ ] Low confidence → offer a volunteer video call via Jitsi (D, A)
-- [ ] MediaPipe hand guidance to the chosen item (B)
-
-**Step 3 — Memory & native app (after the hackathon):** favorites, a note per garment, Capacitor app.
-Opt-in and on-device only: store embeddings + text, never images; deletable by voice.
-
-**Step 4 — Platform & business (pitch only, don't build):** chat, community, ordering clothes, ads,
-volunteer network. Needs accounts + DB, so it must be a separate opt-in product.
+## Roadmap & progress
+See PROGRESS.md: Status board, Next up, Roadmap (Steps 0 to 4), Open questions and Changelog.
 
 ## Git workflow
 - Branch per task: `a/voice-flow`, `c/stylist-rules`. Small PRs, squash-merge, `main` always deployable.
 - Conventional commits: `feat(voice): …`, `fix(api): …`.
-- Before a PR: lint and tests pass; Roadmap checkboxes and Decision log updated if needed.
+- Before a PR: lint and tests pass; PROGRESS.md updated (Changelog line, Status board, Roadmap);
+  Decision log updated if a decision changed.
 - Never commit `.env`, photos of real users, or model weights over 50 MB.
 
 ## Commands (fill in after the scaffold)
@@ -186,4 +172,4 @@ cd api && pytest
 
 ## Decision log
 - 2026-09-25: web app (not native) for the hackathon; FastAPI; one vision LLM behind an adapter; no DB. [PROVISIONAL]
-- Open: demo language (el-GR vs en-US) · LLM provider · YOLOE vs LLM-only counting · MediaPipe scope.
+- 2026-09-25: plan, status and changelog live only in PROGRESS.md. Open questions are listed there too.
