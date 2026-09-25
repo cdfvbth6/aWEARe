@@ -6,14 +6,20 @@ export type Speaker = {
   cancel(): void;
   /** Applies to utterances spoken from now on. */
   setRate(rate: number): void;
+
+  /** Resolves once nothing is speaking or queued, e.g. before a system dialog that TalkBack must read. */
+  idle(): Promise<void>;
 };
 
 // Chrome drops an utterance queued right after cancelling one that was playing; wait this long first.
 const AFTER_CANCEL_MS = 100;
+/** How often idle() checks, and how long at most it waits: a stuck engine must not block the flow. */
+const IDLE_POLL_MS = 100;
+export const IDLE_MAX_WAIT_MS = 15_000;
 
 export function createSpeaker(lang: string): Speaker {
   const synth = typeof window !== 'undefined' ? window.speechSynthesis : undefined;
-  if (!synth) return { speak() {}, cancel() {}, setRate() {} };
+  if (!synth) return { speak() {}, cancel() {}, setRate() {}, idle: () => Promise.resolve() };
 
   // Chrome can garbage-collect an utterance mid-speech unless something holds a reference.
   const alive = new Set<SpeechSynthesisUtterance>();
@@ -54,6 +60,15 @@ export function createSpeaker(lang: string): Speaker {
     },
     setRate(next) {
       rate = next;
+    },
+    idle() {
+      const until = Date.now() + IDLE_MAX_WAIT_MS;
+      // A speak() still waiting out AFTER_CANCEL_MS is not in the engine yet: count it as busy.
+      const busy = () => synth.speaking || synth.pending || Date.now() < interruptedAt + AFTER_CANCEL_MS;
+      return new Promise((resolve) => {
+        const check = () => (!busy() || Date.now() >= until ? resolve() : setTimeout(check, IDLE_POLL_MS));
+        check();
+      });
     },
   };
 }

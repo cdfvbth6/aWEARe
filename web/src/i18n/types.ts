@@ -1,6 +1,6 @@
 import type { CareSymbol, FailureCode, FrameIssue, Garment } from '../api/client';
 import type { SearchVocabulary } from '../voice/search';
-import type { CaptureHint, Command, Phase } from '../voice/types';
+import type { Command, DeviceIssue, Phase } from '../voice/types';
 
 export type Messages = {
   /** BCP-47 tag for speechSynthesis and SpeechRecognition. */
@@ -12,14 +12,20 @@ export type Messages = {
   /** Spoken phrases the user can say; matched after normalize() in voice/commands.ts. */
   commands: Record<Command, string[]>;
 
+  /** Before the browser's permission dialog, which TalkBack then reads. */
+  accessPrompt: string;
+  /** Camera and microphone refused: how to allow them. */
+  accessDenied: string;
   askOccasion: string;
   occasionAck: (occasion: string) => string;
   captureInstructions: string;
   tooDark: string;
   noCamera: string;
   captureError: string;
-  /** Live guidance while filming, at most one every few seconds. */
-  captureHints: Record<CaptureHint, string>;
+  /** Live guidance while filming, at most one every few seconds. Framing problems use frameIssues. */
+  captureHints: Record<DeviceIssue | 'recording', string>;
+  /** How many garments the live view sees while filming. */
+  liveCount: (garments: number) => string;
   analyzing: string;
   stillWorking: string;
   noClothes: string;

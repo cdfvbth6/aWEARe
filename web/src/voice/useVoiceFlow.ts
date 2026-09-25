@@ -101,6 +101,16 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang) {
               dispatch({ type: 'LABEL_FAILED', requestId: effect.requestId, code: failureCode('care-label', error) }),
           );
           break;
+        case 'requestAccess':
+          // After our own speech, so TalkBack reads the browser's dialog on its own.
+          void speaker
+            .idle()
+            .then(() => api.requestAccess())
+            .then(
+              (granted) => dispatch({ type: 'ACCESS_RESULT', granted }),
+              () => dispatch({ type: 'ACCESS_RESULT', granted: false }),
+            );
+          break;
         case 'analyze':
           api.analyze({ images_b64: effect.framesB64, lang: effect.lang }).then(
             (inventory) => dispatch({ type: 'ANALYZED', requestId: effect.requestId, inventory }),
@@ -127,6 +137,9 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang) {
     const id = setInterval(() => io.current!.earcons.play('working'), WORKING_TICK_MS);
     return () => clearInterval(id);
   }, [busy]);
+
+  // Know the permission before the first tap, so a user who already allowed it is never asked again.
+  useEffect(() => depsRef.current.watchAccess((access) => dispatch({ type: 'ACCESS_STATE', access })), [dispatch]);
 
   // Any way out of the capture (frames taken, failure, "τέλος", idle timeout) turns the camera off.
   const capturing = state.capturing;

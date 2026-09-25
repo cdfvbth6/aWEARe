@@ -17,6 +17,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from ai.analyze import analyze_frames
 from ai.care_label import read_care_label
+from ai.live import look
 from ai.llm import AiError
 from ai.recommend import recommend_outfit
 from logs import log_request
@@ -30,6 +31,8 @@ from models import (
     ErrorCode,
     Health,
     Inventory,
+    LiveRequest,
+    LiveView,
     Recommendation,
     RecommendRequest,
     assign_ids,
@@ -40,6 +43,8 @@ DEFAULT_ORIGINS = "http://localhost:5173"
 # The frames plus a little JSON around them; larger bodies are refused before they are read.
 MAX_BODY_BYTES = MAX_IMAGES_B64_CHARS + 64_000
 
+# Request fields that carry images: their validation errors are bad_image.
+IMAGE_FIELDS = {"images_b64", "image_b64"}
 # Every failure status the api can return, all with an ApiError body.
 ERROR_RESPONSES = {status: {"model": ApiError} for status in (400, 413, 422, 500, 502, 503, 504)}
 
@@ -62,6 +67,7 @@ class Fixtures(NamedTuple):
     inventory: Inventory
     recommendation: Recommendation
     care_label: CareLabel
+    live_view: LiveView
 
 
 def load_fixtures() -> Fixtures:
@@ -74,6 +80,7 @@ def load_fixtures() -> Fixtures:
         inventory=Inventory.model_validate_json(read("analyze")),
         recommendation=Recommendation.model_validate_json(read("recommend")),
         care_label=CareLabel.model_validate_json(read("care_label")),
+        live_view=LiveView.model_validate_json(read("live")),
     )
 
 
@@ -117,7 +124,7 @@ def create_app(mock: bool | None = None, origins: list[str] | None = None) -> Fa
     @app.exception_handler(RequestValidationError)
     async def validation_error(_: Request, error: RequestValidationError):
         # Never echo the input back: it could be a whole image.
-        about_image = any("images_b64" in e["loc"] for e in error.errors())
+        about_image = any(IMAGE_FIELDS & set(e["loc"]) for e in error.errors())
         return error_response(422, ErrorCode.BAD_IMAGE if about_image else ErrorCode.BAD_REQUEST)
 
     @app.exception_handler(StarletteHTTPException)
@@ -142,6 +149,11 @@ def create_app(mock: bool | None = None, origins: list[str] | None = None) -> Fa
     @app.post("/api/care-label", response_model_exclude_none=True, responses=ERROR_RESPONSES)
     def care_label(request: CareLabelRequest) -> CareLabel:
         return fixtures.care_label if fixtures else read_care_label(request)
+
+    @app.post("/api/live", responses=ERROR_RESPONSES)
+    def live(request: LiveRequest) -> LiveView:
+        """Framing feedback while the user films; the web client calls it every few seconds."""
+        return fixtures.live_view if fixtures else look(request)
 
     return app
 

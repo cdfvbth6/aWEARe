@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { el } from '../i18n/el';
 import { initialState, isBusy, transition, type Effect, type FlowEvent, type FlowState } from './flow';
+import { DEFAULT_RATE } from './rate';
 import { DEMO_INVENTORY, DEMO_RECOMMENDATION } from './testData';
 import type { Inventory } from './types';
 
 /** Runs events in order and returns the final state plus the effects of the last event. */
-function run(events: FlowEvent[], from: FlowState = initialState('el')) {
+/** Most tests start with camera and microphone already allowed; 'access' below covers the rest. */
+function run(events: FlowEvent[], from: FlowState = initialState('el', { seq: 0, rate: DEFAULT_RATE, access: 'granted' })) {
   let state = from;
   let effects: Effect[] = [];
   for (const event of events) ({ state, effects } = transition(state, event));
@@ -64,14 +66,22 @@ describe('happy path', () => {
 
   it('speaks live guidance while filming, without changing what "επανάλαβε" repeats', () => {
     const filming = run([...toCapture, TAP]);
-    const { state, effects } = run([{ type: 'CAPTURE_HINT', hint: 'tilted' }], filming.state);
-    expect(spoken(effects)).toEqual([el.captureHints.tilted]);
-    expect(state.lastSpoken).toEqual(filming.state.lastSpoken);
-    expect(state.capturing).toBe(true);
+    const hints: [FlowEvent, string][] = [
+      [{ type: 'CAPTURE_HINT', hint: { kind: 'fix', issue: 'tilted' } }, el.captureHints.tilted],
+      [{ type: 'CAPTURE_HINT', hint: { kind: 'frame', issue: 'cut_off_left' } }, el.frameIssues.cut_off_left],
+      [{ type: 'CAPTURE_HINT', hint: { kind: 'count', garments: 3 } }, 'Βλέπω τρία ρούχα.'],
+      [{ type: 'CAPTURE_HINT', hint: { kind: 'recording' } }, el.captureHints.recording],
+    ];
+    for (const [event, text] of hints) {
+      const { state, effects } = run([event], filming.state);
+      expect(spoken(effects)).toEqual([text]);
+      expect(state.lastSpoken).toEqual(filming.state.lastSpoken);
+      expect(state.capturing).toBe(true);
+    }
   });
 
   it('ignores guidance that arrives after filming ended', () => {
-    const { effects } = run([...toAnalyzing, { type: 'CAPTURE_HINT', hint: 'shaky' }]);
+    const { effects } = run([...toAnalyzing, { type: 'CAPTURE_HINT', hint: { kind: 'fix', issue: 'shaky' } }]);
     expect(effects).toEqual([]);
   });
 
@@ -354,6 +364,12 @@ describe('care label', () => {
     expect(spoken(effects)).toEqual(spoken(run(toConfirm).effects));
   });
 
+  it('without camera access yet: the access step comes first', () => {
+    const { state, effects } = run([{ type: 'LONG_PRESS' }, heard('ετικέτα')], initialState('el'));
+    expect(state.phase).toBe('ACCESS');
+    expect(find(effects, 'requestAccess')).toBeDefined();
+  });
+
   it('not while the app is busy', () => {
     const { state, effects } = run([...toAnalyzing, HOLD, heard('ετικέτα')]);
     expect(state.phase).toBe('ANALYZING');
@@ -364,5 +380,67 @@ describe('care label', () => {
     const readId = run(toReading).state.pendingRequest!;
     const ended = run([...toReading, HOLD, heard('τέλος')]).state;
     expect(transition(ended, { type: 'LABEL_READ', requestId: readId, label: { ...LABEL, symbols: [] } }).effects).toEqual([]);
+  });
+});
+
+describe('access', () => {
+  const unknown = initialState('el');
+  const types = (effects: Effect[]) => effects.map((effect) => effect.type);
+
+  it('before the browser asks, says what is coming, and asks only after that speech', () => {
+    const { state, effects } = run([TAP], unknown);
+    expect(state.phase).toBe('ACCESS');
+    expect(spoken(effects)).toEqual([el.accessPrompt]);
+    expect(types(effects)).toEqual(['stopSpeech', 'speak', 'requestAccess']);
+    expect(isBusy(state)).toBe(false); // no working ticks over the browser's dialog
+  });
+
+  it('once allowed, goes on to the occasion', () => {
+    const { state, effects } = run([TAP, { type: 'ACCESS_RESULT', granted: true }], unknown);
+    expect(state.phase).toBe('ASK_OCCASION');
+    expect(state.access).toBe('granted');
+    expect(spoken(effects)).toEqual([el.askOccasion]);
+  });
+
+  it('refused: says how to allow it, and a tap asks the browser again', () => {
+    const refused = run([TAP, { type: 'ACCESS_RESULT', granted: false }], unknown);
+    expect(refused.state.phase).toBe('ACCESS');
+    expect(spoken(refused.effects)).toEqual([el.accessDenied]);
+    const retry = run([TAP], refused.state);
+    expect(types(retry.effects)).toEqual(['stopSpeech', 'earcon', 'requestAccess']);
+  });
+
+  it('a tap while the browser is asking only stops our speech', () => {
+    const asking = run([TAP], unknown).state;
+    const { state, effects } = run([TAP], asking);
+    expect(types(effects)).toEqual(['stopSpeech']);
+    expect(state.requestingAccess).toBe(true);
+  });
+
+  it('already refused in the browser: says how to allow it without asking', () => {
+    const { state, effects } = run([{ type: 'ACCESS_STATE', access: 'denied' }, TAP], unknown);
+    expect(state.phase).toBe('ACCESS');
+    expect(spoken(effects)).toEqual([el.accessDenied]);
+    expect(types(effects)).not.toContain('requestAccess');
+  });
+
+  it('allowed in the site settings while waiting: carries on without a tap', () => {
+    const { state, effects } = run(
+      [{ type: 'ACCESS_STATE', access: 'denied' }, TAP, { type: 'ACCESS_STATE', access: 'granted' }],
+      unknown,
+    );
+    expect(state.phase).toBe('ASK_OCCASION');
+    expect(spoken(effects)).toEqual([el.askOccasion]);
+  });
+
+  it('already allowed: never asks, even after "τέλος" wipes the session', () => {
+    const { state } = run([{ type: 'ACCESS_STATE', access: 'granted' }, TAP, TAP, heard('τέλος'), TAP], unknown);
+    expect(state.phase).toBe('ASK_OCCASION');
+  });
+
+  it('ignores a late answer from the browser', () => {
+    const { state, effects } = run([{ type: 'ACCESS_RESULT', granted: true }], unknown);
+    expect(state.phase).toBe('IDLE');
+    expect(effects).toEqual([]);
   });
 });
