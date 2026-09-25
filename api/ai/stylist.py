@@ -1,8 +1,32 @@
-"""Hard stylist rules (golden rule: in code, not prompts). Pure functions: no network, no model."""
+"""Hard stylist rules (golden rule: in code, not prompts). Pure functions: no network, no model.
+
+The model proposes an outfit (ai/recommend.py) with its own taste; these rules decide only what must hold:
+- a stained garment gives way to an unstained one of the same category (a warning when there is none);
+- a wrinkled garment gives way to its unwrinkled twin, which looks the same;
+- one garment per category, and a top gets a bottom, and shoes, when there are any;
+- no clash: at most one patterned garment and one strong colour (neutrals and denim go with anything),
+  fixed with another garment of the same category when one is free, said as a warning otherwise.
+Formality alone never overrules the model's choice. When a swap changes how the outfit looks, the model's
+rationale is replaced, so the user never hears about a garment they are not wearing.
+"""
 
 import unicodedata
 
-from models import Category, Condition, Gap, GapKind, Garment, Inventory, Lang, Recommendation, StainLevel, Weather
+from models import (
+    Category,
+    ColorFamily,
+    Condition,
+    Fabric,
+    Gap,
+    GapKind,
+    Garment,
+    Inventory,
+    Lang,
+    Pattern,
+    Recommendation,
+    StainLevel,
+    Weather,
+)
 
 FormalityRange = tuple[int, int]
 
@@ -23,14 +47,45 @@ RAIN_WARNING_PROB = 50
 STAIN_RANK = {StainLevel.NONE: 0, StainLevel.POSSIBLE: 1, StainLevel.LIKELY: 2}
 TOPS = {Category.SHIRT, Category.TSHIRT}
 BOTTOMS = {Category.TROUSERS, Category.JEANS, Category.SKIRT}
-
-STAIN_SWAP_RATIONALE: dict[Lang, str] = {
-    "el": "Από δύο παρόμοια ρούχα διάλεξα αυτό χωρίς ορατό λεκέ.",
-    "en": "Of two similar items I chose the one with no visible stain.",
+# Colours that go with anything. Denim goes with anything too, whatever its shade (see _neutral). [PROVISIONAL]
+NEUTRALS = {
+    ColorFamily.BLACK,
+    ColorFamily.WHITE,
+    ColorFamily.GREY,
+    ColorFamily.BEIGE,
+    ColorFamily.BROWN,
+    ColorFamily.NAVY,
 }
-RULES_RATIONALE: dict[Lang, str] = {
-    "el": "Διάλεξα ρούχα που ταιριάζουν στην περίσταση, χωρίς ορατό λεκέ όπου γινόταν.",
-    "en": "I chose items that suit the occasion, with no visible stain where possible.",
+PATTERNED = {Pattern.STRIPED, Pattern.CHECKED, Pattern.PRINTED}
+
+# Why the model's rationale was replaced; the stain reasons are said first, being the ones that matter most.
+RATIONALES: dict[str, dict[Lang, str]] = {
+    "twin_stain": {
+        "el": "Από δύο παρόμοια ρούχα διάλεξα αυτό χωρίς ορατό λεκέ.",
+        "en": "Of two similar items I chose the one with no visible stain.",
+    },
+    "other_stain": {
+        "el": "Ένα ρούχο που είχα διαλέξει έχει λεκέ, οπότε το άλλαξα με άλλο της ίδιας κατηγορίας.",
+        "en": "One item I had picked has a stain, so I swapped it for another of the same kind.",
+    },
+    "clash": {
+        "el": "Διάλεξα ρούχα που ταιριάζουν στην περίσταση και δένουν μεταξύ τους στα χρώματα και τα σχέδια.",
+        "en": "I chose items that suit the occasion and go together in colour and pattern.",
+    },
+    "rules": {
+        "el": "Διάλεξα ρούχα που ταιριάζουν στην περίσταση και μεταξύ τους, χωρίς ορατό λεκέ όπου γινόταν.",
+        "en": "I chose items that suit the occasion and each other, with no visible stain where possible.",
+    },
+}
+CLASH_WARNINGS: dict[str, dict[Lang, str]] = {
+    "patterns": {
+        "el": "Έχει δύο ρούχα με σχέδια μαζί: αν θες πιο ήρεμο σύνολο, άλλαξε το ένα με μονόχρωμο.",
+        "en": "Two patterned items together: for a calmer look, swap one for a plain one.",
+    },
+    "colors": {
+        "el": "Έχει δύο έντονα χρώματα μαζί: αν θες πιο ήρεμο σύνολο, κράτα μόνο το ένα.",
+        "en": "Two strong colours together: for a calmer look, keep just one.",
+    },
 }
 
 
@@ -52,18 +107,79 @@ def _distance(garment: Garment, allowed: FormalityRange) -> int:
     return max(low - garment.formality, 0, garment.formality - high)
 
 
-def _best(candidates: list[Garment], allowed: FormalityRange, like: Garment | None = None) -> Garment:
-    """Lowest stain first, then closest formality, then not wrinkled (an identical twin that needs no ironing
-    wins), then the same color as `like`. Ties keep list order. Inside out does not count: it is fixed by hand."""
+def _neutral(garment: Garment) -> bool:
+    return garment.color_family in NEUTRALS or garment.fabric == Fabric.DENIM
+
+
+def _wrinkled(garment: Garment) -> bool:
+    return Condition.WRINKLED in garment.condition
+
+
+def _look(garment: Garment) -> tuple:
+    return (garment.category, garment.color_family, garment.pattern, garment.fabric, _plain(garment.color))
+
+
+def _twins(a: Garment, b: Garment) -> bool:
+    """They look the same: in the outfit the user would not tell them apart."""
+    return _look(a) == _look(b)
+
+
+def clashes(outfit: list[Garment]) -> list[str]:
+    """What does not go together: two patterned garments, or two strong colours of different families."""
+    found = []
+    if sum(g.pattern in PATTERNED for g in outfit) > 1:
+        found.append("patterns")
+    if len({g.color_family for g in outfit if not _neutral(g)}) > 1:
+        found.append("colors")
+    return found
+
+
+def _pick(candidates: list[Garment], outfit: list[Garment], allowed: FormalityRange) -> Garment:
+    """The candidate that fits best next to `outfit`: least stain, fewest clashes, closest formality, not
+    wrinkled. Ties keep inventory order."""
     return min(
         candidates,
-        key=lambda g: (
-            STAIN_RANK[g.stain.level],
-            _distance(g, allowed),
-            Condition.WRINKLED in g.condition,
-            0 if like is None or _plain(g.color) == _plain(like.color) else 1,
-        ),
+        key=lambda g: (STAIN_RANK[g.stain.level], len(clashes([*outfit, g])), _distance(g, allowed), _wrinkled(g)),
     )
+
+
+def _complete(outfit: list[Garment], inventory: Inventory, allowed: FormalityRange) -> list[Garment]:
+    """A top gets a bottom (and a bottom a top) unless there is a dress, and shoes go on when there are any."""
+    outfit = list(outfit)
+
+    def free(categories: set[Category]) -> list[Garment]:
+        return [g for g in inventory.items if g.category in categories and g not in outfit]
+
+    has = {g.category for g in outfit}
+    if Category.DRESS not in has:
+        for present, missing in ((TOPS, BOTTOMS), (BOTTOMS, TOPS)):
+            if has & present and not has & missing and free(missing):
+                outfit.append(_pick(free(missing), outfit, allowed))
+                has.add(outfit[-1].category)
+    if outfit and Category.SHOES not in has and free({Category.SHOES}):
+        outfit.append(_pick(free({Category.SHOES}), outfit, allowed))
+    return outfit
+
+
+def _unclash(outfit: list[Garment], inventory: Inventory, allowed: FormalityRange) -> tuple[list[Garment], bool]:
+    """Swaps garments for others of the same category, never more stained, while that removes a clash."""
+    repaired = False
+    while clashes(outfit):
+        best: tuple[tuple, list[Garment]] | None = None
+        for i, garment in enumerate(outfit):
+            for other in inventory.items:
+                if other.category != garment.category or other in outfit:
+                    continue
+                if STAIN_RANK[other.stain.level] > STAIN_RANK[garment.stain.level]:
+                    continue
+                trial = [*outfit[:i], other, *outfit[i + 1 :]]
+                key = (len(clashes(trial)), STAIN_RANK[other.stain.level], _distance(other, allowed), _wrinkled(other))
+                if key[0] < len(clashes(outfit)) and (best is None or key < best[0]):
+                    best = (key, trial)
+        if best is None:
+            break
+        outfit, repaired = best[1], True
+    return outfit, repaired
 
 
 def stain_warning(garment: Garment, lang: Lang) -> str:
@@ -76,45 +192,64 @@ def stain_warning(garment: Garment, lang: Lang) -> str:
 
 def _finish(outfit: list[Garment], rationale: str, lang: Lang) -> Recommendation:
     warnings = [stain_warning(g, lang) for g in outfit if g.stain.level != StainLevel.NONE]
+    warnings += [CLASH_WARNINGS[kind][lang] for kind in clashes(outfit)]
     return Recommendation(outfit=[g.id for g in outfit], rationale=rationale, warnings=warnings)
 
 
 def enforce(
     inventory: Inventory, proposal: list[str], rationale: str, lang: Lang, allowed: FormalityRange
 ) -> Recommendation:
-    """Applies the hard rules to the model's proposal: known ids only, and no stained item when an
-    unstained one of the same category is free."""
+    """Applies the hard rules to the model's proposal (see the module docstring)."""
     by_id = {g.id: g for g in inventory.items}
     outfit: list[Garment] = []
-    swapped_for_stain = False
+    reason: str | None = None
     for garment in (by_id[i] for i in dict.fromkeys(proposal) if i in by_id):
-        free = [g for g in inventory.items if g.category == garment.category and g not in outfit]
-        choice = _best([garment, *(g for g in free if g is not garment)], allowed, like=garment)
-        if STAIN_RANK[choice.stain.level] < STAIN_RANK[garment.stain.level]:
-            swapped_for_stain = True
-        if choice not in outfit:
-            outfit.append(choice)
-    return _finish(outfit, STAIN_SWAP_RATIONALE[lang] if swapped_for_stain else rationale, lang)
+        if any(g.category == garment.category for g in outfit):
+            continue  # one garment per category
+        free = [g for g in inventory.items if g.category == garment.category and g is not garment and g not in outfit]
+        choice = garment
+        cleaner = [g for g in free if STAIN_RANK[g.stain.level] < STAIN_RANK[garment.stain.level]]
+        if cleaner:
+            twins = [g for g in cleaner if _twins(g, garment)]
+            choice = twins[0] if twins else _pick(cleaner, outfit, allowed)
+            reason = reason or ("twin_stain" if twins else "other_stain")
+        elif _wrinkled(garment):
+            smooth = [g for g in free if _twins(g, garment) and not _wrinkled(g) and g.stain == garment.stain]
+            choice = smooth[0] if smooth else garment
+        outfit.append(choice)
+    outfit, repaired = _unclash(_complete(outfit, inventory, allowed), inventory, allowed)
+    if repaired and reason is None:
+        reason = "clash"
+    return _finish(outfit, RATIONALES[reason][lang] if reason else rationale, lang)
 
 
 def rules_outfit(inventory: Inventory, lang: Lang, allowed: FormalityRange) -> Recommendation:
-    """Outfit without the model, used when the model fails: top + bottom (or a dress), shoes, and a
-    jacket for formal occasions."""
+    """Outfit without the model, used when the model fails: the top and bottom (or dress) that go together
+    best, then shoes, and a jacket for formal occasions."""
+
     def of(categories: set[Category]) -> list[Garment]:
         return [g for g in inventory.items if g.category in categories]
 
-    tops, bottoms, dresses = of(TOPS), of(BOTTOMS), of({Category.DRESS})
-    if tops and bottoms:
-        outfit = [_best(tops, allowed), _best(bottoms, allowed)]
-    elif dresses:
-        outfit = [_best(dresses, allowed)]
-    else:
-        outfit = [_best(list(inventory.items), allowed)] if inventory.items else []
+    bases = [[top, bottom] for top in of(TOPS) for bottom in of(BOTTOMS)]
+    bases += [[dress] for dress in of({Category.DRESS})]
+    if not bases:
+        bases = [[g] for g in inventory.items]
+    if not bases:
+        return _finish([], RATIONALES["rules"][lang], lang)
+    outfit = min(
+        bases,
+        key=lambda o: (
+            sum(STAIN_RANK[g.stain.level] for g in o),
+            len(clashes(o)),
+            sum(_distance(g, allowed) for g in o),
+            sum(_wrinkled(g) for g in o),
+        ),
+    )
     for extra, wanted in ((Category.SHOES, True), (Category.JACKET, allowed[0] >= 3)):
         candidates = [g for g in of({extra}) if g not in outfit]
         if wanted and candidates:
-            outfit.append(_best(candidates, allowed))
-    return _finish(outfit, RULES_RATIONALE[lang], lang)
+            outfit = [*outfit, _pick(candidates, outfit, allowed)]
+    return _finish(outfit, RATIONALES["rules"][lang], lang)
 
 
 def _gap_warning(kind: GapKind, lang: Lang) -> str:
@@ -152,7 +287,7 @@ def day_rules(
         has_jacket = any(g.category == Category.JACKET for g in outfit)
         jackets = [g for g in inventory.items if g.category == Category.JACKET and g not in outfit]
         if coldest <= COOL_EVENING_C and not has_jacket and jackets:
-            jacket = _best(jackets, allowed)
+            jacket = _pick(jackets, outfit, allowed)
             outfit.append(jacket)
             warnings.append(
                 f"Θα πέσει στους {coldest} βαθμούς, γι' αυτό πρόσθεσα και τη ζακέτα σου, τη {jacket.color}."

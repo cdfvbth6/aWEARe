@@ -1,3 +1,4 @@
+import type { NumberWords } from '../i18n/types';
 import type { Command } from './types';
 
 /** Longer utterances are content (e.g. an occasion), never commands: "ντύνομαι για το τέλος της βδομάδας". */
@@ -34,6 +35,32 @@ export function matchCommand(
     for (const phrase of vocabulary[command]) {
       const needle = ` ${normalize(phrase)} `;
       if (texts.some((text) => text.includes(needle))) return command;
+    }
+  }
+  return null;
+}
+
+/** "γύρνα πίσω στο τρίτο ρούχο" fits; anything longer is content, not a garment number. */
+export const MAX_NUMBER_WORDS = 6;
+
+/**
+ * The garment number an utterance asks for, or null: an ordinal ("το τρίτο", "η τρίτη"), a digit as STT writes
+ * it ("3", "3ο"), or a cardinal after a prefix ("νούμερο τρία"). A bare cardinal is not a number here: "βρες ένα
+ * τζιν" is not garment one.
+ */
+export function matchNumber(alternatives: string[], words: NumberWords): number | null {
+  const find = (lists: string[][], word: string) => lists.findIndex((list) => list.some((w) => normalize(w) === word));
+  const prefixes = words.prefixes.map(normalize);
+  for (const alternative of alternatives) {
+    const tokens = normalize(alternative).split(' ').filter(Boolean);
+    if (tokens.length === 0 || tokens.length > MAX_NUMBER_WORDS) continue;
+    for (const [i, token] of tokens.entries()) {
+      const digits = /^(\d+)\p{L}{0,2}$/u.exec(token);
+      if (digits && Number(digits[1]) > 0) return Number(digits[1]);
+      const ordinal = find(words.ordinals, token);
+      if (ordinal >= 0) return ordinal + 1;
+      const cardinal = prefixes.includes(token) && i + 1 < tokens.length ? find(words.cardinals, tokens[i + 1]) : -1;
+      if (cardinal >= 0) return cardinal + 1;
     }
   }
   return null;

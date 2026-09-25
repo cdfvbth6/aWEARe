@@ -32,8 +32,8 @@ def near(cell: int, targets: set[int], grid: int = STAIN_GRID) -> bool:
 def request(sample: StainSample, folder: Path) -> StainRequest:
     image = base64.b64encode((folder / sample.grid_image).read_bytes()).decode()
     garment = Garment(
-        id="g1", category=sample.category, color=sample.color, pattern="other", formality=3, tactile_cue="",
-        zone="center", condition=[], stain=Stain(level=StainLevel.LIKELY),
+        id="g1", category=sample.category, color=sample.color, color_family="multi", pattern="other",
+        fabric="other", formality=3, tactile_cue="", zone="center", condition=[], stain=Stain(level=StainLevel.LIKELY),
     )
     return StainRequest(image_b64=image, garment=garment, lang="el")
 

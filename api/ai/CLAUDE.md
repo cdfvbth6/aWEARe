@@ -25,11 +25,15 @@
   (whites never with darks), the load at its gentlest temperature, darks at most 30°, colours and lights
   40°, delicates 30° [PROVISIONAL], a wrinkled garment always ironed, no stain advice without a stain.
 - `recommend.py`: the model proposes, `stylist.enforce()` decides; if the model fails, `stylist.rules_outfit()`.
-- `stylist.py`: pure rules, no network: the day (`day_rules`: jacket for a cool evening, umbrella for rain, and
-  `gaps` when the clothes cannot cover the occasion's formality, the cold, the rain or a stain),
-  occasion → formality range (default for anything unmapped), duplicate without a visible stain wins, then
-  the one that is not wrinkled (inside out never counts), no stained item when an unstained one of the same category is
-  free (else a warning), unknown ids dropped.
+- `stylist.py`: pure rules, no network: occasion → formality range (default for anything unmapped). The model
+  proposes with its own taste; the rules only make sure a stained garment gives way to an unstained one of
+  the same category (else a warning), a wrinkled one to its identical twin, one garment per category, a top
+  with a bottom and shoes, and no clash (at most one pattern and one strong colour; neutrals and denim go
+  with anything), fixed with a same-category garment or said as a warning. Formality alone never overrules
+  the model, and a swap that changes the look replaces its rationale. `rules_outfit` picks the combination
+  with the least stain and fewest clashes when the model fails. Then the day (`day_rules`): a jacket for a
+  cool evening, an umbrella for rain, and `gaps` when the clothes cannot cover the occasion's formality,
+  the cold, the rain or a stain, each also said as a warning.
 - `prompts/*.md`: one per call, filled by `prompts.load()`. `eval.py`: accuracy on our own photos.
 
 ## Rules

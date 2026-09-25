@@ -1,6 +1,8 @@
 // Test data comes from the api fixtures, so tests and MOCK=1 always agree.
 import analyzeFixture from '../../../api/fixtures/analyze.json';
+import careFixture from '../../../api/fixtures/care.json';
 import recommendFixture from '../../../api/fixtures/recommend.json';
+import type { CarePlan } from '../api/client';
 import type { Garment, Inventory, Recommendation } from './types';
 
 export function garment(
@@ -13,7 +15,9 @@ export function garment(
     id,
     category,
     color,
+    color_family: 'black',
     pattern: 'solid',
+    fabric: 'cotton',
     formality: 3,
     tactile_cue: '',
     zone: 'center',
@@ -27,3 +31,11 @@ export function garment(
 /** Two near-identical shirts, one stained: the cleaner-duplicate demo case. */
 export const DEMO_INVENTORY = analyzeFixture as unknown as Inventory;
 export const DEMO_RECOMMENDATION = recommendFixture as unknown as Recommendation;
+/** The care fixture with the loads ai/laundry.py builds from it (api/tests/test_care.py checks the same loads). */
+export const DEMO_CARE_PLAN = {
+  garments: careFixture.garments,
+  loads: [
+    { group: 'light', temperature_c: 40, garment_ids: ['g1', 'g2'] },
+    { group: 'dark', temperature_c: 30, garment_ids: ['g3', 'g4'] },
+  ],
+} as unknown as CarePlan;

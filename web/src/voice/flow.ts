@@ -1,8 +1,8 @@
 // The app flow as a pure transition function: (state, event) → (state, effects).
 // useVoiceFlow runs the effects (speech, mic, camera, api), so everything here is testable without a browser.
-import type { CareLabel, CarePlan, FailureCode, Gap, Offer, ShopSuggestions, Zone } from '../api/client';
+import type { CareLabel, CarePlan, FailureCode, Gap, GarmentCare, Offer, ShopSuggestions, Zone } from '../api/client';
 import { strings, type Lang } from '../i18n';
-import { matchCommand } from './commands';
+import { matchCommand, matchNumber } from './commands';
 import { DEFAULT_RATE, stepRate } from './rate';
 import { findGarments, searchQuery } from './search';
 import type {
@@ -61,15 +61,13 @@ export type FlowState = {
   profile: boolean;
   /** SHOP: partner offers for today's gaps, only after the outfit and only when the user asks. */
   shop: ShopState | null;
-  /** CARE: how to wash the clothes seen, one utterance per tap, then back where the user was. */
+  /** CARE: how to wash each garment, one at a time, then the machine loads. Kept while STAIN interrupts it. */
   care: CareState | null;
-};
-
-export type CareState = {
-  step: 'loading' | 'reading';
-  lines: string[];
-  index: number;
-  returnTo: Phase;
+  /**
+   * The session's memory of where the user is: the id of the garment last talked about, by number, location or
+   * care. "πού ήμασταν" and the end of a detour go back to it. Wiped with the session, like everything else.
+   */
+  current: string | null;
 };
 
 export type ShopState = {
@@ -77,6 +75,13 @@ export type ShopState = {
   step: 'offer' | 'loading' | 'reading';
   gaps: Gap[];
   offers: Offer[];
+  index: number;
+};
+
+export type CareState = {
+  /** Waiting for the plan, on garment `index`, telling the loads, or the plan failed (a tap asks again). */
+  step: 'loading' | 'item' | 'loads' | 'failed';
+  plan: CarePlan | null;
   index: number;
 };
 
@@ -160,8 +165,10 @@ const GLOBAL_COMMANDS: readonly Command[] = [
   'end',
   'call',
   'stain',
-  // Before "label": "οδηγίες πλυσίματος" is about the clothes seen, not one label.
+  // Before "label": "πλύσιμο" is about the clothes seen, not one label.
   'care',
+  'list',
+  'where',
   'repeat',
   'help',
   'stop',
@@ -181,7 +188,7 @@ const PHASE_COMMANDS: Partial<Record<Phase, readonly Command[]>> = {
   // Not global: "ψώνια" is also an occasion. Only once there is an outfit.
   LOCATE: ['next', 'shop'],
   SHOP: ['no', 'next', 'shop'],
-  CARE: ['no', 'next', 'back'],
+  CARE: ['next'],
 };
 /** The second miss in a session offers a call: the analysis is not getting it right. */
 export const MISSES_BEFORE_CALL = 2;
@@ -220,6 +227,7 @@ export function initialState(
     profile: keep.profile,
     shop: null,
     care: null,
+    current: null,
   };
 }
 
@@ -301,20 +309,30 @@ function outfitItems(state: FlowState): Garment[] {
   return ids.flatMap((id) => items.filter((item) => item.id === id));
 }
 
+/** Garment `id`'s number: its place in the inventory, counted from the top left, as the backend ids it. */
+function numberOf(state: FlowState, id: string): number {
+  return (state.inventory?.items.findIndex((item) => item.id === id) ?? -1) + 1;
+}
+
+/** Garment `item` by number and location, with the hand guided to it; it becomes where the user is. */
+function showGarment(state: FlowState, item: Garment, extra: string[], ...before: Effect[]): Transition {
+  const s = strings(state.lang);
+  const next: FlowState = { ...state, guiding: true, current: item.id };
+  const { state: after, effects } = prompt(next, [s.locateItem(item, numberOf(state, item.id)), ...extra], ...before);
+  return { state: after, effects: [...effects, { type: 'guide', zone: item.zone }] };
+}
+
 function nextItem(state: FlowState, ...before: Effect[]): Transition {
+  return locateAt(state, state.locateIndex + 1, ...before);
+}
+
+/** LOCATE: outfit item `index`, or the step after the outfit once it is all found. */
+function locateAt(state: FlowState, index: number, ...before: Effect[]): Transition {
   const s = strings(state.lang);
   const items = outfitItems(state);
-  const index = state.locateIndex + 1;
-  if (index >= items.length) {
-    const gaps = state.recommendation?.gaps ?? [];
-    if (gaps.length === 0 && !state.profile) return finish(state, s.allDone, ...before);
-    // Something was missing today: shopping ideas are offered, never pushed; "τέλος" ends as before.
-    const shop: ShopState = { step: 'offer', gaps, offers: [], index: -1 };
-    return prompt({ ...state, phase: 'SHOP', guiding: false, shop }, [s.shopOffer], ...before);
-  }
-  const item = items[index];
-  const { state: next, effects } = prompt({ ...state, locateIndex: index, guiding: true }, [s.locateItem(item)], ...before);
-  return { state: next, effects: [...effects, { type: 'guide', zone: item.zone }] };
+  // Dressed: carry on with how to wash every garment ("τέλος" stops it).
+  if (index >= items.length) return startCare({ ...state, guiding: false }, s.careAfterOutfit, ...before);
+  return showGarment({ ...state, locateIndex: index }, items[index], [], ...before);
 }
 
 function askRecommendation(state: FlowState): Transition {
@@ -372,9 +390,14 @@ function startStain(state: FlowState): Transition {
   const s = strings(state.lang);
   if (isBusy(state)) return note(state, [s.stillWorking]);
   const items = state.inventory?.items;
-  if (!items) return note(state, [s.stainNeedsList], earcon('error'));
+  if (!items) return note(state, [s.needsInventory], earcon('error'));
   const stained = items.filter((item) => item.stain.level !== 'none');
-  const garment = stained.find((item) => item.stain.level === 'likely') ?? stained[0];
+  // In CARE, the garment being talked about; otherwise the likeliest stain.
+  const current = careGarment(state);
+  const garment =
+    current && current.stain.level !== 'none'
+      ? current
+      : (stained.find((item) => item.stain.level === 'likely') ?? stained[0]);
   if (!garment) return note(state, [s.stainNone]);
   const returnTo = state.stain?.returnTo ?? state.phase;
   const next: FlowState = {
@@ -384,7 +407,7 @@ function startStain(state: FlowState): Transition {
     guiding: true,
     stain: { garment, step: 'toGarment', kind: null, tip: null, returnTo },
   };
-  const { state: after, effects } = prompt(next, [s.stainIntro(garment)], STOP_SPEECH);
+  const { state: after, effects } = prompt(next, [s.stainIntro(garment, numberOf(state, garment.id))], STOP_SPEECH);
   return { state: after, effects: [...effects, { type: 'guide', zone: garment.zone }] };
 }
 
@@ -419,9 +442,45 @@ function onStainTap(state: FlowState, stain: StainState): Transition {
 }
 
 function leaveStain(state: FlowState, stain: StainState, ...before: Effect[]): Transition {
-  const s = strings(state.lang);
-  return prompt({ ...state, phase: stain.returnTo, guiding: false, stain: null }, [s.help[stain.returnTo]], ...before);
+  return resume({ ...state, phase: stain.returnTo, guiding: false, stain: null }, ...before);
 }
+
+/**
+ * Back where the user was, from the session's memory: the garment they were on is said again, with the hand
+ * guided to it, and a tap carries on from there. Without one, what to do in this step.
+ */
+function resume(state: FlowState, ...before: Effect[]): Transition {
+  const s = strings(state.lang);
+  const care = state.care;
+  if (state.phase === 'CARE' && care?.step === 'item' && care.plan) return careItem(state, care.plan, care.index, ...before);
+  if (state.phase === 'LOCATE' && state.locateIndex >= 0) return locateAt(state, state.locateIndex, ...before);
+  const current = state.inventory?.items.find((item) => item.id === state.current);
+  if (current) return showGarment(state, current, [], ...before);
+  return prompt(state, [s.help[state.phase]], ...before);
+}
+
+/**
+ * "το τρίτο", "νούμερο τρία": garment `n` of the inventory. In CARE and LOCATE the walk carries on from it, so
+ * the user can go back to any garment; elsewhere it is said and the hand guided to it.
+ */
+function goToGarment(state: FlowState, n: number): Transition {
+  const s = strings(state.lang);
+  const items = state.inventory?.items ?? [];
+  const item = items[n - 1];
+  if (!item) return note(state, [s.noSuchGarment(items.length)], earcon('error'));
+  const plan = state.care?.plan;
+  const careIndex = plan?.garments.findIndex((care) => care.id === item.id) ?? -1;
+  if (state.phase === 'CARE' && plan && careIndex >= 0) return careItem(state, plan, careIndex);
+  if (state.phase === 'LOCATE') {
+    const outfitIndex = outfitItems(state).findIndex((outfit) => outfit.id === item.id);
+    if (outfitIndex >= 0) return locateAt(state, outfitIndex);
+    return showGarment(state, item, [s.notInOutfit]);
+  }
+  return showGarment(state, item, []);
+}
+
+/** Where garment numbers can be asked for: steps with an inventory and nothing in the way. */
+const NUMBERED_PHASES: readonly Phase[] = ['CONFIRM', 'LOCATE', 'CARE'];
 
 function onStainEnded(state: FlowState, stain: StainState, outcome: StainOutcome): Transition {
   const s = strings(state.lang);
@@ -434,6 +493,78 @@ function onStainEnded(state: FlowState, stain: StainState, outcome: StainOutcome
     error: s.stainError,
   };
   return note(stainStep(state, stain, 'ready'), [messages[outcome]], earcon('error'));
+}
+
+/** CARE: ask for the plan. From the end of LOCATE, or "πλύσιμο" at any step with an inventory. */
+function startCare(state: FlowState, text: string, ...before: Effect[]): Transition {
+  const s = strings(state.lang);
+  if (isBusy(state)) return note(state, [s.stillWorking]);
+  if (!state.inventory) return note(state, [s.needsInventory], earcon('error'));
+  const requestId = state.seq + 1;
+  const next: FlowState = {
+    ...state,
+    phase: 'CARE',
+    capturing: false,
+    guiding: false,
+    stain: null,
+    care: { step: 'loading', plan: null, index: -1 },
+    seq: requestId,
+    pendingRequest: requestId,
+  };
+  const { state: after, effects } = prompt(next, [text], ...before, earcon('working'));
+  return { state: after, effects: [...effects, { type: 'care', requestId, inventory: state.inventory, lang: state.lang }] };
+}
+
+/** The garment CARE is on, if any. */
+function careGarment(state: FlowState): Garment | null {
+  const care = state.care;
+  const id = care?.step === 'item' ? care.plan?.garments[care.index]?.id : undefined;
+  return state.inventory?.items.find((item) => item.id === id) ?? null;
+}
+
+/** Garment `index` of the plan: how to wash it, the stain if any, and the hand guided to it. */
+function careItem(state: FlowState, plan: CarePlan, index: number, ...before: Effect[]): Transition {
+  const s = strings(state.lang);
+  const advice: GarmentCare | undefined = plan.garments[index];
+  const garment = state.inventory?.items.find((item) => item.id === advice?.id);
+  if (!advice || !garment) return careLoads({ ...state, guiding: false }, plan, ...before);
+  const texts = [s.careItem(garment, advice, numberOf(state, garment.id))];
+  if (advice.stain_care) texts.push(s.careStain(advice), s.careFindStain);
+  const next: FlowState = { ...state, guiding: true, current: garment.id, care: { step: 'item', plan, index } };
+  const { state: after, effects } = prompt(next, texts, ...before);
+  return { state: after, effects: [...effects, { type: 'guide', zone: garment.zone }] };
+}
+
+/** After the last garment: which ones go in the machine together, and what never mixes. */
+function careLoads(state: FlowState, plan: CarePlan, ...before: Effect[]): Transition {
+  const s = strings(state.lang);
+  const items = state.inventory?.items ?? [];
+  const next: FlowState = { ...state, guiding: false, care: { step: 'loads', plan, index: plan.garments.length } };
+  return prompt(next, s.careLoads(plan, items), ...before, earcon('done'));
+}
+
+function onCareTap(state: FlowState, care: CareState): Transition {
+  const s = strings(state.lang);
+  switch (care.step) {
+    case 'loading':
+      return note(state, [s.stillWorking], STOP_SPEECH);
+    case 'failed':
+      return startCare(state, s.careIntro, STOP_SPEECH);
+    case 'item':
+      return care.plan ? careItem(state, care.plan, care.index + 1, STOP_SPEECH) : stay(state, STOP_SPEECH);
+    case 'loads':
+      return afterCare(state, STOP_SPEECH);
+  }
+}
+
+/** The end of the day's walk: shopping ideas when something was missing (or the profile is on), else goodbye. */
+function afterCare(state: FlowState, ...before: Effect[]): Transition {
+  const s = strings(state.lang);
+  const gaps = state.recommendation?.gaps ?? [];
+  if (gaps.length === 0 && !state.profile) return finish(state, s.allDone, ...before);
+  // Offered, never pushed; "τέλος" ends as before.
+  const shop: ShopState = { step: 'offer', gaps, offers: [], index: -1 };
+  return prompt({ ...state, phase: 'SHOP', guiding: false, care: null, shop }, [s.shopOffer], ...before);
 }
 
 function hintText(lang: Lang, hint: CaptureHint): string {
@@ -478,6 +609,8 @@ function onTap(state: FlowState): Transition {
       return nextItem(state, STOP_SPEECH);
     case 'STAIN':
       return state.stain ? onStainTap(state, state.stain) : stay(state, STOP_SPEECH);
+    case 'CARE':
+      return state.care ? onCareTap(state, state.care) : stay(state, STOP_SPEECH);
     case 'CALL':
       if (state.callStep === 'sharing') return stay(state, STOP_SPEECH);
       if (state.callStep === 'shared') {
@@ -489,8 +622,6 @@ function onTap(state: FlowState): Transition {
 
     case 'SHOP':
       return state.shop ? onShopTap(state, state.shop) : stay(state, STOP_SPEECH);
-    case 'CARE':
-      return state.care ? onCareTap(state, state.care) : stay(state, STOP_SPEECH);
     case 'LABEL':
       return closeUp(state, STOP_SPEECH);
     case 'READING_LABEL':
@@ -511,7 +642,7 @@ function onSearch(state: FlowState, query: string): Transition {
   if (!state.inventory) return note(state, [s.nothingSeenYet], earcon('error'));
   const found = findGarments(state.inventory.items, query, s.search);
   if (found.length === 0) return note(state, [s.foundNone], earcon('error'));
-  const places = found.slice(0, MAX_SEARCH_RESULTS).map(s.locateItem);
+  const places = found.slice(0, MAX_SEARCH_RESULTS).map((item) => s.locateItem(item, numberOf(state, item.id)));
   return prompt(state, found.length > 1 ? [s.foundMany(found.length), ...places] : places, earcon('done'));
 }
 
@@ -554,10 +685,17 @@ function onHeard(state: FlowState, alternatives: string[]): Transition {
       return offerCall(state, s.callOffer);
     case 'stain':
       return startStain(state);
+    case 'care':
+      return state.phase === 'CARE' ? note(state, state.lastSpoken) : startCare(state, s.careIntro);
+    case 'list':
+      if (!state.inventory) return note(state, [s.needsInventory], earcon('error'));
+      return prompt(state, s.inventoryByNumber(state.inventory.items));
+    case 'where':
+      if (!state.current && state.phase !== 'CARE' && state.phase !== 'LOCATE') return note(state, [s.nowhereYet]);
+      return resume({ ...state, guiding: false });
     case 'no': {
       if (state.phase === 'STAIN' && state.stain) return leaveStain(state, state.stain);
       if (state.phase === 'SHOP') return finish(state, s.allDone);
-      if (state.phase === 'CARE' && state.care) return leaveCare(state, state.care);
       const misses = state.phase === 'CONFIRM' ? state.misses + 1 : state.misses;
       const next: FlowState = { ...state, phase: 'CAPTURE', inventory: null, misses };
       if (state.phase === 'CONFIRM' && misses >= MISSES_BEFORE_CALL) {
@@ -571,8 +709,6 @@ function onHeard(state: FlowState, alternatives: string[]): Transition {
       return nextItem(state);
     case 'shop':
       return askShop(state);
-    case 'care':
-      return askCare(state);
     case 'remember':
       return prompt({ ...state, profile: true }, [s.profileOn], { type: 'profile', on: true }, earcon('done'));
     case 'forget':
@@ -582,12 +718,16 @@ function onHeard(state: FlowState, alternatives: string[]): Transition {
     case 'label':
       return startLabel(state);
     case 'back':
-      if (state.phase === 'CARE' && state.care) return leaveCare(state, state.care);
       return leaveLabel(state, state.labelReturn?.lastSpoken ?? []);
     case 'skip':
       return prompt({ ...state, phase: 'CAPTURE', place: null }, [s.captureInstructions]);
     case null:
       break;
+  }
+
+  if (state.inventory && NUMBERED_PHASES.includes(state.phase)) {
+    const n = matchNumber(alternatives, s.numbers);
+    if (n !== null) return goToGarment(state, n);
   }
 
   switch (state.phase) {
@@ -642,64 +782,11 @@ function onAnalyzed(state: FlowState, inventory: Inventory): Transition {
 
   const texts = [
     s.inventorySummary(inventory.items),
+    s.numberingNote,
     ...inventory.frame_issues.slice(0, 1).map((issue) => s.frameIssues[issue]),
     s.confirmQuestion,
   ];
   return prompt({ ...next, phase: 'CONFIRM', inventory }, texts, earcon('done'));
-}
-
-/** "πώς τα πλένω": the care plan for the clothes seen. Not while waiting on the camera or the api. */
-function askCare(state: FlowState): Transition {
-  const s = strings(state.lang);
-  if (!state.inventory) return note(state, [s.stainNeedsList], earcon('error'));
-  if (isBusy(state)) return note(state, [s.stillWorking]);
-  const requestId = state.seq + 1;
-  const returnTo = state.phase === 'CARE' && state.care ? state.care.returnTo : state.phase;
-  const care: CareState = { step: 'loading', lines: [], index: -1, returnTo };
-  return stay(
-    { ...state, phase: 'CARE', guiding: false, care, seq: requestId, pendingRequest: requestId, lastSpoken: [s.careLoading] },
-    STOP_SPEECH,
-    earcon('working'),
-    { type: 'speak', texts: [s.careLoading] },
-    { type: 'care', requestId, inventory: state.inventory, lang: state.lang },
-  );
-}
-
-function onCareTap(state: FlowState, care: CareState): Transition {
-  const s = strings(state.lang);
-  if (care.step === 'loading') return note(state, [s.stillWorking], STOP_SPEECH);
-  const index = care.index + 1;
-  if (index >= care.lines.length) return leaveCare(state, care, STOP_SPEECH);
-  return prompt({ ...state, care: { ...care, index } }, [care.lines[index]], STOP_SPEECH);
-}
-
-function leaveCare(state: FlowState, care: CareState, ...before: Effect[]): Transition {
-  const s = strings(state.lang);
-  return prompt({ ...state, phase: care.returnTo, care: null, pendingRequest: null }, [s.help[care.returnTo]], ...before);
-}
-
-/** The plan as utterances: how many loads, each load, then what needs the hand, stains and ironing. */
-export function careLines(plan: CarePlan, inventory: Inventory, lang: Lang): string[] {
-  const s = strings(lang);
-  const byId = new Map(inventory.items.map((item) => [item.id, item]));
-  const detergentOf = new Map(plan.garments.map((garment) => [garment.id, garment.detergent]));
-  const items = (ids: string[]) => ids.flatMap((id) => byId.get(id) ?? []);
-  const lines = [s.careLoads(plan.loads.length)];
-  plan.loads.forEach((load, index) => {
-    const detergent = detergentOf.get(load.garment_ids[0]) ?? 'regular';
-    lines.push(s.careLoad(index, load, detergent, items(load.garment_ids)));
-  });
-  const byHand = items(plan.garments.filter((g) => !g.machine_washable).map((g) => g.id));
-  if (byHand.length) lines.push(s.careByHand(byHand));
-  for (const garment of plan.garments) {
-    const item = byId.get(garment.id);
-    if (item && garment.stain_care) lines.push(s.careStain(item, garment.stain_care, garment.scrub_stain === false));
-  }
-  for (const level of ['high', 'medium', 'low'] as const) {
-    const ironed = items(plan.garments.filter((g) => g.iron === level).map((g) => g.id));
-    if (ironed.length) lines.push(s.careIron(level, ironed));
-  }
-  return lines;
 }
 
 /** "αγορές": partner offers for today's gaps (and the profile's recurring ones). Only once there is an outfit. */
@@ -829,16 +916,6 @@ export function transition(state: FlowState, event: FlowEvent): Transition {
         earcon('error'),
       );
 
-    case 'CARED': {
-      if (!waitingFor('CARE', event.requestId) || !state.care || !state.inventory) return stay(state);
-      const lines = careLines(event.plan, state.inventory, state.lang);
-      const care: CareState = { ...state.care, step: 'reading', lines, index: 0 };
-      return prompt({ ...state, pendingRequest: null, care }, [lines[0]], earcon('done'));
-    }
-    case 'CARE_FAILED':
-      if (!waitingFor('CARE', event.requestId) || !state.care) return stay(state);
-      return leaveCare(state, state.care, earcon('error'), { type: 'speak', texts: [s.failures[event.code]] });
-
     case 'SHOPPED':
       if (!waitingFor('SHOP', event.requestId) || !state.shop) return stay(state);
       return onShopped(state, state.shop, event.suggestions);
@@ -877,7 +954,11 @@ export function transition(state: FlowState, event: FlowEvent): Transition {
       if (event.hint === 'found' && state.stain?.step === 'toGarment') {
         return prompt(stainStep({ ...state, guiding: false }, state.stain, 'ready'), [s.stainCloseup], earcon('done'));
       }
-      if (event.hint === 'found') return note({ ...state, guiding: false }, [s.guideHints.found], earcon('done'));
+      if (event.hint === 'found') {
+        // "Πάτα για το επόμενο" only where a tap moves on to the next garment.
+        const text = state.phase === 'LOCATE' || state.phase === 'CARE' ? s.guideHints.found : s.guideHere;
+        return note({ ...state, guiding: false }, [text], earcon('done'));
+      }
       return note(state, [s.guideHints[event.hint]]);
 
     case 'STAIN_FIX':
@@ -904,6 +985,21 @@ export function transition(state: FlowState, event: FlowEvent): Transition {
     case 'STAIN_ENDED':
       if (!state.stain || !isPointingStain(state)) return stay(state);
       return onStainEnded(state, state.stain, event.outcome);
+    case 'CARED': {
+      if (!waitingFor('CARE', event.requestId)) return stay(state);
+      const next: FlowState = { ...state, pendingRequest: null };
+      if (event.plan.garments.length === 0) return finish(next, s.allDone);
+      const first = careItem(next, event.plan, 0);
+      // The care label has the last word: said once, before the first garment.
+      return { ...first, effects: [{ type: 'speak', texts: [s.careLabelNote] }, ...first.effects] };
+    }
+    case 'CARE_FAILED':
+      if (!waitingFor('CARE', event.requestId)) return stay(state);
+      return note(
+        { ...state, pendingRequest: null, care: { step: 'failed', plan: null, index: -1 } },
+        [`${s.failures[event.code]} ${s.careRetry}`],
+        earcon('error'),
+      );
     case 'CALL_SHARED':
       if (state.phase !== 'CALL' || state.callStep !== 'sharing') return stay(state);
       return prompt({ ...state, callStep: 'shared' }, [s.callShared], earcon('done'));

@@ -13,7 +13,9 @@ def detected(zone: str, category: str = "shirt", **extra) -> dict:
     return {
         "category": category,
         "color": "μαύρο",
+        "color_family": "black",
         "pattern": "solid",
+        "fabric": "cotton",
         "formality": 3,
         "tactile_cue": "κουμπιά",
         "zone": zone,
@@ -79,3 +81,9 @@ def test_care_label_drops_unknown_symbols_and_unprinted_temperatures():
 def test_unknown_conditions_are_dropped():
     garment = DetectedGarment.model_validate(detected("center", condition=["wrinkled", "sparkly", "inside_out"]))
     assert garment.condition == ["wrinkled", "inside_out"]
+
+
+def test_unknown_colour_family_counts_as_strong_and_unknown_fabric_as_other():
+    garment = DetectedGarment.model_validate(detected("center", color_family="gold", fabric="vinyl"))
+    assert garment.color_family == "multi"
+    assert garment.fabric == "other"
