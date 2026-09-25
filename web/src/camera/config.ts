@@ -1,0 +1,43 @@
+// Tunable constants of the camera module, all in one place.
+// [PROVISIONAL] values must be calibrated on the demo phone with the dev page (dev/index.html).
+
+/** Resolution asked from the camera; the phone returns the closest it supports. */
+export const VIDEO_IDEAL_WIDTH = 1920;
+export const VIDEO_IDEAL_HEIGHT = 1080;
+
+/** Long edge of the JPEG sent to /api/analyze, in px. Never upscaled. [PROVISIONAL] see CLAUDE.md here. */
+export const MAX_LONG_EDGE = 1280;
+/** JPEG quality, 0 to 1. [PROVISIONAL] see CLAUDE.md here. */
+export const JPEG_QUALITY = 0.85;
+
+/** Mean luminance (0 to 255) below which a frame is too dark to send. [PROVISIONAL] */
+export const MIN_BRIGHTNESS = 50;
+/** Side of the tiny square used to measure brightness. */
+export const BRIGHTNESS_SAMPLE_SIZE = 64;
+
+/** After the camera starts, exposure and focus need this long before a frame is judged or sent. */
+export const WARMUP_MS = 1000;
+/** Video frames per shot; only the sharpest is sent. */
+export const BURST_FRAMES = 5;
+/** Gap between burst frames, so each one catches a different moment of hand shake. */
+export const BURST_INTERVAL_MS = 100;
+/** Photos per shot with takePhoto() (full sensor resolution, but slower). [PROVISIONAL] */
+export const PHOTO_BURST = 2;
+
+/** Long edge of the copy used to score sharpness; much smaller would hide blur. */
+export const SHARPNESS_SAMPLE_EDGE = 1024;
+/** Frames are compared region by region on a GRID × GRID grid. */
+export const SHARPNESS_GRID = 4;
+
+/** Guided scan: how often one frame is checked (about 5 times per second). */
+export const GUIDANCE_INTERVAL_MS = 200;
+/** Brightness change between two checks above which exposure is still adjusting. [PROVISIONAL] */
+export const MAX_BRIGHTNESS_DRIFT = 8;
+/** Largest angle (degrees) between the phone and lying flat that still counts as level. [PROVISIONAL] */
+export const MAX_TILT_DEG = 12;
+/** Rotation speed (degrees/s) above which the phone counts as shaking. [PROVISIONAL] */
+export const MAX_ROTATION_RATE = 10;
+/** Window over which the peak rotation speed is taken, in ms. */
+export const SHAKE_WINDOW_MS = 300;
+/** Every check must pass for this long before the guided scan shoots by itself. */
+export const READY_HOLD_MS = 1000;
