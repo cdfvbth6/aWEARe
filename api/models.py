@@ -1,7 +1,7 @@
 """API contract v0.1: the single source of truth for request and response shapes.
 
 Change it only in its own PR, and in that PR regenerate web/src/api/schema.ts (npm run gen:api)
-and update contracts/fixtures/.
+and update api/fixtures/.
 """
 
 from enum import StrEnum

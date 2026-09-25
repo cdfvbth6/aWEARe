@@ -14,15 +14,15 @@ so keep it short: history goes to CHANGELOG.md.
 | Role | Area | Current task | Branch | State |
 |---|---|---|---|---|
 | A | Voice & UX | Step 0: tap-to-talk, STT/TTS, flow, "επανάλαβε" | `main` | In main, talks to the `MOCK=1` api. Next: phone test with TalkBack |
-| B | Camera | Step 0: capture, brightness check, JPEG | `b-camera` | Branch created, no commits yet. Start from `web/src/camera/CLAUDE.md` |
+| B | Camera | Step 0: capture, brightness check, JPEG | `b-camera` | Implemented locally by B, not pushed yet. Push to `b-camera`; A/D wire it into `web/src/App.tsx` |
 | C (same person as A and D, for now) | AI & stylist | Step 0: analyze prompt, stylist rules | `main` | Analyze, recommend and stylist rules in main, tested with a fake model (48 api tests); `eval.py` ready. Next: a real run with an API key and our own photos |
 | D (same person as A) | Backend | Step 0: scaffold, contract, MOCK mode, deploy | `main` | Contract v0.1, typed errors, check script and hooks in main. Left: HTTPS deploy |
 
 ## Next up (in order, each one unblocks others)
 1. C: first real run: set `ANTHROPIC_API_KEY`, run the api without `MOCK`, then take 15 to 30 photos of our own clothes with `labels.json` and run `python -m ai.eval`.
 2. B: `capture()` in `web/src/camera/`, then swap `stubCapture` in `web/src/App.tsx`.
-3. D: HTTPS deploy (Vercel for web with `VITE_API_URL`, Render or Railway for api with `MOCK=1` and `ALLOWED_ORIGINS`).
-4. A: phone test with TalkBack on the deployed URL.
+3. D: Vercel deploy: create the two projects from CLAUDE.md > Deploy (api first, `MOCK=1`), then point `web/vercel.json` at the api URL if it is not `aweare-api.vercel.app`.
+4. A: phone test with TalkBack now, without deploy: api with `MOCK=1`, then `npm run dev:phone` and open the Network URL on a phone on the same Wi-Fi.
 
 ## Roadmap (current: Step 0)
 **Step 0: Core loop (demo must-have)**

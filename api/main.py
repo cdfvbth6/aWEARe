@@ -31,7 +31,7 @@ from models import (
     assign_ids,
 )
 
-FIXTURES = Path(__file__).resolve().parent.parent / "contracts" / "fixtures"
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
 DEFAULT_ORIGINS = "http://localhost:5173"
 # The image plus a little JSON around it; larger bodies are refused before they are read.
 MAX_BODY_BYTES = MAX_IMAGE_B64_CHARS + 64_000
