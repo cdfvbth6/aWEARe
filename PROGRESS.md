@@ -14,7 +14,7 @@ so keep it short: history goes to CHANGELOG.md.
 | Role | Area | Current task | Branch | State |
 |---|---|---|---|---|
 | A | Voice & UX | Steps 1, 2, 4 built | `main` | Everything in "What is built" below is in main and on Vercel. Next: phone test |
-| B | Camera | Steps 1, 2 built | `main` | Video capture, live framing, label close-up, hand guidance, stain pointing and the stain dataset page in main. Next: phone test with TalkBack, stain photos |
+| B | Camera | Contract v0.15: garment categories (for A, C, D) | `b/garment-categories` | 22 categories instead of 9, all checks pass (173 api, 231 web tests); pushed for a PR, needs A, C, D's agreement before merge. Camera work (Steps 1, 2) in main. Next: phone test with TalkBack, stain photos |
 | C (same person as A and D, for now) | AI & stylist | Steps 1, 2 built | `main` | Claude Haiku 4.5 by default (Gemini by env), day rules with gaps, outfit harmony, garment condition, stain cell, care plan in main. Next: a real run once the key is in Vercel |
 | D (same person as A) | Backend | Step 4 built | `main` | Contract v0.10 (8 endpoints) in main and on Vercel; `/api/health` names the deployed commit |
 
@@ -30,8 +30,8 @@ The whole flow, in the order the user meets it. Not yet ticked in the Roadmap un
   never "clean"), wrinkled or inside out; the list is read grouped by category, "ναι" or "όχι".
 - **Recommendation**: the model proposes, code decides: occasion formality, the unstained twin, the
   unwrinkled twin, known ids only; without the model, rules alone. Then the day: today's weather first, a
-  jacket for a cool evening, an umbrella for rain, and what the clothes cannot cover ("δεν βλέπω κάτι πιο
-  επίσημο", "δεν βλέπω ζακέτα") as `gaps`.
+  layer for a cool evening, an umbrella for rain, and what the clothes cannot cover ("δεν βλέπω κάτι πιο
+  επίσημο", "δεν βλέπω πανωφόρι") as `gaps`.
 - **Finding each item**: zone, tactile cue and condition ("Ίσως θέλει σιδέρωμα"), then MediaPipe hand
   guidance on the phone ("πιο αριστερά" … "εκεί είναι").
 - **Commands from any step**: "επανάλαβε", "βοήθεια", "τέλος", "πιο αργά" / "πιο γρήγορα" (kept), "σταμάτα",
@@ -60,7 +60,8 @@ The whole flow, in the order the user meets it. Not yet ticked in the Roadmap un
 ## Next up (in order, each one unblocks others)
 1. All: test on the phone with TalkBack: the permission dialog, filming, the list, the day's weather, finding
    items, "ετικέτα", "βρες τον λεκέ", "πώς τα πλένω", the call, shopping ideas, "θυμήσου με". Then tick.
-2. Owner: set `ANTHROPIC_API_KEY` for `aweare-api` in the Vercel dashboard (Production), then redeploy.
+2. A, C, D: review and merge `b/garment-categories` (contract v0.15, 22 garment categories), then film
+   sweaters, shorts, coats and accessories in the phone test.
 3. B, C: label 30 or more close-ups of our own stained (and clean) clothes on the dataset page, run
    `python -m ai.eval_stain` with a real key, and tune the grid, the effort and the moved threshold.
 

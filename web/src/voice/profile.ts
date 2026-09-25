@@ -9,7 +9,8 @@ const KEY = 'aweare.profile.v1';
 export const RECURRING_FROM = 2;
 /** After this many confirmed lists, a core kind never seen is taken as missing. */
 export const MISSING_AFTER = 2;
-const CORE: readonly Category[] = ['jacket', 'shoes'];
+/** Core kinds, as groups: missing when none of the group was ever seen, and then asked for as the first one. */
+const CORE: readonly (readonly [Category, ...Category[]])[] = [['jacket', 'coat', 'cardigan', 'blazer'], ['shoes']];
 
 export type Profile = {
   /** Confirmed lists so far. */
@@ -95,7 +96,7 @@ export function createProfile(storage: Pick<Storage, 'getItem' | 'setItem' | 're
         .map(([text]) => fromKey(text));
       const missing: Gap[] =
         profile.sessions >= MISSING_AFTER
-          ? CORE.filter((category) => !profile.owned[category]).map((category) => ({ kind: 'missing', category }))
+          ? CORE.filter((kinds) => kinds.every((kind) => !profile.owned[kind])).map(([category]) => ({ kind: 'missing', category }))
           : [];
       return [...often, ...missing];
     },

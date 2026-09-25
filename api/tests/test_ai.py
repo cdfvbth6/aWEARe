@@ -238,7 +238,7 @@ def test_recommend_with_a_place_gives_the_model_the_weather(client, monkeypatch)
     ).json()
     assert "Weather today in Θεσσαλονίκη" in sent["prompt"] and "evening 13 °C" in sent["prompt"]
     assert body["weather"]["evening_c"] == 13
-    assert "g3" in body["outfit"]  # 12 °C: the jacket goes in by rule, whatever the model chose
+    assert "g3" in body["outfit"]  # 12 °C: the cardigan goes in by rule, whatever the model chose
 
 
 class FakeModels:
