@@ -15,6 +15,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from ai.analyze import analyze_frames
+from ai.live import look
 from ai.llm import AiError
 from ai.recommend import recommend_outfit
 from logs import log_request
@@ -26,6 +27,8 @@ from models import (
     ErrorCode,
     Health,
     Inventory,
+    LiveRequest,
+    LiveView,
     Recommendation,
     RecommendRequest,
     assign_ids,
@@ -36,6 +39,8 @@ DEFAULT_ORIGINS = "http://localhost:5173"
 # The frames plus a little JSON around them; larger bodies are refused before they are read.
 MAX_BODY_BYTES = MAX_IMAGES_B64_CHARS + 64_000
 
+# Request fields that carry images: their validation errors are bad_image.
+IMAGE_FIELDS = {"images_b64", "image_b64"}
 # Every failure status the api can return, all with an ApiError body.
 ERROR_RESPONSES = {status: {"model": ApiError} for status in (400, 413, 422, 500, 502, 503, 504)}
 
@@ -54,11 +59,12 @@ def error_response(status: int, code: ErrorCode) -> JSONResponse:
     return JSONResponse(status_code=status, content=body.model_dump(mode="json"))
 
 
-def load_fixtures() -> tuple[Inventory, Recommendation]:
+def load_fixtures() -> tuple[Inventory, Recommendation, LiveView]:
     """Validated at startup, so fixtures can never drift from the contract."""
     inventory = Inventory.model_validate_json((FIXTURES / "analyze.json").read_text(encoding="utf-8"))
     recommendation = Recommendation.model_validate_json((FIXTURES / "recommend.json").read_text(encoding="utf-8"))
-    return inventory, recommendation
+    view = LiveView.model_validate_json((FIXTURES / "live.json").read_text(encoding="utf-8"))
+    return inventory, recommendation, view
 
 
 def create_app(mock: bool | None = None, origins: list[str] | None = None) -> FastAPI:
@@ -101,7 +107,7 @@ def create_app(mock: bool | None = None, origins: list[str] | None = None) -> Fa
     @app.exception_handler(RequestValidationError)
     async def validation_error(_: Request, error: RequestValidationError):
         # Never echo the input back: it could be a whole image.
-        about_image = any("images_b64" in e["loc"] for e in error.errors())
+        about_image = any(IMAGE_FIELDS & set(e["loc"]) for e in error.errors())
         return error_response(422, ErrorCode.BAD_IMAGE if about_image else ErrorCode.BAD_REQUEST)
 
     @app.exception_handler(StarletteHTTPException)
@@ -122,6 +128,11 @@ def create_app(mock: bool | None = None, origins: list[str] | None = None) -> Fa
     @app.post("/api/recommend", response_model_exclude_none=True, responses=ERROR_RESPONSES)
     def recommend(request: RecommendRequest) -> Recommendation:
         return fixtures[1] if fixtures else recommend_outfit(request)
+
+    @app.post("/api/live", responses=ERROR_RESPONSES)
+    def live(request: LiveRequest) -> LiveView:
+        """Framing feedback while the user films; the web client calls it every few seconds."""
+        return fixtures[2] if fixtures else look(request)
 
     return app
 

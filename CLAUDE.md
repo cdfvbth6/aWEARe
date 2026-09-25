@@ -123,3 +123,6 @@ updated if shapes changed.
 - 2026-09-25: video instead of a photo. Contract v0.2: analyze takes 1 to 4 frames of the same view from the
   live video (the model gets images, not video); zones from the first frame. Live spoken feedback while
   filming comes after, as short HTTP calls (no WebSocket on Vercel).
+- 2026-09-25: contract v0.3, live mode: `/api/live` gets one small frame every few seconds and a fast model
+  (`claude-haiku-4-5`) returns the garment count and frame issues. The capture waits for a clean frame, and
+  goes on without it if live fails. [PROVISIONAL]
