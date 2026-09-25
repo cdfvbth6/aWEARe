@@ -14,7 +14,7 @@ so keep it short: history goes to CHANGELOG.md.
 | Role | Area | Current task | Branch | State |
 |---|---|---|---|---|
 | A | Voice & UX | Steps 1, 2, 4 built | `main` | Everything in "What is built" below is in main and on Vercel. Next: phone test |
-| B | Camera | Contract v0.15: garment categories (for A, C, D) | `b/garment-categories` | 22 categories instead of 9, all checks pass (173 api, 231 web tests); pushed for a PR, needs A, C, D's agreement before merge. Camera work (Steps 1, 2) in main. Next: phone test with TalkBack, stain photos |
+| B | Camera | Camera preview on screen | `b/camera-preview` | Built, all checks pass (188 api, 234 web tests), not yet seen on a phone. Garment categories merged into main (contract v0.16, with Maria's sleepwear). Camera work (Steps 1, 2) in main. Next: phone test with TalkBack, stain photos |
 | C (same person as A and D, for now) | AI & stylist | Steps 1, 2 built | `main` | Claude Haiku 4.5 by default (Gemini by env), day rules with gaps, outfit harmony, garment condition, stain cell, care plan in main. Next: a real run once the key is in Vercel |
 | D (same person as A) | Backend | Step 4 built | `main` | Contract v0.10 (8 endpoints) in main and on Vercel; `/api/health` names the deployed commit |
 
@@ -25,7 +25,8 @@ The whole flow, in the order the user meets it. Not yet ticked in the Roadmap un
 - **Occasion, mood and place**: "δουλειά, κάτι άνετο" (mood with the occasion); then "σε ποια πόλη θα είσαι
   σήμερα" for today's weather (Open-Meteo, no key, no location permission), "παράλειψη" skips it.
 - **Filming**: rear camera, a short video with a guided scan (light, tilt, shake) and a live view from a fast
-  model (garment count, cut off, overlap, blur) spoken while filming; up to 4 sharp frames are sent.
+  model (garment count, cut off, overlap, blur) spoken while filming; up to 4 sharp frames are sent. The
+  screen shows what the camera sees, for sighted people around, whenever the camera is on.
 - **Analysis**: category, colour, pattern, formality, tactile cue, zone, stain level (possible or likely,
   never "clean"), wrinkled or inside out; the list is read grouped by category, "ναι" or "όχι".
 - **Recommendation**: the model proposes, code decides: occasion formality, the unstained twin, the
