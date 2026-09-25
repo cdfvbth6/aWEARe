@@ -25,8 +25,8 @@ so keep it short: history goes to CHANGELOG.md.
    `d/contract-frames`, `d/live-endpoint`, then `b/video-scan`, `b/live-mode`, `b/rear-camera`, `a/access-voice`.
 3. D: paused until the team lifts it (CLAUDE.md > Deploy). Vercel deploy: create the two projects from CLAUDE.md > Deploy (api first, `MOCK=1`), then point `web/vercel.json` at the api URL if it is not `aweare-api.vercel.app`.
 4. A: phone test with TalkBack now, without deploy: api with `MOCK=1`, then `npm run dev:phone` and open the Network URL on a phone on the same Wi-Fi.
-5. B, C: **PRIORITY** stain pointing (Step 2), once the hand guidance works on the phone: step 1 (grid cell from
-   Claude) first, since steps 2 and 3 reuse `b/hand-guide`.
+5. B, C: **PRIORITY** stain pointing (Step 2) is built: test it on the phone ("βρες τον λεκέ" after the list),
+   then with a real key on our own stained clothes, and tune the grid, the effort and the moved threshold.
 
 ## Roadmap (current: Step 0)
 **Step 0: Core loop (demo must-have)**
@@ -60,6 +60,8 @@ so keep it short: history goes to CHANGELOG.md.
   Later, after the demo: our own stain detector (MediaPipe Model Maker, a "stain" class trained on a few
   hundred photos of our clothes) replaces step 1 and finds the stain in every frame, on the device. Reuses
   `b/hand-guide`, the capture checks, and the close-up mode of Step 1.
+  Status: steps 1 to 3 built on `c/stain-locate` (api) and `b/stain-pointing` (web), `MOCK=1` answers cell 8.
+  Not tested on a phone or with a real key yet; the detector of our own is still to do.
 - [ ] Live detection + framing hints: the "perfect photo" (B). Started early with a fast LLM on `b/live-mode`. Ultralytics YOLOE / YOLO-World, frames over
   WebSocket; brings back `bbox`, filled by the detector, never by the LLM
 - [ ] Wrinkled → "θέλει σιδέρωμα"; inside-out via seams (C). Brings back `Garment.condition`. Built on `c/garment-condition`, not tested on real photos

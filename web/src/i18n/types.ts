@@ -39,6 +39,19 @@ export type Messages = {
   /** LOCATE: which way to move the hand, and what is said once the fingertip rests on the garment. */
   guideHints: Record<GuideHint, string>;
   allDone: string;
+  /** STAIN: "βρες τον λεκέ". Where it is, the close-up, the search, the pointing and the tip at the spot. */
+  stainNeedsList: string;
+  stainNone: string;
+  stainIntro: (item: Garment) => string;
+  stainCloseup: string;
+  stainSearching: string;
+  stainPoint: string;
+  stainMoved: string;
+  /** Touched: hedged kind, then the tip; at most two sentences. */
+  stainTouched: (kind: string | null, tip: string | null) => string;
+  stainNotFound: string;
+  stainTimeout: string;
+  stainError: string;
   /** CALL: a video call with someone the user chooses, offered on request or after two wrong lists. */
   callOffer: string;
   callOfferAfterRejections: string;

@@ -79,7 +79,7 @@ function beginScan(): void {
       },
       onCaptured: showShot,
     },
-    { source: sourceSel.value as CaptureSource, autoCapture: autoBox.checked },
+    { shot: { source: sourceSel.value as CaptureSource }, autoCapture: autoBox.checked },
   );
 }
 

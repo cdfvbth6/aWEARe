@@ -84,3 +84,16 @@ export const NO_HAND_REPEAT_MS = 6000;
 export const FOUND_HOLD_MS = 600;
 /** Without a hand on the garment by then, the camera turns off; the spoken location still stands. */
 export const GUIDE_TIMEOUT_MS = 60_000;
+
+/**
+ * Stain pointing. The close-up gets a numbered STAIN_GRID by STAIN_GRID grid, cells 1.. row by row from the
+ * top left; must equal STAIN_GRID in api/models.py (an api test checks).
+ */
+export const STAIN_GRID = 5;
+/** The phone moved away from where the stain was located: more tilt than this since the close-up. [PROVISIONAL] */
+export const STAIN_MOVED_TILT_DEG = 6;
+/** How often "κράτα το κινητό σταθερό" at most. */
+export const STAIN_MOVED_REPEAT_MS = 4000;
+/** Proximity beep: every BEEP_FAR_MS when the fingertip is far, quickening to BEEP_NEAR_MS next to the stain. */
+export const BEEP_FAR_MS = 900;
+export const BEEP_NEAR_MS = 120;

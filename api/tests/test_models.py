@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from models import MAX_FRAMES, MAX_IMAGES_B64_CHARS, DetectedGarment, Garment, Inventory, assign_ids
+from models import MAX_FRAMES, MAX_IMAGES_B64_CHARS, STAIN_GRID, DetectedGarment, Garment, Inventory, assign_ids
 
 CAMERA_CONFIG = Path(__file__).resolve().parents[2] / "web" / "src" / "camera" / "config.ts"
 
@@ -65,6 +65,7 @@ def test_the_camera_sends_what_analyze_accepts():
 
     assert 1 <= constant("FRAMES_SENT") <= MAX_FRAMES
     assert constant("MAX_UPLOAD_B64_CHARS") <= MAX_IMAGES_B64_CHARS
+    assert constant("STAIN_GRID") == STAIN_GRID  # the web draws the grid the prompt describes
 
 
 def test_unknown_conditions_are_dropped():

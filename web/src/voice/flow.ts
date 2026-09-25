@@ -8,6 +8,7 @@ import type {
   CaptureFailure,
   CaptureHint,
   Command,
+  DeviceIssue,
   Earcon,
   Garment,
   GuideHint,
@@ -15,6 +16,7 @@ import type {
   ListenFailure,
   Phase,
   Recommendation,
+  StainOutcome,
 } from './types';
 
 export type FlowState = {
@@ -42,6 +44,20 @@ export type FlowState = {
   callStep: 'offer' | 'sharing' | 'shared';
   /** How often the user said the inventory is wrong this session; the second time a call is offered. */
   rejections: number;
+  /** STAIN: pointing at one garment's stain, then back where the user was. Null outside STAIN. */
+  stain: StainState | null;
+};
+
+export type StainState = {
+  garment: Garment;
+  /**
+   * To the garment (hand guidance to its zone), ready for the close-up, framing it, the model looking,
+   * guiding the fingertip, or touched and the tip spoken.
+   */
+  step: 'toGarment' | 'ready' | 'framing' | 'locating' | 'pointing' | 'done';
+  kind: string | null;
+  tip: string | null;
+  returnTo: Phase;
 };
 
 export type FlowEvent =
@@ -60,6 +76,11 @@ export type FlowEvent =
   | { type: 'ACCESS_STATE'; access: Exclude<Access, 'unknown'> }
   | { type: 'ACCESS_RESULT'; granted: boolean }
   | { type: 'GUIDE_HINT'; hint: GuideHint }
+  | { type: 'STAIN_FIX'; issue: DeviceIssue }
+  | { type: 'STAIN_LOCATING' }
+  | { type: 'STAIN_LOCATED'; kind: string | null; tip: string | null }
+  | { type: 'STAIN_HINT'; hint: GuideHint | 'moved' }
+  | { type: 'STAIN_ENDED'; outcome: StainOutcome }
   | { type: 'CALL_SHARED' }
   | { type: 'CALL_SHARE_FAILED'; reason: 'cancelled' | 'unsupported' };
 
@@ -74,6 +95,8 @@ export type Effect =
   | { type: 'requestAccess' }
   /** Runs once the speech queue is empty, so the directions never talk over the item's location. */
   | { type: 'guide'; zone: Zone }
+  /** Close-up, stain located, fingertip guided: one camera session until STAIN_ENDED. */
+  | { type: 'pointStain'; garment: Garment; lang: Lang }
   /** Runs inside the tap: the share menu needs it. */
   | { type: 'shareCall'; message: string }
   /** Runs once the speech queue is empty. */
@@ -84,12 +107,13 @@ export type Effect =
 export type Transition = { state: FlowState; effects: Effect[] };
 
 // "call" before "help": "βοήθεια από άνθρωπο" asks for a person.
-const GLOBAL_COMMANDS: readonly Command[] = ['end', 'call', 'repeat', 'help'];
+const GLOBAL_COMMANDS: readonly Command[] = ['end', 'call', 'stain', 'repeat', 'help'];
 const PHASE_COMMANDS: Partial<Record<Phase, readonly Command[]>> = {
   CAPTURE: ['shoot'],
   CONFIRM: ['no', 'yes'],
   LOCATE: ['next'],
   CALL: ['no'],
+  STAIN: ['no'],
 };
 /** The second "όχι" to the inventory in a session offers a call: the analysis is not getting it right. */
 export const REJECTIONS_BEFORE_CALL = 2;
@@ -112,6 +136,7 @@ export function initialState(lang: Lang, seq = 0, access: Access = 'unknown'): F
     guiding: false,
     callStep: 'offer',
     rejections: 0,
+    stain: null,
   };
 }
 
@@ -206,8 +231,81 @@ function askOccasion(state: FlowState, ...before: Effect[]): Transition {
  * guidance, a pending analysis) stops, since the flow leaves its phase.
  */
 function offerCall(state: FlowState, text: string): Transition {
-  const next: FlowState = { ...state, phase: 'CALL', callStep: 'offer', capturing: false, guiding: false };
+  const next: FlowState = { ...state, phase: 'CALL', callStep: 'offer', capturing: false, guiding: false, stain: null };
   return prompt(next, [text]);
+}
+
+/**
+ * STAIN, on "βρες τον λεκέ": the likeliest stained garment of the inventory. First the hand is guided to its
+ * zone (a tap skips that when it is found by touch), then a close-up locates the stain and the fingertip is
+ * guided to it (Roadmap Step 2, stain pointing). Not while the backend is working: its answer would be lost.
+ */
+function startStain(state: FlowState): Transition {
+  const s = strings(state.lang);
+  if (isBusy(state)) return note(state, [s.stillWorking]);
+  const items = state.inventory?.items;
+  if (!items) return note(state, [s.stainNeedsList], earcon('error'));
+  const stained = items.filter((item) => item.stain.level !== 'none');
+  const garment = stained.find((item) => item.stain.level === 'likely') ?? stained[0];
+  if (!garment) return note(state, [s.stainNone]);
+  const returnTo = state.stain?.returnTo ?? state.phase;
+  const next: FlowState = {
+    ...state,
+    phase: 'STAIN',
+    capturing: false,
+    guiding: true,
+    stain: { garment, step: 'toGarment', kind: null, tip: null, returnTo },
+  };
+  const { state: after, effects } = prompt(next, [s.stainIntro(garment)], STOP_SPEECH);
+  return { state: after, effects: [...effects, { type: 'guide', zone: garment.zone }] };
+}
+
+function stainStep(state: FlowState, stain: StainState, step: StainState['step']): FlowState {
+  return { ...state, stain: { ...stain, step } };
+}
+
+/** Close-up, then pointing: a new camera session (useVoiceFlow aborts any running one). */
+function pointStain(state: FlowState, stain: StainState, ...before: Effect[]): Transition {
+  return stay(stainStep({ ...state, guiding: false }, stain, 'framing'), ...before, earcon('working'), {
+    type: 'pointStain',
+    garment: stain.garment,
+    lang: state.lang,
+  });
+}
+
+function onStainTap(state: FlowState, stain: StainState): Transition {
+  const s = strings(state.lang);
+  switch (stain.step) {
+    case 'toGarment': // found by touch: no need to guide the hand further
+      return prompt(stainStep({ ...state, guiding: false }, stain, 'ready'), [s.stainCloseup], STOP_SPEECH);
+    case 'ready':
+    case 'pointing': // while pointing: locate the stain again, e.g. after the phone moved
+      return pointStain(state, stain, STOP_SPEECH);
+    case 'framing':
+      return stay(state, STOP_SPEECH);
+    case 'locating':
+      return note(state, [s.stillWorking], STOP_SPEECH);
+    case 'done':
+      return leaveStain(state, stain, STOP_SPEECH);
+  }
+}
+
+function leaveStain(state: FlowState, stain: StainState, ...before: Effect[]): Transition {
+  const s = strings(state.lang);
+  return prompt({ ...state, phase: stain.returnTo, guiding: false, stain: null }, [s.help[stain.returnTo]], ...before);
+}
+
+function onStainEnded(state: FlowState, stain: StainState, outcome: StainOutcome): Transition {
+  const s = strings(state.lang);
+  if (outcome === 'found' || outcome === 'aborted') return stay(state); // "found" was already spoken
+  const messages: Record<Exclude<StainOutcome, 'found' | 'aborted'>, string> = {
+    not_found: s.stainNotFound,
+    timeout: s.stainTimeout,
+    too_dark: s.tooDark,
+    no_camera: s.noCamera,
+    error: s.stainError,
+  };
+  return note(stainStep(state, stain, 'ready'), [messages[outcome]], earcon('error'));
 }
 
 function hintText(lang: Lang, hint: CaptureHint): string {
@@ -249,6 +347,8 @@ function onTap(state: FlowState): Transition {
       return note(state, [s.stillWorking], STOP_SPEECH);
     case 'LOCATE':
       return nextItem(state, STOP_SPEECH);
+    case 'STAIN':
+      return state.stain ? onStainTap(state, state.stain) : stay(state, STOP_SPEECH);
     case 'CALL':
       if (state.callStep === 'sharing') return stay(state, STOP_SPEECH);
       if (state.callStep === 'shared') {
@@ -281,7 +381,10 @@ function onHeard(state: FlowState, alternatives: string[]): Transition {
       return askRecommendation(state);
     case 'call':
       return offerCall(state, s.callOffer);
+    case 'stain':
+      return startStain(state);
     case 'no': {
+      if (state.phase === 'STAIN' && state.stain) return leaveStain(state, state.stain);
       const rejections = state.phase === 'CONFIRM' ? state.rejections + 1 : state.rejections;
       const next: FlowState = { ...state, phase: 'CAPTURE', inventory: null, rejections };
       if (state.phase === 'CONFIRM' && rejections >= REJECTIONS_BEFORE_CALL) {
@@ -431,8 +534,36 @@ export function transition(state: FlowState, event: FlowEvent): Transition {
     case 'GUIDE_HINT':
       // Directions are not what "επανάλαβε" repeats; "found" ends the guidance for this item.
       if (!state.guiding) return stay(state);
+      if (event.hint === 'found' && state.stain?.step === 'toGarment') {
+        return prompt(stainStep({ ...state, guiding: false }, state.stain, 'ready'), [s.stainCloseup], earcon('done'));
+      }
       if (event.hint === 'found') return note({ ...state, guiding: false }, [s.guideHints.found], earcon('done'));
       return note(state, [s.guideHints[event.hint]]);
+
+    case 'STAIN_FIX':
+      if (state.stain?.step !== 'framing') return stay(state);
+      return note(state, [s.captureHints[event.issue]]);
+    case 'STAIN_LOCATING':
+      if (state.stain?.step !== 'framing') return stay(state);
+      return note(stainStep(state, state.stain, 'locating'), [s.stainSearching]);
+    case 'STAIN_LOCATED':
+      if (state.stain?.step !== 'locating') return stay(state);
+      return prompt(
+        { ...state, stain: { ...state.stain, step: 'pointing', kind: event.kind, tip: event.tip } },
+        [s.stainPoint],
+        earcon('done'),
+      );
+    case 'STAIN_HINT': {
+      const stain = state.stain;
+      if (stain?.step !== 'pointing') return stay(state);
+      if (event.hint === 'found') {
+        return prompt(stainStep(state, stain, 'done'), [s.stainTouched(stain.kind, stain.tip)], earcon('done'));
+      }
+      return note(state, [event.hint === 'moved' ? s.stainMoved : s.guideHints[event.hint]]);
+    }
+    case 'STAIN_ENDED':
+      if (!state.stain || !isPointingStain(state)) return stay(state);
+      return onStainEnded(state, state.stain, event.outcome);
     case 'CALL_SHARED':
       if (state.phase !== 'CALL' || state.callStep !== 'sharing') return stay(state);
       return prompt({ ...state, callStep: 'shared' }, [s.callShared], earcon('done'));
@@ -452,4 +583,8 @@ export function transition(state: FlowState, event: FlowEvent): Transition {
 
 /** Phases where the app is waiting on the backend and must keep making sound (golden rule 3). */
 export const isBusy = (state: FlowState) =>
-  state.capturing || state.phase === 'ANALYZING' || state.phase === 'RECOMMEND';
+  state.capturing || state.phase === 'ANALYZING' || state.phase === 'RECOMMEND' || state.stain?.step === 'locating';
+
+/** A stain pointing camera session should be running: useVoiceFlow aborts it as soon as this turns false. */
+export const isPointingStain = (state: FlowState) =>
+  state.stain?.step === 'framing' || state.stain?.step === 'locating' || state.stain?.step === 'pointing';

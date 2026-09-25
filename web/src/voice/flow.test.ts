@@ -375,3 +375,68 @@ describe('video call', () => {
     expect(spoken(back.effects)).toEqual([el.captureInstructions]);
   });
 });
+
+describe('stain pointing', () => {
+  const types = (effects: Effect[]) => effects.map((effect) => effect.type);
+  const ask = (state: FlowState, ...words: string[]) => run([{ type: 'LONG_PRESS' }, heard(...words)], state);
+  const confirming = () => run(toConfirm).state;
+  const stained = DEMO_INVENTORY.items.find((item) => item.stain.level === 'likely')!;
+
+  it('"βρες τον λεκέ" says where the stain is and guides the hand to that garment', () => {
+    const { state, effects } = ask(confirming(), 'βρες τον λεκέ');
+    expect(state.phase).toBe('STAIN');
+    expect(state.stain).toMatchObject({ step: 'toGarment', returnTo: 'CONFIRM', garment: { id: stained.id } });
+    expect(spoken(effects)).toEqual([el.stainIntro(stained)]);
+    expect(find(effects, 'guide')).toEqual({ type: 'guide', zone: stained.zone });
+  });
+
+  it('the hand on the garment asks for the close-up, and a tap takes it', () => {
+    const toGarment = ask(confirming(), 'λεκές').state;
+    const ready = run([{ type: 'GUIDE_HINT', hint: 'found' }], toGarment);
+    expect(ready.state.stain?.step).toBe('ready');
+    expect(spoken(ready.effects)).toEqual([el.stainCloseup]);
+    const framing = run([TAP], ready.state);
+    expect(find(framing.effects, 'pointStain')).toEqual({ type: 'pointStain', garment: stained, lang: 'el' });
+    // Found by touch instead: a tap skips the guidance to the garment.
+    expect(run([TAP], toGarment).state.stain?.step).toBe('ready');
+  });
+
+  it('locating keeps ticking, then guides the fingertip and speaks the tip on touch', () => {
+    const framing = run([TAP, TAP], ask(confirming(), 'λεκές').state).state;
+    const locating = run([{ type: 'STAIN_LOCATING' }], framing);
+    expect(spoken(locating.effects)).toEqual([el.stainSearching]);
+    expect(isBusy(locating.state)).toBe(true);
+    const pointing = run([{ type: 'STAIN_LOCATED', kind: 'καφές', tip: 'Κρύο νερό από την ανάποδη.' }], locating.state);
+    expect(spoken(pointing.effects)).toEqual([el.stainPoint]);
+    expect(spoken(run([{ type: 'STAIN_HINT', hint: 'left' }], pointing.state).effects)).toEqual([el.guideHints.left]);
+    expect(spoken(run([{ type: 'STAIN_HINT', hint: 'moved' }], pointing.state).effects)).toEqual([el.stainMoved]);
+    const touched = run([{ type: 'STAIN_HINT', hint: 'found' }], pointing.state);
+    expect(spoken(touched.effects)).toEqual(['Εκεί είναι, μάλλον καφές. Κρύο νερό από την ανάποδη.']);
+    // A tap goes back to where the user was.
+    const back = run([TAP], touched.state);
+    expect(back.state.phase).toBe('CONFIRM');
+    expect(back.state.stain).toBeNull();
+  });
+
+  it('no stain on the close-up is said honestly, and a tap looks again', () => {
+    const locating = run([TAP, TAP, { type: 'STAIN_LOCATING' }], ask(confirming(), 'λεκές').state).state;
+    const ended = run([{ type: 'STAIN_ENDED', outcome: 'not_found' }], locating);
+    expect(spoken(ended.effects)).toEqual([el.stainNotFound]);
+    expect(types(run([TAP], ended.state).effects)).toContain('pointStain');
+  });
+
+  it('"όχι" stops and goes back; without a stained garment or a list it only says so', () => {
+    const toGarment = ask(confirming(), 'λεκές').state;
+    expect(ask(toGarment, 'όχι').state.phase).toBe('CONFIRM');
+    const clean = { ...DEMO_INVENTORY, items: DEMO_INVENTORY.items.filter((item) => item.stain.level === 'none') };
+    const noStain = run([...toAnalyzing, { type: 'ANALYZED', requestId: 1, inventory: clean }]).state;
+    expect(spoken(ask(noStain, 'λεκές').effects)).toEqual([el.stainNone]);
+    expect(spoken(ask(run(toCapture).state, 'λεκές').effects)).toEqual([el.stainNeedsList]);
+  });
+
+  it('ignores a late event from a session that was stopped', () => {
+    const toGarment = ask(confirming(), 'λεκές').state;
+    const back = ask(toGarment, 'όχι').state;
+    expect(run([{ type: 'STAIN_LOCATED', kind: null, tip: null }], back).effects).toEqual([]);
+  });
+});

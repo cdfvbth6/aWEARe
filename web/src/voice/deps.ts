@@ -1,8 +1,9 @@
 // What the voice flow needs from the other areas. App.tsx wires the real implementations:
 // capture → B (src/camera), analyze/recommend → D (src/api).
-import type { AnalyzeRequest, Inventory, Recommendation, RecommendRequest, Zone } from '../api/client';
+import type { AnalyzeRequest, Garment, Inventory, Recommendation, RecommendRequest, StainSpot, Zone } from '../api/client';
 import type { ShareResult } from '../call/call';
-import type { Access, CaptureFailure, CaptureHint, GuideHint } from './types';
+import type { Lang } from '../i18n';
+import type { Access, CaptureFailure, CaptureHint, DeviceIssue, GuideHint, StainOutcome } from './types';
 
 /** Frames of the same view from the live video, sharpest first: it sets the zones. JPEG base64, no prefix. */
 export type CaptureResult = { ok: true; framesB64: string[] } | { ok: false; reason: CaptureFailure };
@@ -21,6 +22,20 @@ export type GuideOptions = {
   signal: AbortSignal;
 };
 
+export type StainOptions = {
+  /** Framing the close-up: what to fix on the phone, rate limited. */
+  onFix(issue: DeviceIssue): void;
+  /** The close-up is taken and the model is looking for the stain (a few seconds). */
+  onLocating(): void;
+  /** Found on the close-up: pointing starts. */
+  onLocated(spot: StainSpot): void;
+  /** Which way to move the fingertip, or 'moved' when the phone left the spot where the stain was found. */
+  onHint(hint: GuideHint | 'moved'): void;
+  /** Proximity beep, quicker as the fingertip nears the stain. */
+  onBeep(): void;
+  signal: AbortSignal;
+};
+
 export type VoiceDeps = {
   /** Reports the camera and microphone permission now and on every change; returns an unsubscribe. */
   watchAccess(onChange: (access: Exclude<Access, 'unknown'>) => void): () => void;
@@ -29,6 +44,8 @@ export type VoiceDeps = {
   capture(options: CaptureOptions): Promise<CaptureResult>;
   /** Guides the user's hand to `zone` with the rear camera, on the device. Rejects if it cannot start. */
   guide(zone: Zone, options: GuideOptions): Promise<void>;
+  /** Close-up, stain located on a grid, then the fingertip guided to it, on one camera session. */
+  pointStain(garment: Garment, lang: Lang, options: StainOptions): Promise<StainOutcome>;
   /** Sends a new video call link through the phone's share menu. Must start inside the tap. */
   shareCall(message: string): Promise<ShareResult>;
   /** Opens the shared call in place of the app. */
