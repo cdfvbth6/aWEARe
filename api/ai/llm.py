@@ -21,7 +21,7 @@ from google.genai import types as genai_types
 from pydantic import BaseModel, ValidationError
 
 from logs import log_model_call
-from models import ErrorCode
+from models import AiStatus, ErrorCode
 
 T = TypeVar("T", bound=BaseModel)
 Image = tuple[str, str]  # (media type, base64 data)
@@ -30,7 +30,7 @@ PROVIDER = os.getenv("LLM_PROVIDER", "anthropic")
 # (main, fallback, live) per provider. Gemini: the newest model is the first to answer 503 to the free tier,
 # so the retry goes elsewhere. A view that arrives late is useless, so live is the fastest model. [PROVISIONAL]
 DEFAULTS: dict[str, tuple[str, str, str]] = {
-    "anthropic": ("claude-haiku-4-5", "claude-haiku-4-5", "claude-haiku-4-5"),
+    "anthropic": ("claude-haiku-4-5-20251001", "claude-haiku-4-5-20251001", "claude-haiku-4-5-20251001"),
     "gemini": ("gemini-3.8-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite"),
 }
 MODEL = os.getenv("LLM_MODEL", DEFAULTS[PROVIDER][0])
@@ -125,6 +125,27 @@ def _call(
 _anthropic_client: anthropic.Anthropic | None = None
 
 
+def _anthropic() -> anthropic.Anthropic:
+    global _anthropic_client
+    if _anthropic_client is None:
+        # Credentials from ANTHROPIC_API_KEY (backend env only); a stray space or newline from pasting is cut.
+        key = (os.getenv("ANTHROPIC_API_KEY") or "").strip()
+        if not key:
+            # Not set in the Vercel dashboard yet: a clear line in the logs instead of a crash.
+            raise AiError(ErrorCode.LLM_FAILED, "no ANTHROPIC_API_KEY")
+        # Retries are ours, inside the deadline.
+        _anthropic_client = anthropic.Anthropic(api_key=key, max_retries=0)
+    return _anthropic_client
+
+
+def _anthropic_reason(error: anthropic.APIStatusError) -> str:
+    """The provider's own reason for a refusal, for the log: its error type and message, which describe the
+    account or the request's shape (e.g. "Your credit balance is too low"), never its content."""
+    body = error.body if isinstance(error.body, dict) else {}
+    detail = body.get("error") if isinstance(body.get("error"), dict) else {}
+    return f"{error.status_code} {detail.get('type', type(error).__name__)}: {str(detail.get('message', ''))[:160]}"
+
+
 def _call_anthropic(
     system: str,
     prompt: str,
@@ -134,14 +155,7 @@ def _call_anthropic(
     images: Sequence[Image],
     timeout: float,
 ) -> T:
-    global _anthropic_client
-    if _anthropic_client is None and not os.getenv("ANTHROPIC_API_KEY"):
-        # Not set in the Vercel dashboard yet: a clear line in the logs instead of a crash.
-        raise AiError(ErrorCode.LLM_FAILED, "no ANTHROPIC_API_KEY")
-    if _anthropic_client is None:
-        # Credentials from ANTHROPIC_API_KEY (backend env only). Retries are ours, inside the deadline.
-        _anthropic_client = anthropic.Anthropic(max_retries=0)
-
+    client = _anthropic()
     # Frames first, in order: the prompt refers to "the first frame".
     content: list[dict] = [
         {"type": "image", "source": {"type": "base64", "media_type": media_type, "data": data}}
@@ -155,7 +169,7 @@ def _call_anthropic(
         else {"thinking": {"type": "adaptive"}, "output_config": {"effort": effort}}
     )
     try:
-        response = _anthropic_client.messages.parse(
+        response = client.messages.parse(
             model=model,
             max_tokens=MAX_TOKENS,
             system=system,
@@ -171,8 +185,8 @@ def _call_anthropic(
     except anthropic.APIStatusError as error:
         # 429 (rate limit) and 5xx, 529 overloaded included, are worth one retry.
         busy = error.status_code == 429 or error.status_code >= 500
-        upstream = f"{error.status_code} {type(error).__name__}"
-        raise AiError(ErrorCode.UPSTREAM_UNAVAILABLE if busy else ErrorCode.LLM_FAILED, upstream) from error
+        code = ErrorCode.UPSTREAM_UNAVAILABLE if busy else ErrorCode.LLM_FAILED
+        raise AiError(code, _anthropic_reason(error)) from error
     except (ValueError, ValidationError) as error:  # the answer did not parse into `output`
         raise InvalidOutput from error
 
@@ -249,3 +263,64 @@ def _call_gemini(
         return output.model_validate_json(response.text or "")
     except ValidationError as error:
         raise InvalidOutput from error
+
+
+# `/api/health?ai=1`: one tiny call, cached so that the public endpoint can never cost more than a call a minute.
+CHECK_TTL_S = 60.0
+_checked: tuple[float, AiStatus] | None = None
+
+
+def check_ai() -> AiStatus:
+    """Whether the configured provider answers, as a code. Spends a few tokens at most once a minute."""
+    global _checked
+    now = time.monotonic()
+    if _checked is None or now - _checked[0] >= CHECK_TTL_S:
+        _checked = (now, _check_anthropic() if PROVIDER == "anthropic" else _check_gemini())
+    return _checked[1]
+
+
+def _status(code: int, message: str) -> AiStatus:
+    if code == 429 or code >= 500:
+        return AiStatus.BUSY
+    if "credit" in message.lower() or "billing" in message.lower():
+        return AiStatus.NO_CREDITS
+    if code == 401 or "api key" in message.lower():
+        return AiStatus.INVALID_KEY
+    return {403: AiStatus.NO_ACCESS, 404: AiStatus.MODEL_NOT_FOUND}.get(code, AiStatus.BAD_REQUEST)
+
+
+def _check_anthropic() -> AiStatus:
+    try:
+        _anthropic().messages.create(
+            model=MODEL, max_tokens=1, messages=[{"role": "user", "content": "ok"}], timeout=10.0
+        )
+    except AiError:
+        return AiStatus.NO_KEY
+    except anthropic.APIStatusError as error:
+        body = error.body if isinstance(error.body, dict) else {}
+        detail = body.get("error") if isinstance(body.get("error"), dict) else {}
+        return _status(error.status_code, str(detail.get("message", "")))
+    except anthropic.APIConnectionError:  # timeouts included
+        return AiStatus.UNREACHABLE
+    return AiStatus.OK
+
+
+def _check_gemini() -> AiStatus:
+    if not os.getenv("GEMINI_API_KEY"):
+        return AiStatus.NO_KEY
+    try:
+        _call_gemini("Answer with an empty JSON object.", "ok", _Empty, MODEL, None, (), 10.0)
+    except InvalidOutput:
+        return AiStatus.OK  # it answered: that is all the check needs
+    except AiError as error:
+        status = error.upstream.split(" ")[0]
+        if status.isdigit():
+            return _status(int(status), error.upstream)
+        # No HTTP status: a timeout or no connection, or an answer that only stopped early.
+        return AiStatus.OK if error.code == ErrorCode.LLM_FAILED else AiStatus.UNREACHABLE
+    return AiStatus.OK
+
+
+class _Empty(BaseModel):
+    pass
+

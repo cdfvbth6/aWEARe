@@ -406,6 +406,9 @@ class FakeMessages:
             raise self.error
         return type("Message", (), {"stop_reason": self.stop, "parsed_output": self.parsed})()
 
+    def create(self, **kwargs):
+        return self.parse(**kwargs)
+
 
 def anthropic_call(monkeypatch, messages: FakeMessages, model="claude-haiku-4-5", effort="low", images=()):
     monkeypatch.setattr(llm, "_anthropic_client", type("Client", (), {"messages": messages})())
@@ -424,12 +427,13 @@ def test_haiku_gets_frames_first_the_pydantic_output_and_no_effort(monkeypatch):
     assert messages.sent["output_config"] == {"effort": "low"}
 
 
-def _status_error(status: int):
+def _status_error(status: int, message: str = "x"):
     import anthropic
 
     request = httpx.Request("POST", "https://api.anthropic.com/v1/messages")
     response = httpx.Response(status, request=request)
-    return anthropic.APIStatusError("x", response=response, body=None)
+    body = {"type": "error", "error": {"type": "invalid_request_error", "message": message}}
+    return anthropic.APIStatusError(message, response=response, body=body)
 
 
 @pytest.mark.parametrize(
@@ -452,7 +456,7 @@ def test_anthropic_refusal_and_cut_answers(monkeypatch):
 
 
 def test_the_provider_defaults_to_anthropic_haiku():
-    assert llm.DEFAULTS["anthropic"] == ("claude-haiku-4-5",) * 3
+    assert llm.DEFAULTS["anthropic"] == ("claude-haiku-4-5-20251001",) * 3
 
 
 def test_a_missing_anthropic_key_is_a_clear_failure(monkeypatch):
@@ -461,4 +465,42 @@ def test_a_missing_anthropic_key_is_a_clear_failure(monkeypatch):
     with pytest.raises(AiError) as caught:
         llm._call_anthropic("system", "prompt", LlmProposal, "claude-haiku-4-5", None, (), 5.0)
     assert (caught.value.code, caught.value.upstream) == (ErrorCode.LLM_FAILED, "no ANTHROPIC_API_KEY")
+
+
+@pytest.mark.parametrize(
+    ("error", "status"),
+    [
+        (None, "ok"),
+        (_status_error(401, "invalid x-api-key"), "invalid_key"),
+        (_status_error(400, "Your credit balance is too low to access the Anthropic API."), "no_credits"),
+        (_status_error(404, "model: claude-haiku-x"), "model_not_found"),
+        (_status_error(529, "Overloaded"), "busy"),
+        (_status_error(400, "messages: something else"), "bad_request"),
+    ],
+)
+def test_the_ai_check_names_what_is_wrong(monkeypatch, error, status):
+    monkeypatch.setattr(llm, "PROVIDER", "anthropic")
+    monkeypatch.setattr(llm, "_checked", None)
+    monkeypatch.setattr(llm, "_anthropic_client", type("Client", (), {"messages": FakeMessages(error=error)})())
+    assert llm.check_ai() == status
+
+
+def test_the_ai_check_without_a_key_and_its_one_minute_cache(monkeypatch):
+    monkeypatch.setattr(llm, "PROVIDER", "anthropic")
+    monkeypatch.setattr(llm, "_checked", None)
+    monkeypatch.setattr(llm, "_anthropic_client", None)
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    assert llm.check_ai() == "no_key"
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "set-now")
+    assert llm.check_ai() == "no_key"  # cached: the public endpoint costs at most a call a minute
+
+
+def test_a_refusal_logs_the_providers_reason_not_the_request(monkeypatch, caplog):
+    error = _status_error(400, "Your credit balance is too low to access the Anthropic API.")
+    monkeypatch.setattr(llm, "PROVIDER", "anthropic")
+    monkeypatch.setattr(llm, "_anthropic_client", type("Client", (), {"messages": FakeMessages(error=error)})())
+    with caplog.at_level("INFO"), pytest.raises(AiError):
+        llm.complete(system="s", prompt="the user's own words", output=LlmProposal, effort=None)
+    assert "400 invalid_request_error: Your credit balance is too low" in caplog.text
+    assert "the user's own words" not in caplog.text
 

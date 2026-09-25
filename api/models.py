@@ -1,4 +1,4 @@
-"""API contract v0.11: the single source of truth for request and response shapes.
+"""API contract v0.12: the single source of truth for request and response shapes.
 
 Change it only in its own PR, and in that PR regenerate web/src/api/schema.ts (npm run gen:api)
 and update api/fixtures/.
@@ -450,7 +450,22 @@ class RecommendRequest(BaseModel):
     )
 
 
+class AiStatus(StrEnum):
+    """Whether the model provider answers, for `/api/health?ai=1`. Codes only: never the provider's message."""
+
+    OK = "ok"
+    NO_KEY = "no_key"  # the provider's key is not set in the backend env
+    INVALID_KEY = "invalid_key"  # 401: wrong, revoked or mistyped
+    NO_CREDITS = "no_credits"  # the account has no credit balance left
+    NO_ACCESS = "no_access"  # 403: the key may not use this model
+    MODEL_NOT_FOUND = "model_not_found"  # 404: a wrong model name
+    BUSY = "busy"  # 429 or 5xx: rate limit, quota or overload; try again later
+    BAD_REQUEST = "bad_request"  # any other 400
+    UNREACHABLE = "unreachable"  # no answer at all
+
+
 class Health(BaseModel):
     status: Literal["ok"] = "ok"
     mock: bool
     commit: str | None = Field(default=None, description="the deployed git commit, short; None when run locally")
+    ai: AiStatus | None = Field(default=None, description="only with ?ai=1: one tiny model call, cached for a minute")
