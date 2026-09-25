@@ -6,7 +6,7 @@ from ai.stylist import DEFAULT_RANGE, enforce, formality_range, rules_outfit
 from main import load_fixtures
 from models import Garment, Inventory
 
-INVENTORY = load_fixtures()[0]  # g1 stained shirt, g2 same shirt unstained, g3 jacket, g4 jeans, g5 shoes
+INVENTORY = load_fixtures().inventory  # g1 stained shirt, g2 same shirt unstained, g3 jacket, g4 jeans, g5 shoes
 
 
 def garment(gid: str, category: str, formality: int = 3, stain: str = "none", color: str = "μαύρο") -> Garment:

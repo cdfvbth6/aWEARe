@@ -1,4 +1,4 @@
-import type { FailureCode, FrameIssue, Garment } from '../api/client';
+import type { CareSymbol, FailureCode, FrameIssue, Garment } from '../api/client';
 import type { SearchVocabulary } from '../voice/search';
 import type { CaptureHint, Command, Phase } from '../voice/types';
 
@@ -47,6 +47,9 @@ export type Messages = {
   foundNone: string;
   foundMany: (count: number) => string;
   nothingSeenYet: string;
+  /** One phrase per care-label symbol, and the wash temperature. */
+  careSymbols: Record<CareSymbol, string>;
+  washAt: (celsius: number) => string;
   slower: string;
   faster: string;
   slowest: string;

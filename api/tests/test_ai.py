@@ -16,7 +16,7 @@ from models import ErrorCode
 
 JPEG = base64.b64encode(b"\xff\xd8\xff\xe0" + b"\0" * 32).decode()
 PNG = base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"\0" * 8).decode()
-INVENTORY = load_fixtures()[0].model_dump(mode="json", exclude_none=True)
+INVENTORY = load_fixtures().inventory.model_dump(mode="json", exclude_none=True)
 
 
 def raw_garment(zone: str, category: str = "shirt", score: float = 0.0, color: str = "γαλάζιο", **extra) -> dict:
@@ -204,3 +204,13 @@ def test_recommend_passes_the_whole_utterance_with_the_mood(client, replies, mon
     assert "Occasion: δουλειά, κάτι άνετο" in seen["prompt"]
     assert "how they want to feel" in seen["system"]
     assert "formality 3 to 4" in seen["system"]  # the mood never widens the occasion's range
+
+
+def test_care_label_reads_with_the_model_and_validates_frames_first(client, replies):
+    replies.append({"readable": True, "wash_temp_c": 40, "symbols": ["hand_wash", "do_not_iron", "nonsense"]})
+    body = client.post("/api/care-label", json={"images_b64": [JPEG], "lang": "el"}).json()
+    assert body == {"readable": True, "wash_temp_c": 40, "symbols": ["hand_wash", "do_not_iron"]}
+
+    response = client.post("/api/care-label", json={"images_b64": ["not an image"]})
+    assert response.json()["code"] == "bad_image"
+    assert replies == []  # the bad frame never reached the model

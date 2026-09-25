@@ -7,6 +7,9 @@ export type Inventory = Schemas['Inventory'];
 export type Recommendation = Schemas['Recommendation'];
 export type AnalyzeRequest = Schemas['AnalyzeRequest'];
 export type RecommendRequest = Schemas['RecommendRequest'];
+export type CareLabelRequest = Schemas['CareLabelRequest'];
+export type CareLabel = Schemas['CareLabel'];
+export type CareSymbol = Schemas['CareSymbol'];
 export type Category = Schemas['Category'];
 export type Zone = Schemas['Zone'];
 export type FrameIssue = Schemas['FrameIssue'];
@@ -47,4 +50,5 @@ async function post<T>(path: string, body: unknown): Promise<T> {
 export const api = {
   analyze: (request: AnalyzeRequest) => post<Inventory>('/api/analyze', request),
   recommend: (request: RecommendRequest) => post<Recommendation>('/api/recommend', request),
+  careLabel: (request: CareLabelRequest) => post<CareLabel>('/api/care-label', request),
 };

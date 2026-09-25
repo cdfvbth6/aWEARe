@@ -64,3 +64,12 @@ def test_the_camera_sends_what_analyze_accepts():
 
     assert 1 <= constant("FRAMES_SENT") <= MAX_FRAMES
     assert constant("MAX_UPLOAD_B64_CHARS") <= MAX_IMAGES_B64_CHARS
+
+
+def test_care_label_drops_unknown_symbols_and_unprinted_temperatures():
+    from models import CareLabel
+
+    label = CareLabel.model_validate({"readable": True, "wash_temp_c": 33, "symbols": ["iron_low", "spin_dry"]})
+    assert label.symbols == ["iron_low"]
+    assert label.wash_temp_c is None  # 33 °C is never printed on a label: a misread
+    assert CareLabel.model_validate({"readable": True, "wash_temp_c": 40, "symbols": []}).wash_temp_c == 40

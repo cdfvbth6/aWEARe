@@ -1,0 +1,10 @@
+{
+  "readable": true,
+  "wash_temp_c": 30,
+  "symbols": [
+    "machine_wash",
+    "no_bleach",
+    "do_not_tumble_dry",
+    "iron_low"
+  ]
+}
