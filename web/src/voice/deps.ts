@@ -8,11 +8,14 @@ import type {
   Inventory,
   Recommendation,
   RecommendRequest,
+  ShopRequest,
+  ShopSuggestions,
   StainSpot,
   Zone,
 } from '../api/client';
 import type { ShareResult } from '../call/call';
 import type { Lang } from '../i18n';
+import type { ProfileStore } from './profile';
 import type { Access, CaptureFailure, CaptureHint, DeviceIssue, GuideHint, StainOutcome } from './types';
 
 /** Frames of the same view from the live video, sharpest first: it sets the zones. JPEG base64, no prefix. */
@@ -71,4 +74,8 @@ export type VoiceDeps = {
   analyze(request: AnalyzeRequest): Promise<Inventory>;
   recommend(request: RecommendRequest): Promise<Recommendation>;
   readLabel(request: CareLabelRequest): Promise<CareLabel>;
+  /** Partner offers for gaps (Step 4); no model, no user data beyond the gap codes. */
+  shop(request: ShopRequest): Promise<ShopSuggestions>;
+  /** The opt-in, on-device profile (`profile.ts`). */
+  profile: ProfileStore;
 };

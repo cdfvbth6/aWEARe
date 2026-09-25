@@ -2,7 +2,7 @@
 
 import unicodedata
 
-from models import Category, Condition, Garment, Inventory, Lang, Recommendation, StainLevel, Weather
+from models import Category, Condition, Gap, GapKind, Garment, Inventory, Lang, Recommendation, StainLevel, Weather
 
 FormalityRange = tuple[int, int]
 
@@ -117,33 +117,67 @@ def rules_outfit(inventory: Inventory, lang: Lang, allowed: FormalityRange) -> R
     return _finish(outfit, RULES_RATIONALE[lang], lang)
 
 
-def weather_rules(
+def _gap_warning(kind: GapKind, lang: Lang) -> str:
+    el = {
+        GapKind.MORE_FORMAL: "Για την περίσταση δεν βλέπω κάτι πιο επίσημο: διάλεξα τα πιο κοντινά.",
+        GapKind.MORE_CASUAL: "Για την περίσταση δεν βλέπω κάτι πιο άνετο: διάλεξα τα πιο κοντινά.",
+    }
+    en = {
+        GapKind.MORE_FORMAL: "I see nothing more formal for the occasion: I chose the closest items.",
+        GapKind.MORE_CASUAL: "I see nothing more relaxed for the occasion: I chose the closest items.",
+    }
+    return (el if lang == "el" else en)[kind]
+
+
+def day_rules(
     result: Recommendation, inventory: Inventory, weather: Weather | None, lang: Lang, allowed: FormalityRange
 ) -> Recommendation:
-    """Dresses for the whole day: a jacket for a cool evening when one is free, an umbrella for likely rain.
-    Attaches the forecast so the voice can say it."""
-    if weather is None:
-        return result
+    """The whole day on top of any outfit: a jacket for a cool evening when one is free, an umbrella for likely
+    rain, and what the clothes could not cover (`gaps`: the occasion's formality, warmth, rain, a stain), each
+    also said as a warning. Attaches the forecast so the voice can say it."""
     by_id = {g.id: g for g in inventory.items}
     outfit = [by_id[i] for i in result.outfit if i in by_id]
     warnings = list(result.warnings)
+    gaps: list[Gap] = []
 
-    coldest = min(weather.evening_c, weather.min_c)
-    jackets = [g for g in inventory.items if g.category == Category.JACKET and g not in outfit]
-    if coldest <= COOL_EVENING_C and jackets and not any(g.category == Category.JACKET for g in outfit):
-        jacket = _best(jackets, allowed)
-        outfit.append(jacket)
-        warnings.append(
-            f"Θα πέσει στους {coldest} βαθμούς, γι' αυτό πρόσθεσα και τη ζακέτα χρώματος {jacket.color}."
-            if lang == "el"
-            else f"It will drop to {coldest} degrees, so I added the {jacket.color} jacket."
-        )
-        if jacket.stain.level != StainLevel.NONE:
-            warnings.append(stain_warning(jacket, lang))
-    if weather.rain_prob >= RAIN_WARNING_PROB:
-        warnings.append(
-            f"Πιθανότητα βροχής {weather.rain_prob} τοις εκατό: πάρε και ομπρέλα."
-            if lang == "el"
-            else f"{weather.rain_prob} percent chance of rain: take an umbrella."
-        )
-    return Recommendation(outfit=[g.id for g in outfit], rationale=result.rationale, warnings=warnings, weather=weather)
+    # The occasion: the main pieces (not shoes) all outside the allowed formality means nothing closer was there.
+    main = [g for g in outfit if g.category != Category.SHOES]
+    if main and all(_distance(g, allowed) > 0 for g in main):
+        kind = GapKind.MORE_FORMAL if all(g.formality < allowed[0] for g in main) else GapKind.MORE_CASUAL
+        gaps.append(Gap(kind=kind))
+        warnings.append(_gap_warning(kind, lang))
+
+    if weather is not None:
+        coldest = min(weather.evening_c, weather.min_c)
+        has_jacket = any(g.category == Category.JACKET for g in outfit)
+        jackets = [g for g in inventory.items if g.category == Category.JACKET and g not in outfit]
+        if coldest <= COOL_EVENING_C and not has_jacket and jackets:
+            jacket = _best(jackets, allowed)
+            outfit.append(jacket)
+            warnings.append(
+                f"Θα πέσει στους {coldest} βαθμούς, γι' αυτό πρόσθεσα και τη ζακέτα σου, τη {jacket.color}."
+                if lang == "el"
+                else f"It will drop to {coldest} degrees, so I added your {jacket.color} jacket."
+            )
+            if jacket.stain.level != StainLevel.NONE:
+                warnings.append(stain_warning(jacket, lang))
+        elif coldest <= COOL_EVENING_C and not has_jacket:
+            gaps.append(Gap(kind=GapKind.WARM_LAYER, category=Category.JACKET))
+            warnings.append(
+                f"Θα πέσει στους {coldest} βαθμούς και δεν βλέπω ζακέτα: πάρε κάτι ζεστό μαζί σου."
+                if lang == "el"
+                else f"It will drop to {coldest} degrees and I see no jacket: take something warm with you."
+            )
+        if weather.rain_prob >= RAIN_WARNING_PROB:
+            gaps.append(Gap(kind=GapKind.RAIN))
+            warnings.append(
+                f"Πιθανότητα βροχής {weather.rain_prob} τοις εκατό: πάρε και ομπρέλα."
+                if lang == "el"
+                else f"{weather.rain_prob} percent chance of rain: take an umbrella."
+            )
+
+    # A stained item still in the outfit had no unstained twin (enforce and rules_outfit prefer one).
+    gaps += [Gap(kind=GapKind.UNSTAINED, category=g.category) for g in outfit if g.stain.level != StainLevel.NONE]
+    return Recommendation(
+        outfit=[g.id for g in outfit], rationale=result.rationale, warnings=warnings, weather=weather, gaps=gaps
+    )

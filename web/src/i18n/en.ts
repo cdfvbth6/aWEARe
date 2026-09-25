@@ -1,5 +1,5 @@
-import type { Category, Condition, Garment, Zone } from '../api/client';
-import { capitalize, groupByCategory, joinList } from './format';
+import type { Category, Condition, GapKind, Garment, Zone } from '../api/client';
+import { capitalize, euros as price, groupByCategory, joinList } from './format';
 import type { Messages } from './types';
 
 type Noun = { one: string; many: string; bare: string };
@@ -43,6 +43,17 @@ const CONDITIONS: Record<Condition, string> = {
 };
 
 const noun = (item: Garment) => NOUNS[item.category];
+const euros = (value: number) => price(value, '.');
+
+/** Why an offer is said: what was missing today. */
+const SHOP_REASONS: Record<GapKind, string> = {
+  more_formal: 'for more formal occasions',
+  more_casual: 'for more relaxed times',
+  warm_layer: 'for cool evenings',
+  rain: 'for the rain',
+  unstained: 'for the stain',
+  missing: 'since I have not seen one among your clothes yet',
+};
 
 export const en: Messages = {
   speechLang: 'en-US',
@@ -60,6 +71,7 @@ export const en: Messages = {
     READING_LABEL: 'Please wait, reading the label',
     STAIN: 'Find the stain',
     CALL: 'Video call with a person',
+    SHOP: 'Shopping ideas',
     DONE: 'Start over',
   },
   listening: 'Listening…',
@@ -78,6 +90,7 @@ export const en: Messages = {
     READING_LABEL: 'Reading the label, one moment.',
     STAIN: 'Tap for the next step of finding the stain. Press and hold and say "no" to stop.',
     CALL: 'Tap to send a video call link to someone you know. Press and hold and say "no" to go on without a call.',
+    SHOP: 'Tap for the next idea. Press and hold and say "no" or "end" to finish.',
     DONE: 'Tap the screen to start over.',
   },
   commands: {
@@ -92,6 +105,9 @@ export const en: Messages = {
     skip: ['skip', 'no', 'nowhere', 'not sure'],
     // Not "video call": dressing for a video call is an occasion.
     call: ['volunteer', 'human', 'a person', 'someone to help'],
+    shop: ['shopping', 'what to buy', 'shopping ideas'],
+    remember: ['remember me', 'keep my profile'],
+    forget: ['forget me', 'delete my profile'],
     stain: ['stain', 'stains'],
     yes: ['yes', 'yeah', 'yep', 'correct', 'right', 'ok', 'okay'],
     no: ['no', 'nope', 'wrong'],
@@ -181,6 +197,20 @@ export const en: Messages = {
   callNotShared: 'Not sent. Tap to try again, or press and hold and say "no".',
   callUnsupported: 'This browser cannot send the link. Press and hold and say "no" to go on.',
   callJoining: 'Opening the call. Hold the phone above the clothes.',
+  shopOffer: 'That is all. Tap for shopping ideas from partner stores for what was missing today, or press and hold and say "end".',
+  shopLoading: 'Asking the partner stores…',
+  shopDisclosure: (demo) =>
+    demo
+      ? 'Ideas from example stores, not signed partners yet: they never change the suggestions from your own clothes.'
+      : 'Ideas from partner stores: they never change the suggestions from your own clothes.',
+  offer: (offer) =>
+    `${capitalize(offer.name)}${offer.color ? `, ${offer.color}` : ''}, from ${offer.partner}, ${euros(offer.price_eur)} euros, ${SHOP_REASONS[offer.reason]}.`,
+  shopNone: 'I found nothing at the partner stores for today. Have a good day!',
+  shopNeedsOutfit: 'Let us pick your clothes first: then I can give shopping ideas.',
+  retryShop: 'Tap to try again, or say "end".',
+  profileOn:
+    'OK: I will remember, on this phone only, what kinds of clothes you have and what you are missing, never photos. Say "forget me" to delete it.',
+  profileOff: 'I deleted what I remembered about you from this phone.',
   allDone: 'That is everything. Have a great day!',
   noOutfit: 'I could not find a matching outfit with these clothes. Tap to try again.',
   failures: {

@@ -16,3 +16,8 @@ export function joinList(parts: string[], and: string): string {
 export function capitalize(text: string): string {
   return text.charAt(0).toLocaleUpperCase() + text.slice(1);
 }
+
+/** A price as the TTS reads it best: whole euros as they are, cents with the language's decimal mark. */
+export function euros(price: number, decimalMark: string): string {
+  return Number.isInteger(price) ? String(price) : price.toFixed(2).replace('.', decimalMark);
+}

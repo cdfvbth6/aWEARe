@@ -112,6 +112,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Shop
+         * @description Partner offers for what the user's clothes could not cover; the same with or without MOCK (no model).
+         */
+        post: operations["shop_api_shop_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -201,6 +221,18 @@ export interface components {
          * @enum {string}
          */
         FrameIssue: "cut_off_left" | "cut_off_right" | "cut_off_top" | "cut_off_bottom" | "too_dark" | "overlapping" | "blurry";
+        /** Gap */
+        Gap: {
+            kind: components["schemas"]["GapKind"];
+            /** @description the garment category it is about, when it is one */
+            category?: components["schemas"]["Category"] | null;
+        };
+        /**
+         * GapKind
+         * @description What the user's own clothes could not cover today. Found by the stylist rules, never by the model.
+         * @enum {string}
+         */
+        GapKind: "more_formal" | "more_casual" | "warm_layer" | "rain" | "unstained" | "missing";
         /** Garment */
         Garment: {
             category: components["schemas"]["Category"];
@@ -277,6 +309,28 @@ export interface components {
             /** Frame Issues */
             frame_issues: components["schemas"]["FrameIssue"][];
         };
+        /** Offer */
+        Offer: {
+            /**
+             * Partner
+             * @description the partner store, as it is to be spoken
+             */
+            partner: string;
+            /**
+             * Name
+             * @description the product, in the request lang
+             */
+            name: string;
+            /** Color */
+            color?: string | null;
+            /** @description None for a service, e.g. dry cleaning */
+            category?: components["schemas"]["Category"] | null;
+            /** Price Eur */
+            price_eur: number;
+            reason: components["schemas"]["GapKind"];
+            /** Url */
+            url?: string | null;
+        };
         /**
          * Pattern
          * @enum {string}
@@ -312,6 +366,45 @@ export interface components {
             warnings: string[];
             /** @description set when a place was given and its forecast was found */
             weather?: components["schemas"]["Weather"] | null;
+            /**
+             * Gaps
+             * @description what the user's clothes could not cover today, for /api/shop
+             * @default []
+             */
+            gaps: components["schemas"]["Gap"][];
+        };
+        /**
+         * ShopRequest
+         * @description Only on the user's request, after the outfit: never part of choosing it.
+         */
+        ShopRequest: {
+            /**
+             * Gaps
+             * @description today's, from the recommendation
+             */
+            gaps: components["schemas"]["Gap"][];
+            /**
+             * Recurring
+             * @description from the on-device profile, only if the user turned it on
+             * @default []
+             */
+            recurring: components["schemas"]["Gap"][];
+            /**
+             * Lang
+             * @default el
+             * @enum {string}
+             */
+            lang: "el" | "en";
+        };
+        /** ShopSuggestions */
+        ShopSuggestions: {
+            /** Offers */
+            offers: components["schemas"]["Offer"][];
+            /**
+             * Demo
+             * @description true while the partners are examples, not signed stores
+             */
+            demo: boolean;
         };
         /** Stain */
         Stain: {
@@ -794,6 +887,93 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StainSpot"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Gateway Timeout */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    shop_api_shop_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShopRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShopSuggestions"];
                 };
             };
             /** @description Bad Request */

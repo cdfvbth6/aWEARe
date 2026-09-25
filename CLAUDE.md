@@ -15,7 +15,8 @@ Notes for humans (block-level HTML comments are stripped before Claude reads thi
 aWEARe is a voice-first AI stylist for blind and visually impaired people. The user says the occasion and
 lays clothes on a surface. The app photographs them, identifies and counts them, checks for stains, confirms
 by voice, recommends an outfit with a short rationale (preferring, of two similar items, the one with no
-visible stain) and helps the user find each item by position and touch. Nothing is kept between sessions.
+visible stain) and helps the user find each item by position and touch. Nothing is kept between sessions,
+unless the user says "θυμήσου με": then only counts of kinds of clothes and gaps, on the phone.
 Built by a team of 4 at Open Hackathon Athens: a reliable demo beats extra features.
 
 ## Before every task
@@ -64,6 +65,7 @@ api/                  FastAPI, Python 3.11+
   main.py, models.py  routes, MOCK mode, Pydantic contract, logs.py   → D
   fixtures/           mock responses served when MOCK=1               → D
   ai/                 LLM adapter, prompts/, stylist rules, eval.py   → C
+  shop/               partner catalog and offer rules (Step 4, B2B)   → D
 scripts/              check.py, check_file.py, guard_paths.py         → D
 ```
 With 3 people: C also owns D's backend, B owns deploy.
@@ -141,6 +143,13 @@ updated if shapes changed.
   Offered on "θέλω άνθρωπο" and after the second wrong inventory. No volunteer network yet (Step 4).
 - 2026-09-25: filming is a tap, then the guided scan shoots by itself once the view is good; live hints use
   their own codes (`CaptureHint`), not `FrameIssue`. `stubCapture` deleted.
-- 2026-09-25: stain pointing is a priority. Claude locates the stain once as a cell of a numbered grid (a
+- 2026-09-25: stain pointing is a priority. Gemini locates the stain once as a cell of a numbered grid (a
   code, not coordinates), MediaPipe guides the fingertip on the device; our own stain detector (MediaPipe
   Model Maker) later. Steps in PROGRESS.md > Roadmap > Step 2.
+- 2026-09-25: the user asked for Step 4 now: B2B shopping ideas from partner stores (`/api/shop`, `api/shop/`),
+  for the day's gaps found by the stylist rules (occasion, weather, a stain). Only after the outfit and on
+  request, a disclosure before the first offer, ranked by price, never touching the outfit. Partners are
+  examples (`demo`) until signed. [PROVISIONAL]
+- 2026-09-25: an opt-in profile on the phone ("θυμήσου με", deleted by "ξέχασέ με"): counts of kinds of
+  clothes and of gaps, never images or words, sent only as gap codes to `/api/shop`. No accounts, no
+  database: zero retention on our side still holds. [PROVISIONAL]

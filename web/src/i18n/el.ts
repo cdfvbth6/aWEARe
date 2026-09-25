@@ -1,5 +1,5 @@
-import type { Category, Condition, Garment, Zone } from '../api/client';
-import { capitalize, groupByCategory, joinList } from './format';
+import type { Category, Condition, GapKind, Garment, Zone } from '../api/client';
+import { capitalize, euros as price, groupByCategory, joinList } from './format';
 import type { Messages } from './types';
 
 type Noun = {
@@ -63,6 +63,17 @@ const CONDITIONS: Record<Condition, string> = {
 };
 
 const noun = (item: Garment) => NOUNS[item.category];
+const euros = (value: number) => price(value, ',');
+
+/** Why an offer is said: what was missing today. */
+const SHOP_REASONS: Record<GapKind, string> = {
+  more_formal: 'για πιο επίσημες περιστάσεις',
+  more_casual: 'για πιο άνετες ώρες',
+  warm_layer: 'για τα δροσερά βράδια',
+  rain: 'για τη βροχή',
+  unstained: 'για τον λεκέ',
+  missing: 'γιατί δεν έχω δει ακόμα τέτοιο ρούχο στα δικά σου',
+};
 
 export const el: Messages = {
   speechLang: 'el-GR',
@@ -80,6 +91,7 @@ export const el: Messages = {
     READING_LABEL: 'Περίμενε, διαβάζω την ετικέτα',
     STAIN: 'Εύρεση λεκέ',
     CALL: 'Βιντεοκλήση με άνθρωπο',
+    SHOP: 'Ιδέες αγορών',
     DONE: 'Ξεκίνα από την αρχή',
   },
   listening: 'Σε ακούω…',
@@ -98,6 +110,7 @@ export const el: Messages = {
     READING_LABEL: 'Διαβάζω την ετικέτα, περίμενε λίγο.',
     STAIN: 'Πάτα για το επόμενο βήμα της εύρεσης του λεκέ. Κράτα πατημένο και πες «όχι» για να σταματήσουμε.',
     CALL: 'Πάτα για να στείλεις σε κάποιον δικό σου σύνδεσμο για βιντεοκλήση. Κράτα πατημένο και πες «όχι» για να συνεχίσουμε χωρίς κλήση.',
+    SHOP: 'Πάτα για την επόμενη ιδέα. Κράτα πατημένο και πες «όχι» ή «τέλος» για να τελειώσουμε.',
     DONE: 'Πάτα την οθόνη για να ξεκινήσουμε από την αρχή.',
   },
   commands: {
@@ -113,6 +126,9 @@ export const el: Messages = {
     skip: ['παράλειψη', 'προσπέρασε', 'δεν ξέρω', 'όχι', 'πουθενά'],
     // Not "βιντεοκλήση": "ντύνομαι για βιντεοκλήση" is an occasion.
     call: ['εθελοντής', 'εθελοντή', 'άνθρωπο', 'άνθρωπος'],
+    shop: ['αγορές', 'τι να αγοράσω', 'ιδέες αγορών', 'ψώνια'],
+    remember: ['θυμήσου με', 'θυμήσου', 'κράτα προφίλ', 'φτιάξε προφίλ'],
+    forget: ['ξέχασέ με', 'σβήσε το προφίλ', 'σβήσε προφίλ'],
     stain: ['λεκέ', 'λεκές', 'λεκέδες'],
     yes: ['ναι', 'σωστά', 'εντάξει', 'μάλιστα', 'οκ', 'οκέι'],
     no: ['όχι', 'λάθος', 'όχι σωστά'],
@@ -206,6 +222,21 @@ export const el: Messages = {
   callNotShared: 'Δεν στάλθηκε. Πάτα για να ξαναδοκιμάσεις, ή κράτα πατημένο και πες «όχι».',
   callUnsupported: 'Αυτός ο browser δεν μπορεί να στείλει τον σύνδεσμο. Κράτα πατημένο και πες «όχι» για να συνεχίσουμε.',
   callJoining: 'Ανοίγω την κλήση. Κράτα το κινητό πάνω από τα ρούχα.',
+  shopOffer:
+    'Αυτά ήταν όλα. Πάτα για ιδέες αγορών από συνεργαζόμενα καταστήματα, για ό,τι έλειψε σήμερα, ή κράτα πατημένο και πες «τέλος».',
+  shopLoading: 'Ρωτάω τα συνεργαζόμενα καταστήματα…',
+  shopDisclosure: (demo) =>
+    demo
+      ? 'Ιδέες από καταστήματα που είναι ακόμα παραδείγματα: δεν αλλάζουν ποτέ τις προτάσεις από τα δικά σου ρούχα.'
+      : 'Ιδέες από συνεργαζόμενα καταστήματα: δεν αλλάζουν ποτέ τις προτάσεις από τα δικά σου ρούχα.',
+  offer: (offer) =>
+    `${capitalize(offer.name)}${offer.color ? `, ${offer.color}` : ''}, από «${offer.partner}», ${euros(offer.price_eur)} ευρώ, ${SHOP_REASONS[offer.reason]}.`,
+  shopNone: 'Δεν βρήκα κάτι στα συνεργαζόμενα καταστήματα για σήμερα. Καλή σου μέρα!',
+  shopNeedsOutfit: 'Πρώτα να διαλέξουμε ρούχα: μετά σου λέω ιδέες αγορών.',
+  retryShop: 'Πάτα για να ξαναδοκιμάσω, ή πες «τέλος».',
+  profileOn:
+    'Εντάξει: θα θυμάμαι μόνο σε αυτό το κινητό τι είδη ρούχων έχεις και τι σου λείπει, ποτέ φωτογραφίες. Πες «ξέχασέ με» για να τα σβήσω.',
+  profileOff: 'Έσβησα ό,τι θυμόμουν για σένα από αυτό το κινητό.',
   allDone: 'Αυτά ήταν όλα. Καλή σου μέρα!',
   noOutfit: 'Δεν βρήκα κατάλληλο σύνολο με αυτά τα ρούχα. Πάτα για να ξαναδοκιμάσουμε.',
   failures: {

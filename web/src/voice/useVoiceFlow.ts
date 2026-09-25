@@ -15,6 +15,7 @@ import {
   type FlowEvent,
   type FlowState,
 } from './flow';
+import { DEFAULT_RATE } from './rate';
 import { createListener } from './stt';
 import { createSpeaker } from './tts';
 import type { GuideHint } from './types';
@@ -25,7 +26,10 @@ export const IDLE_TIMEOUT_MS = 10 * 60 * 1000; // [PROVISIONAL]
 export const WORKING_TICK_MS = 1500;
 
 export function useVoiceFlow(deps: VoiceDeps, lang: Lang) {
-  const [state, setState] = useState<FlowState>(() => initialState(lang));
+  // The profile flag outlives sessions only on this phone, and only after "θυμήσου με".
+  const [state, setState] = useState<FlowState>(() =>
+    initialState(lang, { seq: 0, rate: DEFAULT_RATE, access: 'unknown', profile: deps.profile.enabled() }),
+  );
   const [live, setLive] = useState('');
   const stateRef = useRef(state);
   const depsRef = useRef(deps);
@@ -180,6 +184,25 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang) {
             (error: unknown) =>
               dispatch({ type: 'ANALYZE_FAILED', requestId: effect.requestId, code: failureCode('analyze', error) }),
           );
+          break;
+        case 'shop':
+          api
+            .shop({ gaps: effect.gaps, recurring: api.profile.recurring(), lang: effect.lang })
+            .then(
+              (suggestions) => dispatch({ type: 'SHOPPED', requestId: effect.requestId, suggestions }),
+              (error: unknown) =>
+                dispatch({ type: 'SHOP_FAILED', requestId: effect.requestId, code: failureCode('shop', error) }),
+            );
+          break;
+        case 'profile':
+          if (effect.on) api.profile.enable();
+          else api.profile.clear();
+          break;
+        case 'rememberClothes':
+          api.profile.noteClothes(effect.inventory);
+          break;
+        case 'rememberGaps':
+          api.profile.noteGaps(effect.gaps);
           break;
         case 'recommend':
           api.recommend({ occasion: effect.occasion, place: effect.place, inventory: effect.inventory, lang: effect.lang }).then(
