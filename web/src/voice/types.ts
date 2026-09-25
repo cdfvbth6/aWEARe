@@ -14,3 +14,5 @@ export type Earcon = 'listening' | 'working' | 'done' | 'error';
 export type Command = 'end' | 'repeat' | 'help' | 'yes' | 'no' | 'next' | 'shoot';
 export type ListenFailure = 'no-speech' | 'not-allowed' | 'unsupported' | 'network' | 'aborted' | 'error';
 export type CaptureFailure = 'too_dark' | 'no_camera' | 'error';
+/** Spoken while the camera films: what to fix, or 'recording' once the frames are being taken. */
+export type CaptureHint = 'dark' | 'tilted' | 'shaky' | 'recording';

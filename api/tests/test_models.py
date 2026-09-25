@@ -1,7 +1,12 @@
+import re
+from pathlib import Path
+
 import pytest
 from pydantic import ValidationError
 
-from models import DetectedGarment, Garment, Inventory, assign_ids
+from models import MAX_FRAMES, MAX_IMAGES_B64_CHARS, DetectedGarment, Garment, Inventory, assign_ids
+
+CAMERA_CONFIG = Path(__file__).resolve().parents[2] / "web" / "src" / "camera" / "config.ts"
 
 
 def detected(zone: str, category: str = "shirt", **extra) -> dict:
@@ -48,3 +53,14 @@ def test_ids_from_the_model_are_discarded():
 def test_garment_needs_an_id():
     with pytest.raises(ValidationError):
         Garment.model_validate(detected("center"))
+
+
+def test_the_camera_sends_what_analyze_accepts():
+    """The camera's frame count and upload budget (web) must fit the contract's limits (here)."""
+    config = CAMERA_CONFIG.read_text(encoding="utf-8")
+
+    def constant(name: str) -> int:
+        return int(re.search(rf"export const {name} = ([\d_]+);", config).group(1))
+
+    assert 1 <= constant("FRAMES_SENT") <= MAX_FRAMES
+    assert constant("MAX_UPLOAD_B64_CHARS") <= MAX_IMAGES_B64_CHARS

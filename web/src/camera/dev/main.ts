@@ -1,4 +1,4 @@
-// Test page for the camera module (role B): live guidance readings, capture stats and the chosen JPEG.
+// Test page for the camera module (role B): live guidance readings, capture stats and the frames sent.
 // Used to calibrate config.ts on the demo phone and to shoot test fixtures of our own clothes.
 // Dev-only strings, so no i18n here.
 
@@ -7,7 +7,7 @@ import { startCamera, type Camera } from '../camera';
 import { canTakePhoto } from '../capture';
 import { MAX_ROTATION_RATE, MAX_TILT_DEG, MIN_BRIGHTNESS, READY_HOLD_MS } from '../config';
 import { startScan, type Scan } from '../scan';
-import type { CaptureSource, GuidanceState, Photo } from '../types';
+import type { CaptureSource, GuidanceState, Shot } from '../types';
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const video = el<HTMLVideoElement>('video');
@@ -58,7 +58,7 @@ sourceSel.onchange = beginScan;
 shootBtn.onclick = async () => {
   if (!scanning) beginScan();
   const r = await scan?.captureNow();
-  if (r && !r.ok) result.textContent = `No photo: ${r.reason}`;
+  if (r && !r.ok) result.textContent = `No shot: ${r.reason}`;
 };
 
 torchBtn.onclick = async () => {
@@ -77,7 +77,7 @@ function beginScan(): void {
       onShutter: () => {
         shotStart = performance.now();
       },
-      onCaptured: showPhoto,
+      onCaptured: showShot,
     },
     { source: sourceSel.value as CaptureSource, autoCapture: autoBox.checked },
   );
@@ -95,18 +95,25 @@ function showState(s: GuidanceState): void {
   ].join('\n');
 }
 
-function showPhoto(p: Photo): void {
+function showShot(s: Shot): void {
   scanning = false;
-  const kb = Math.round((p.imageB64.length * 3) / 4 / 1024);
-  const frames = p.scores.map((s, i) => (i === p.chosen ? `[${s.toFixed(2)}]` : s.toFixed(2))).join(' ');
+  const kb = s.framesB64.map((b64) => Math.round((b64.length * 3) / 4 / 1024));
+  const frames = s.scores
+    .map((score, i) => {
+      const sent = s.chosen.indexOf(i);
+      return sent < 0 ? score.toFixed(2) : `[${sent + 1}: ${score.toFixed(2)}]`;
+    })
+    .join(' ');
   result.textContent = [
-    `source:      ${p.source}${p.source === sourceSel.value ? '' : ' (fallback)'}`,
-    `jpeg:        ${p.width}×${p.height}, ${kb} KB`,
-    `brightness:  ${p.brightness.toFixed(0)}`,
-    `frames:      ${frames}  ([ ] = sent)`,
+    `source:      ${s.source}${s.source === sourceSel.value ? '' : ' (fallback)'}`,
+    `jpeg:        ${s.framesB64.length} × ${s.width}×${s.height}, ${kb.join(' + ')} KB`,
+    `brightness:  ${s.brightness.toFixed(0)}`,
+    `frames:      ${frames}  ([n: score] = sent n-th)`,
     `took:        ${Math.round(performance.now() - shotStart)} ms`,
-  ].join('\n');
-  const url = `data:image/jpeg;base64,${p.imageB64}`;
+  ].join('
+');
+  // The first frame sets the zones, so that is the one shown and saved as a fixture.
+  const url = `data:image/jpeg;base64,${s.framesB64[0]}`;
   img.src = url;
   img.hidden = false;
   save.href = url;
