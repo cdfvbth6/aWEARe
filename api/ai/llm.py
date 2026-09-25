@@ -1,11 +1,13 @@
 """The only way the api talks to a language model: Google Gemini, through `complete()`.
 
 Configured by env: GEMINI_API_KEY, LLM_MODEL (default "gemini-3.8-flash") for analyze, recommend and care
-labels, LLM_LIVE_MODEL (default "gemini-3.5-flash-lite") for the live view while filming.
+labels, LLM_FALLBACK_MODEL (default "gemini-3.5-flash") for the retry when that one is busy, LLM_LIVE_MODEL
+(default "gemini-3.5-flash-lite") for the live view while filming.
 The free tier lets Google use what we send to improve its products: only our own test photos go through it.
 """
 
 import base64
+import math
 import os
 import time
 from collections.abc import Callable, Sequence
@@ -24,6 +26,8 @@ T = TypeVar("T", bound=BaseModel)
 Image = tuple[str, str]  # (media type, base64 data)
 
 MODEL = os.getenv("LLM_MODEL", "gemini-3.8-flash")
+# The newest model is the first to answer 503 to the free tier under load: the retry goes elsewhere.
+FALLBACK_MODEL = os.getenv("LLM_FALLBACK_MODEL", "gemini-3.5-flash")
 # A view that arrives late is useless: the user has moved on. [PROVISIONAL]
 LIVE_MODEL = os.getenv("LLM_LIVE_MODEL", "gemini-3.5-flash-lite")
 # The web client gives up at 30 s (API_TIMEOUT_MS in web/src/api/client.ts): answer, even with an error, before.
@@ -31,6 +35,8 @@ DEADLINE_S = 25.0
 # A retry that can't finish in time only turns a clear error into a timeout.
 MIN_RETRY_S = 6.0
 MAX_TOKENS = 8000
+# Gemini refuses a request whose declared deadline is shorter (400 INVALID_ARGUMENT); ours stays shorter.
+MIN_SERVER_TIMEOUT_S = 10
 
 
 class AiError(Exception):
@@ -56,7 +62,7 @@ def complete(
     retry: bool = True,
 ) -> T:
     """One structured answer, validated against `output` and `check`, retried once within `deadline_s`
-    unless `retry` is False.
+    unless `retry` is False. A retry after a busy upstream goes to FALLBACK_MODEL.
 
     `effort` ("low", "medium", "high") sets the thinking level; None leaves it to the model, for the fast
     live view.
@@ -78,6 +84,7 @@ def complete(
             if error.code != ErrorCode.UPSTREAM_UNAVAILABLE:
                 raise
             failure = error.code
+            model = FALLBACK_MODEL
     raise AiError(failure)
 
 
@@ -120,7 +127,10 @@ def _call(
                 response_json_schema=output.model_json_schema(),
                 thinking_config=thinking,
                 max_output_tokens=MAX_TOKENS,
-                http_options=genai_types.HttpOptions(timeout=int(timeout * 1000)),  # milliseconds
+                http_options=genai_types.HttpOptions(
+                    timeout=int(timeout * 1000),  # milliseconds, how long we wait
+                    headers={"X-Server-Timeout": str(max(MIN_SERVER_TIMEOUT_S, math.ceil(timeout)))},
+                ),
             ),
         )
     except httpx.TimeoutException as error:

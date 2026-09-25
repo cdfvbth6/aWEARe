@@ -7,7 +7,9 @@
   of the Pydantic model goes as `response_json_schema` (`response_schema` refuses enums of numbers such as
   formality), and the answer is validated with Pydantic. `effort` sets the thinking level; `effort=None`
   is the fast live view (`LLM_LIVE_MODEL`, default `gemini-3.5-flash-lite`) with the model's own thinking.
-  A 429 (free tier quota) counts as unavailable: one retry, then a typed error.
+  A 429 (free tier quota) or 503 (busy) counts as unavailable: one retry on `LLM_FALLBACK_MODEL` (default
+  `gemini-3.5-flash`), then a typed error. The deadline declared to Gemini is at least 10 s (a shorter one is
+  a 400); how long we wait stays our own.
 - `schemas.py`: what the model returns (`LlmAnalysis`, `LlmProposal`), the stain thresholds (defined
   only here), and the Greek-only check for free text.
 - `analyze.py`: video frames → `Inventory`. Validates every base64 JPEG/PNG first (one bad frame is
