@@ -22,7 +22,8 @@ const find = <T extends Effect['type']>(effects: Effect[], type: T) =>
 const TAP: FlowEvent = { type: 'TAP' };
 const heard = (...alternatives: string[]): FlowEvent => ({ type: 'HEARD', alternatives });
 
-const toCapture: FlowEvent[] = [TAP, TAP, heard('βραδινή έξοδος')];
+const toPlace: FlowEvent[] = [TAP, TAP, heard('βραδινή έξοδος')];
+const toCapture: FlowEvent[] = [...toPlace, TAP, heard('παράλειψη')];
 const toAnalyzing: FlowEvent[] = [...toCapture, TAP, { type: 'CAPTURED', framesB64: ['img1', 'img2'] }];
 const toConfirm: FlowEvent[] = [...toAnalyzing, { type: 'ANALYZED', requestId: 1, inventory: DEMO_INVENTORY }];
 const toLocate: FlowEvent[] = [
@@ -45,11 +46,18 @@ describe('happy path', () => {
     expect(effects.map((e) => e.type)).toEqual(['stopSpeech', 'listen']);
   });
 
-  it('the heard occasion moves to CAPTURE and is echoed back', () => {
+  it('the heard occasion is echoed back, then the city is asked', () => {
+    const { state, effects } = run(toPlace);
+    expect(state.phase).toBe('ASK_PLACE');
+    expect(state.occasion).toBe('βραδινή έξοδος');
+    expect(spoken(effects)).toEqual([`${el.occasionAck('βραδινή έξοδος')} ${el.askPlace}`]);
+  });
+
+  it('"παράλειψη" goes on to CAPTURE without a place', () => {
     const { state, effects } = run(toCapture);
     expect(state.phase).toBe('CAPTURE');
-    expect(state.occasion).toBe('βραδινή έξοδος');
-    expect(spoken(effects)[0]).toContain('βραδινή έξοδος');
+    expect(state.place).toBeNull();
+    expect(spoken(effects)).toEqual([el.captureInstructions]);
   });
 
   it('a tap in CAPTURE films; the frames go to analyze but are never stored', () => {
@@ -442,5 +450,61 @@ describe('access', () => {
     const { state, effects } = run([{ type: 'ACCESS_RESULT', granted: true }], unknown);
     expect(state.phase).toBe('IDLE');
     expect(effects).toEqual([]);
+  });
+});
+
+describe('place and weather', () => {
+  const WEATHER = { place: 'Θεσσαλονίκη', now_c: 19, min_c: 12, max_c: 21, evening_c: 13, rain_prob: 10 };
+  const withPlace: FlowEvent[] = [...toPlace, TAP, heard('στη Θεσσαλονίκη')];
+
+  it('the city is echoed and sent with the recommendation request', () => {
+    const { state, effects } = run(withPlace);
+    expect(state.phase).toBe('CAPTURE');
+    expect(state.place).toBe('στη Θεσσαλονίκη');
+    expect(spoken(effects)[0]).toContain('στη Θεσσαλονίκη');
+    const asked = run([
+      ...withPlace,
+      TAP,
+      { type: 'CAPTURED', framesB64: ['img'] },
+      { type: 'ANALYZED', requestId: 1, inventory: DEMO_INVENTORY },
+      TAP,
+      heard('ναι'),
+    ]);
+    expect(find(asked.effects, 'recommend')).toMatchObject({ place: 'στη Θεσσαλονίκη' });
+  });
+
+  it('the weather is said first, then the outfit and its warnings', () => {
+    const toAsked: FlowEvent[] = [
+      ...withPlace,
+      TAP,
+      { type: 'CAPTURED', framesB64: ['img'] },
+      { type: 'ANALYZED', requestId: 1, inventory: DEMO_INVENTORY },
+      TAP,
+      heard('ναι'),
+    ];
+    const recommendation = { ...DEMO_RECOMMENDATION, warnings: ['Πάρε ομπρέλα.'], weather: WEATHER };
+    const { effects } = run([...toAsked, { type: 'RECOMMENDED', requestId: 2, recommendation }]);
+    const texts = spoken(effects);
+    expect(texts[0]).toBe('Καιρός, Θεσσαλονίκη: σήμερα από 12 έως 21 βαθμούς, το βράδυ 13.');
+    expect(texts[2]).toBe('Πάρε ομπρέλα.');
+  });
+
+  it('a city whose weather was not found is said, and the outfit still comes', () => {
+    const toAsked: FlowEvent[] = [
+      ...withPlace,
+      TAP,
+      { type: 'CAPTURED', framesB64: ['img'] },
+      { type: 'ANALYZED', requestId: 1, inventory: DEMO_INVENTORY },
+      TAP,
+      heard('ναι'),
+    ];
+    const { state, effects } = run([...toAsked, { type: 'RECOMMENDED', requestId: 2, recommendation: DEMO_RECOMMENDATION }]);
+    expect(state.phase).toBe('LOCATE');
+    expect(spoken(effects)[0]).toBe(el.weatherUnknown);
+  });
+
+  it('without a place nothing about the weather is said', () => {
+    const { effects } = run(toLocate);
+    expect(spoken(effects)).not.toContain(el.weatherUnknown);
   });
 });

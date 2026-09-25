@@ -15,12 +15,12 @@ so keep it short: history goes to CHANGELOG.md.
 |---|---|---|---|---|
 | A | Voice & UX | Step 1 | `main` | Speech controls, "βρες", mood, "ετικέτα", and Maria's spoken permission step in main. Next: phone test |
 | B | Camera | Step 1: care-label close-up | `main` | Live mode (a fast model checks the framing while filming), rear camera only, permission step and `captureCloseUp()` in main. Next: phone test with TalkBack |
-| C (same person as A and D, for now) | AI & stylist | Step 1: weather prompt | `main` | Mood, care-label and live prompts in main. Next: the weather prompt |
-| D (same person as A) | Backend | Step 1: weather service | none yet | Contract v0.4 (`/api/care-label`, `/api/live`) in main and on Vercel |
+| C (same person as A and D, for now) | AI & stylist | Step 1 done | `main` | Mood, care-label, live and weather prompts, and the weather rules, in main. Next: phone test with the key |
+| D (same person as A) | Backend | Step 1 done | `main` | Contract v0.5 (care label, live, weather by city) in main and on Vercel |
 
 ## Next up (in order, each one unblocks others)
-1. All: test on the phone with TalkBack and the API key: the permission dialog, live mode while filming, speech controls, "βρες", mood, "ετικέτα". Then tick the boxes.
-2. D, C: weather + whole-day advice, the last Step 1 item.
+1. All: test on the phone with TalkBack and the API key: the permission dialog, live mode while filming, speech controls, "βρες", mood, "ετικέτα", the city and weather. Then tick the Step 1 boxes.
+2. Step 2, when the team decides what comes first.
 
 ## Pending
 - Stains (C): thresholds 0.35 / 0.7, effort, and `eval.py` on our own photos are parked until the team picks
@@ -35,7 +35,7 @@ so keep it short: history goes to CHANGELOG.md.
 - [x] End-to-end on a phone, eyes-free, mocks off (all)
 
 **Step 1: Context**
-- [ ] Weather + whole-day advice (D service, C prompt)
+- [ ] Weather + whole-day advice (D service, C prompt). In main: the user says the city, Open-Meteo, jacket and umbrella rules; tick after the phone test
 - [ ] Mood in the recommendation (A input, C prompt). In main: said with the occasion; tick after a real run with the API key
 - [ ] Voice search "βρες μακρύ παντελόνι" → zone + tactile cue (A, C). In main (matched in the app, no model call); tick after the phone test
 - [ ] Care-label symbols + wash temperature (B close-up mode, C prompt). In main: "ετικέτα" from any step; tick after the phone test

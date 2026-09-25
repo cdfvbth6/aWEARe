@@ -1,7 +1,10 @@
 # Voice & UX (A)
 
 ## App flow (`flow.ts`: pure transition function; `useVoiceFlow.ts` runs its effects)
-IDLE → (ACCESS) → ASK_OCCASION → CAPTURE → ANALYZING → CONFIRM → RECOMMEND → LOCATE → DONE
+IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → ANALYZING → CONFIRM → RECOMMEND → LOCATE → DONE
+- ASK_PLACE: "σε ποια πόλη θα είσαι σήμερα"; the words go to `/api/recommend` as `place` for the weather,
+  "παράλειψη" skips it. The recommendation then starts with the day's weather (`weatherSummary`), or says it
+  was not found.
 - ACCESS, only when the browser has not granted camera and microphone yet: say what is coming
   (`accessPrompt`), wait until our speech ends, then let the browser ask once for both (`requestAccess`).
   While its dialog is up we stay silent on purpose (no working ticks), so TalkBack reads it: the one

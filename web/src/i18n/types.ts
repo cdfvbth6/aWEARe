@@ -1,4 +1,4 @@
-import type { CareSymbol, FailureCode, FrameIssue, Garment } from '../api/client';
+import type { CareSymbol, FailureCode, FrameIssue, Garment, Weather } from '../api/client';
 import type { SearchVocabulary } from '../voice/search';
 import type { Command, DeviceIssue, Phase } from '../voice/types';
 
@@ -17,6 +17,9 @@ export type Messages = {
   /** Camera and microphone refused: how to allow them. */
   accessDenied: string;
   askOccasion: string;
+  askPlace: string;
+  weatherSummary: (weather: Weather) => string;
+  weatherUnknown: string;
   occasionAck: (occasion: string) => string;
   captureInstructions: string;
   tooDark: string;
