@@ -19,7 +19,8 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → ANALYZING → C
   A garment's condition follows as a hedged second sentence: "Ίσως θέλει σιδέρωμα."
   Each item also starts hand guidance (after the speech ends): directions until "Εκεί είναι", which
   ends it. Guidance is extra help: if it cannot start, the spoken location still stands.
-- CALL, from any step on "θέλω άνθρωπο"/"εθελοντής", or after the second "όχι" to the inventory: a tap opens
+- CALL, from any step on "θέλω άνθρωπο"/"εθελοντής", or after the second miss of the analysis (an "όχι"
+  to the inventory, or no clothes seen; network failures don't count): a tap opens
   the share menu with a new call link (`src/call/`), a second tap wipes the session and opens the call.
   "όχι" goes back to CAPTURE. Not "βιντεοκλήση" as a command: it is also an occasion. The camera and the
   hand guidance stop on the way in.

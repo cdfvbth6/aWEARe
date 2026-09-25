@@ -588,7 +588,22 @@ describe('video call', () => {
     expect(once.state.phase).toBe('CAPTURE');
     const again = run([TAP, { type: 'CAPTURED', framesB64: ['img'] }, { type: 'ANALYZED', requestId: 2, inventory: DEMO_INVENTORY }, TAP, heard('όχι')], once.state);
     expect(again.state.phase).toBe('CALL');
-    expect(spoken(again.effects)).toEqual([el.callOfferAfterRejections]);
+    expect(spoken(again.effects)).toEqual([el.callOfferAfterMisses]);
+  });
+
+  it('seeing no clothes counts as a miss too: the second one offers a call', () => {
+    const empty = { ...DEMO_INVENTORY, items: [] };
+    const once = run([...toCapture, TAP, { type: 'CAPTURED', framesB64: ['img'] }, { type: 'ANALYZED', requestId: 1, inventory: empty }]);
+    expect(once.state.phase).toBe('CAPTURE');
+    expect(spoken(once.effects)).toEqual([el.noClothes]);
+    const again = run([TAP, { type: 'CAPTURED', framesB64: ['img'] }, { type: 'ANALYZED', requestId: 2, inventory: empty }], once.state);
+    expect(again.state.phase).toBe('CALL');
+    expect(spoken(again.effects)).toEqual([el.callOfferAfterMisses]);
+  });
+
+  it('an analysis that fails on the network is not a miss', () => {
+    const failed = run([...toCapture, TAP, { type: 'CAPTURED', framesB64: ['img'] }, { type: 'ANALYZE_FAILED', requestId: 1, code: 'network' }]);
+    expect(failed.state.misses).toBe(0);
   });
 
   it('a tap opens the share menu inside the tap, then a tap joins after wiping the session', () => {
