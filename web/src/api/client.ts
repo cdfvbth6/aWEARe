@@ -13,6 +13,7 @@ export type CareSymbol = Schemas['CareSymbol'];
 
 export type LiveRequest = Schemas['LiveRequest'];
 export type LiveView = Schemas['LiveView'];
+export type Weather = Schemas['Weather'];
 export type Category = Schemas['Category'];
 export type Zone = Schemas['Zone'];
 export type FrameIssue = Schemas['FrameIssue'];

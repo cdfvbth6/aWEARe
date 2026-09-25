@@ -20,6 +20,7 @@ from ai.care_label import read_care_label
 from ai.live import look
 from ai.llm import AiError
 from ai.recommend import recommend_outfit
+from ai.stylist import formality_range, weather_rules
 from logs import log_request
 from models import (
     MAX_IMAGES_B64_CHARS,
@@ -35,8 +36,10 @@ from models import (
     LiveView,
     Recommendation,
     RecommendRequest,
+    Weather,
     assign_ids,
 )
+from services.weather import place_name
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 DEFAULT_ORIGINS = "http://localhost:5173"
@@ -68,6 +71,7 @@ class Fixtures(NamedTuple):
     recommendation: Recommendation
     care_label: CareLabel
     live_view: LiveView
+    weather: Weather
 
 
 def load_fixtures() -> Fixtures:
@@ -81,6 +85,7 @@ def load_fixtures() -> Fixtures:
         recommendation=Recommendation.model_validate_json(read("recommend")),
         care_label=CareLabel.model_validate_json(read("care_label")),
         live_view=LiveView.model_validate_json(read("live")),
+        weather=Weather.model_validate_json(read("weather")),
     )
 
 
@@ -144,7 +149,12 @@ def create_app(mock: bool | None = None, origins: list[str] | None = None) -> Fa
 
     @app.post("/api/recommend", response_model_exclude_none=True, responses=ERROR_RESPONSES)
     def recommend(request: RecommendRequest) -> Recommendation:
-        return fixtures.recommendation if fixtures else recommend_outfit(request)
+        if fixtures is None:
+            return recommend_outfit(request)
+        # The fixture forecast, named after the place the user gave, through the same weather rules.
+        weather = fixtures.weather.model_copy(update={"place": place_name(request.place)}) if request.place else None
+        allowed = formality_range(request.occasion)
+        return weather_rules(fixtures.recommendation, request.inventory, weather, request.lang, allowed)
 
     @app.post("/api/care-label", response_model_exclude_none=True, responses=ERROR_RESPONSES)
     def care_label(request: CareLabelRequest) -> CareLabel:

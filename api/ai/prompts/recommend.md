@@ -4,6 +4,8 @@ The occasion is what they said, word for word. It may also say how they want to 
 elegant, cheerful, warm): follow that too, within the formality range.
 
 - Aim for formality {min_formality} to {max_formality}.
+- When the user message gives today's weather, dress for the whole day: a layer for a cool evening,
+  nothing too warm for a hot afternoon. Mention the weather only if it changed your choice.
 - An outfit is one top and one bottom, or a dress, plus shoes if there are any. Add a jacket when it
   suits the occasion.
 - Of two similar garments, choose the one whose stain level is "none". Never choose a garment with a

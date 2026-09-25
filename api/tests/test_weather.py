@@ -1,0 +1,73 @@
+"""The weather service with a fake HTTP get: no network."""
+
+import httpx
+import pytest
+
+from services.weather import FORECAST_URL, GEOCODING_URL, forecast, place_name
+
+ATHENS = {"results": [{"name": "Αθήνα", "latitude": 37.98, "longitude": 23.73}]}
+
+
+def hourly(now_hour: int, temps: dict[int, float], rain: dict[int, int] | None = None) -> dict:
+    hours = range(24)
+    return {
+        "current": {"time": f"2026-09-25T{now_hour:02d}:15", "temperature_2m": temps.get(now_hour, 20.0)},
+        "hourly": {
+            "time": [f"2026-09-25T{h:02d}:00" for h in hours],
+            "temperature_2m": [temps.get(h, 20.0) for h in hours],
+            "precipitation_probability": [(rain or {}).get(h, 0) for h in hours],
+        },
+    }
+
+
+def fake_get(forecast_data: dict, geocoding: dict = ATHENS):
+    calls = []
+
+    def get(url, params, timeout):
+        calls.append((url, params))
+        return geocoding if url == GEOCODING_URL else forecast_data
+
+    return get, calls
+
+
+@pytest.mark.parametrize(
+    ("spoken", "name"),
+    [("θα είμαι στη Θεσσαλονίκη.", "Θεσσαλονίκη"), ("Αθήνα", "Αθήνα"), ("in New York", "New York"), ("σε", "")],
+)
+def test_place_name_drops_the_words_around_it(spoken, name):
+    assert place_name(spoken) == name
+
+
+def test_rest_of_today_only():
+    data = hourly(14, {8: 5.0, 14: 24.4, 16: 27.6, 20: 16.0, 21: 15.0, 22: 14.0, 23: 13.0}, rain={9: 90, 18: 40})
+    get, calls = fake_get(data)
+    weather = forecast("στην Αθήνα", "el", get=get)
+    assert weather is not None
+    assert weather.place == "Αθήνα"
+    assert (weather.now_c, weather.max_c, weather.min_c) == (24, 28, 13)  # the 5 °C at 8:00 is already past
+    assert weather.evening_c == 16  # mean of 19:00 to 22:00
+    assert weather.rain_prob == 40  # the 90 % at 9:00 is past
+    assert calls[0] == (GEOCODING_URL, {"name": "Αθήνα", "count": 1, "language": "el", "format": "json"})
+    assert calls[1][0] == FORECAST_URL and calls[1][1]["timezone"] == "auto"
+
+
+def test_after_the_evening_the_evening_is_now():
+    weather = forecast("Αθήνα", "el", get=fake_get(hourly(23, {23: 12.0}))[0])
+    assert weather is not None and weather.evening_c == 12
+
+
+def test_unknown_place_is_no_weather():
+    get, calls = fake_get({}, geocoding={"results": []})
+    assert forecast("Ατλαντίδα", "el", get=get) is None
+    assert len(calls) == 1
+
+
+def test_network_failure_is_no_weather():
+    def failing(url, params, timeout):
+        raise httpx.ConnectTimeout("slow")
+
+    assert forecast("Αθήνα", "el", get=failing) is None
+
+
+def test_malformed_answer_is_no_weather():
+    assert forecast("Αθήνα", "el", get=fake_get({"current": {}})[0]) is None

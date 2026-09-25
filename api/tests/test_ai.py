@@ -253,3 +253,24 @@ def test_only_reasoning_calls_send_thinking_effort_and_fallback(monkeypatch, eff
         assert not reasoning & sent.keys()  # Haiku 4.5 would reject them
     else:
         assert reasoning <= sent.keys()
+
+
+def test_recommend_with_a_place_gives_the_model_the_weather(client, monkeypatch):
+    from ai import recommend as recommend_module
+    from models import Weather
+
+    sent = {}
+
+    def fake(system, prompt, output, model, effort, images, timeout):
+        sent["prompt"] = prompt
+        return output.model_validate({"outfit": ["g2", "g4", "g5"], "rationale": "Ταιριάζει."})
+
+    monkeypatch.setitem(llm._PROVIDERS, "anthropic", fake)
+    forecast = Weather(place="Θεσσαλονίκη", now_c=19, min_c=12, max_c=21, evening_c=13, rain_prob=10)
+    monkeypatch.setattr(recommend_module, "forecast", lambda place, lang: forecast)
+    body = client.post(
+        "/api/recommend", json={"occasion": "δουλειά", "inventory": INVENTORY, "place": "Θεσσαλονίκη"}
+    ).json()
+    assert "Weather today in Θεσσαλονίκη" in sent["prompt"] and "evening 13 °C" in sent["prompt"]
+    assert body["weather"]["evening_c"] == 13
+    assert "g3" in body["outfit"]  # 12 °C: the jacket goes in by rule, whatever the model chose

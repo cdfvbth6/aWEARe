@@ -15,7 +15,8 @@ def client() -> TestClient:
 
 
 def test_fixtures_are_consistent():
-    inventory, recommendation, _, view = load_fixtures()
+    fixtures = load_fixtures()
+    inventory, recommendation, view = fixtures.inventory, fixtures.recommendation, fixtures.live_view
     assert set(recommendation.outfit) <= {item.id for item in inventory.items}
     # The demo case: two near-identical shirts, one stained, and the other one is chosen.
     shirts = [item for item in inventory.items if item.category == "shirt"]
@@ -147,3 +148,18 @@ def test_live_frame_over_the_limit_is_bad_image(client: TestClient):
     response = client.post("/api/live", json={"image_b64": "a" * (MAX_LIVE_IMAGE_B64_CHARS + 1)})
     assert response.status_code == 422
     assert response.json() == {"code": "bad_image", "retryable": False}
+
+
+def test_recommend_mock_with_a_place_says_the_weather(client: TestClient):
+    inventory = client.post("/api/analyze", json={"images_b64": [SECRET]}).json()
+    body = client.post(
+        "/api/recommend", json={"occasion": "δουλειά", "inventory": inventory, "place": "στη Θεσσαλονίκη"}
+    ).json()
+    assert body["weather"]["place"] == "Θεσσαλονίκη"
+    assert any("ομπρέλα" in w for w in body["warnings"])  # the fixture forecast has a 60 % chance of rain
+
+
+def test_recommend_mock_without_a_place_has_no_weather(client: TestClient):
+    inventory = client.post("/api/analyze", json={"images_b64": [SECRET]}).json()
+    body = client.post("/api/recommend", json={"occasion": "δουλειά", "inventory": inventory}).json()
+    assert "weather" not in body
