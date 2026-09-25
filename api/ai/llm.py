@@ -19,7 +19,7 @@ from google.genai import errors as genai_errors
 from google.genai import types as genai_types
 from pydantic import BaseModel, ValidationError
 
-from logs import log_upstream
+from logs import log_model_call
 from models import ErrorCode
 
 T = TypeVar("T", bound=BaseModel)
@@ -40,9 +40,10 @@ MIN_SERVER_TIMEOUT_S = 10
 
 
 class AiError(Exception):
-    def __init__(self, code: ErrorCode):
+    def __init__(self, code: ErrorCode, upstream: str = ""):
         super().__init__(code.value)
         self.code = code
+        self.upstream = upstream  # the provider's HTTP status and status name, for the log only
 
 
 class InvalidOutput(Exception):
@@ -73,17 +74,21 @@ def complete(
         remaining = deadline - time.monotonic()
         if attempt and remaining < MIN_RETRY_S:
             break
+        started, outcome = time.monotonic(), "ok"
         try:
             result = _call(system, prompt, output, model, effort, images, remaining)
             if check:
                 check(result)
             return result
         except InvalidOutput:
-            failure = ErrorCode.LLM_INVALID_JSON
+            outcome, failure = "invalid_output", ErrorCode.LLM_INVALID_JSON
         except AiError as error:
+            outcome, failure = f"{error.code.value} {error.upstream}".rstrip(), error.code
             if error.code != ErrorCode.UPSTREAM_UNAVAILABLE:
                 raise
-            failure = error.code
+        finally:
+            log_model_call(model, outcome, (time.monotonic() - started) * 1000)
+        if failure == ErrorCode.UPSTREAM_UNAVAILABLE:
             model = FALLBACK_MODEL
     raise AiError(failure)
 
@@ -138,17 +143,18 @@ def _call(
     except httpx.TransportError as error:
         raise AiError(ErrorCode.UPSTREAM_UNAVAILABLE) from error
     except genai_errors.APIError as error:
-        # Only the status: a wrong model name (404), a bad key (400, 403) or the quota (429) look alike to the user.
-        log_upstream(model, error.code, error.status)
         # 429 is also the free tier's quota: worth one retry, then the user can try again later.
         busy = error.code == 429 or error.code >= 500
-        raise AiError(ErrorCode.UPSTREAM_UNAVAILABLE if busy else ErrorCode.LLM_FAILED) from error
+        # Only the status goes to the log: a wrong model name (404), a bad key (400, 403) or the quota (429)
+        # all sound the same to the user.
+        upstream = f"{error.code} {error.status or ''}".rstrip()
+        raise AiError(ErrorCode.UPSTREAM_UNAVAILABLE if busy else ErrorCode.LLM_FAILED, upstream) from error
 
     finish = response.candidates[0].finish_reason if response.candidates else None
     if finish == genai_types.FinishReason.MAX_TOKENS:
         raise InvalidOutput
     if finish != genai_types.FinishReason.STOP:  # blocked by a safety filter, or no answer at all
-        raise AiError(ErrorCode.LLM_FAILED)
+        raise AiError(ErrorCode.LLM_FAILED, f"finish {finish.name if finish else None}")
     try:
         return output.model_validate_json(response.text or "")
     except ValidationError as error:

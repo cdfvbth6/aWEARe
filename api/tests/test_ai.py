@@ -319,9 +319,10 @@ def test_gemini_refusal_logs_only_its_status(monkeypatch, caplog):
 
     secret = "user text that must never reach the logs"
     error = errors.APIError(404, {"error": {"message": secret, "status": "NOT_FOUND"}})
-    with pytest.raises(AiError):
-        gemini_call(monkeypatch, FakeModels(error=error))
-    assert "404 NOT_FOUND" in caplog.text
+    monkeypatch.setattr(llm, "_client", type("Client", (), {"models": FakeModels(error=error)})())
+    with caplog.at_level("INFO"), pytest.raises(AiError):
+        llm.complete(system="s", prompt="p", output=LlmProposal, effort="low", model="some-model")
+    assert "model some-model llm_failed 404 NOT_FOUND" in caplog.text
     assert secret not in caplog.text
 
 
