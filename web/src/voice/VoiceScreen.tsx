@@ -1,20 +1,18 @@
 import { useEffect, useRef } from 'react';
 import { strings, type Lang } from '../i18n';
 import type { VoiceDeps } from './deps';
+import { modeOf } from './screen';
+import { Stage } from './Stage';
 import { useVoiceFlow } from './useVoiceFlow';
 import './VoiceScreen.css';
 
 export const LONG_PRESS_MS = 600;
-/**
- * Our own TTS is the only speech channel. The on-screen transcript is for sighted helpers and is not
- * announced, otherwise TalkBack reads everything a second time. Flip to 'polite' to hand speech to the
- * screen reader instead.
- */
-const LIVE_REGION: 'polite' | 'off' = 'off';
-
 type Props = { deps: VoiceDeps; lang: Lang };
 
-/** One full-screen button: tap = the action of the current step, press and hold = speak a command. */
+/**
+ * One full-screen button: tap = the action of the current step, press and hold = speak a command. Over it, for
+ * the people around, the Stage: never touched, and never announced beyond what is spoken.
+ */
 export function VoiceScreen({ deps, lang }: Props) {
   const s = strings(lang);
   const { state, live, tap, longPress } = useVoiceFlow(deps, lang);
@@ -29,12 +27,10 @@ export function VoiceScreen({ deps, lang }: Props) {
   const label = state.listening ? s.listening : s.buttonLabel[state.phase];
 
   return (
-    <main className="voice">
+    <main className="voice" data-mode={modeOf(state)} data-phase={state.phase}>
       <button
         type="button"
         className="voice-button"
-        data-phase={state.phase}
-        data-listening={state.listening || undefined}
         aria-label={label}
         onPointerDown={() => {
           longPressed.current = false;
@@ -55,14 +51,9 @@ export function VoiceScreen({ deps, lang }: Props) {
           }
           tap();
         }}
-      >
-        <span aria-hidden="true" className="voice-label">
-          {label}
-        </span>
-      </button>
-      <p className="voice-live" aria-live={LIVE_REGION}>
-        {live}
-      </p>
+      />
+
+      <Stage state={state} live={live} lang={lang} />
     </main>
   );
 }

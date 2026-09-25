@@ -19,5 +19,10 @@ export function CameraPreview() {
     [],
   );
 
-  return <video ref={video} className="camera-preview" hidden={!on} autoPlay muted playsInline aria-hidden="true" />;
+  return (
+    <div className="camera-preview" hidden={!on} aria-hidden="true">
+      <video ref={video} autoPlay muted playsInline />
+      <span className="camera-rec" />
+    </div>
+  );
 }
