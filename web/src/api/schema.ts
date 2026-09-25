@@ -161,7 +161,7 @@ export interface components {
          * @description Whether the model provider answers, for `/api/health?ai=1`. Codes only: never the provider's message.
          * @enum {string}
          */
-        AiStatus: "ok" | "no_key" | "invalid_key" | "no_credits" | "no_access" | "model_not_found" | "busy" | "bad_request" | "unreachable";
+        AiStatus: "ok" | "no_key" | "malformed_key" | "invalid_key" | "no_credits" | "no_access" | "model_not_found" | "busy" | "bad_request" | "unreachable";
         /**
          * AnalyzeRequest
          * @description Frames of the clothes; zones refer to the first frame.
@@ -384,6 +384,11 @@ export interface components {
             commit?: string | null;
             /** @description only with ?ai=1: one tiny model call, cached for a minute */
             ai?: components["schemas"]["AiStatus"] | null;
+            /**
+             * Key
+             * @description only with ?ai=1: the key the backend has, masked as the provider console shows it, e.g. "sk-ant-api03-Ss3...RQAA, 108 characters"
+             */
+            key?: string | null;
         };
         /** Inventory */
         Inventory: {

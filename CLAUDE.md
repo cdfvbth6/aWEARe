@@ -76,7 +76,7 @@ With 3 people: C also owns D's backend, B owns deploy.
 | Frontend | React + Vite + TypeScript in the phone browser (demo: Android + Chrome) | 0 |
 | Speech | Web Speech API (SpeechRecognition) + speechSynthesis, lang from config | 0 |
 | Backend | FastAPI, Pydantic v2, httpx | 0 |
-| Vision LLM | Claude Haiku 4.5 (default) or Gemini, behind `api/ai/llm.py`; env `LLM_PROVIDER`, `ANTHROPIC_API_KEY` or `GEMINI_API_KEY` | 0 |
+| Vision LLM | Claude Sonnet 5, Haiku 4.5 for live (default) or Gemini, behind `api/ai/llm.py`; env `LLM_PROVIDER`, `ANTHROPIC_API_KEY` or `GEMINI_API_KEY` | 0 |
 | Types | Pydantic is the source of truth; `openapi-typescript` generates `web/src/api/schema.ts` | 0 |
 | Deploy | Vercel (web), Render or Railway (api). Camera and mic need HTTPS | 0 |
 | Weather | Open-Meteo (no API key) + browser Geolocation | 1 |
@@ -165,3 +165,5 @@ updated if shapes changed.
   never overrules the model for formality alone, so the rationale always names what the user wears.
 - 2026-09-25: the model provider is Anthropic again, Claude Haiku 4.5 for every call, at the owner's request
   (the Gemini free tier was busy and may use what we send). Gemini stays as `LLM_PROVIDER=gemini`. [PROVISIONAL]
+- 2026-09-25: Claude Sonnet 5 for analyze, recommend, care, labels and stains, since Haiku misread garments in
+  the owner's test; Haiku 4.5 stays for the live view and as the fallback when Sonnet is busy. [PROVISIONAL]

@@ -71,3 +71,44 @@ def test_network_failure_is_no_weather():
 
 def test_malformed_answer_is_no_weather():
     assert forecast("Αθήνα", "el", get=fake_get({"current": {}})[0]) is None
+
+
+def only_knows(*names: str):
+    """A geocoder that finds Athens only by these names, like Open-Meteo with extra words around a place."""
+    tried = []
+
+    def get(url, params, timeout):
+        if url == GEOCODING_URL:
+            tried.append(params["name"])
+            return ATHENS if params["name"] in names else {"results": []}
+        return hourly(12, {})
+
+    return get, tried
+
+
+@pytest.mark.parametrize(
+    ("spoken", "tried"),
+    [
+        ("θα είμαι στην Αθήνα σήμερα", ["Αθήνα"]),
+        ("στην Αθήνα θα είμαι.", ["Αθήνα"]),
+        ("στο κέντρο της Αθήνας", ["Αθήνας", "Αθήνα"]),
+        ("Αθήνα Αττικής", ["Αθήνα Αττικής", "Αθήνα"]),
+    ],
+)
+def test_extra_words_and_genitives_still_find_the_place(spoken, tried):
+    get, calls = only_knows("Αθήνα")
+    weather = forecast(spoken, "el", get=get)
+    assert weather is not None and weather.place == "Αθήνα"
+    assert set(tried) <= set(calls)  # every form is asked at once; the first found in order wins
+
+
+def test_every_call_leaves_time_for_the_next():
+    timeouts = []
+
+    def get(url, params, timeout):
+        timeouts.append(timeout)
+        return ATHENS if url == GEOCODING_URL else hourly(12, {})
+
+    assert forecast("Αθήνα", "el", get=get) is not None
+    assert all(timeout <= 5.0 for timeout in timeouts)
+
