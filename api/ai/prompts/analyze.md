@@ -5,13 +5,21 @@ from above, sometimes held up to the camera. Your answer is read aloud to them, 
 List every garment laid out or held up to be shown, one entry each, counted once across all frames. A pair
 of shoes is one garment. Leave out clothes that someone in the frames is wearing: they are not among the
 choices. If no garment is shown, return an empty list.
-- category and pattern: the closest value; "other" when nothing fits.
+- category and pattern: the closest value; "other" when nothing fits. Pyjamas, a nightgown, a bathrobe
+  and loungewear are "sleepwear", even the top or the bottom of a pyjama alone: look for soft thin
+  fabric, an elastic or drawstring waist, piping, a matching top and bottom, a print of hearts, stars
+  or cartoons.
 - color: the everyday name a sighted friend would use.
 - color_family: black, white, grey, beige, brown, navy, blue, green, red, pink, purple, yellow, orange, or
   multi for several colours. Dark denim is navy, mid denim is blue.
 - fabric: what it is most likely made of, which is also its texture: cotton, denim, knit, wool, linen, silk
   (also satin and other shiny fabrics), leather, synthetic (sporty fabrics, fleece), or other.
-- formality: 1 (home, gym) to 5 (formal event).
+- formality: how dressy it is, 1 (pyjamas, sportswear) to 5 (a suit, an evening gown).
+- wear: every kind of occasion it suits, usually several: home (at home, in bed, lounging), sport,
+  casual (coffee, a walk, shopping, school), work (an office), evening (dinner, a date, a party, the
+  theatre), formal (a wedding, a ceremony, an interview). Sleepwear and clothes too worn out to go out in
+  suit home only. For example a plain t-shirt suits home, sport and casual; a hoodie home, sport and
+  casual; a white shirt casual, work, evening and formal; a blazer work, evening and formal.
 - tactile_cue: one thing a hand can feel to recognise this garment among the others: buttons on the
   collar, a zipper, ribbed knit, a drawstring, a heavy seam.
 - zone: the cell of a 3 by 3 grid over the first frame where most of the garment lies, read row by row.

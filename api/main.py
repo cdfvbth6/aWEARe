@@ -24,7 +24,7 @@ from ai.llm import AiError, check_ai, key_hint
 from ai.recommend import recommend_outfit
 from ai.schemas import LlmCare
 from ai.stain import locate_stain
-from ai.stylist import day_rules, formality_range
+from ai.stylist import day_rules, read_occasion
 from logs import log_request
 from models import (
     MAX_IMAGES_B64_CHARS,
@@ -174,8 +174,8 @@ def create_app(mock: bool | None = None, origins: list[str] | None = None) -> Fa
             return recommend_outfit(request)
         # The fixture forecast, named after the place the user gave, through the same weather rules.
         weather = fixtures.weather.model_copy(update={"place": place_name(request.place)}) if request.place else None
-        allowed = formality_range(request.occasion)
-        return day_rules(fixtures.recommendation, request.inventory, weather, request.lang, allowed)
+        occasion = read_occasion(request.occasion)
+        return day_rules(fixtures.recommendation, request.inventory, weather, request.lang, occasion)
 
     @app.post("/api/care-label", response_model_exclude_none=True, responses=ERROR_RESPONSES)
     def care_label(request: CareLabelRequest) -> CareLabel:
