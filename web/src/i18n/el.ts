@@ -29,6 +29,7 @@ const NOUNS: Record<Category, Noun> = {
     it: 'τα',
     gender: 'n',
   },
+  sleepwear: { one: 'πιτζάμα', many: 'πιτζάμες', bare: 'πιτζάμα', the: 'η πιτζάμα', at: 'στην πιτζάμα', it: 'τη', gender: 'f' },
   other: { one: 'άλλο ρούχο', many: 'άλλα ρούχα', bare: 'ρούχο', the: 'το ρούχο', at: 'στο ρούχο', it: 'το', gender: 'n' },
 };
 
@@ -354,6 +355,7 @@ export const el: Messages = {
       dress: ['φόρεμα', 'φορέματα'],
       skirt: ['φούστα', 'φούστες'],
       shoes: ['παπούτσια', 'παπούτσι', 'αθλητικά', 'μποτάκια'],
+      sleepwear: ['πιτζάμα', 'πιτζάμες', 'νυχτικό', 'ρόμπα'],
       other: [],
     },
   },

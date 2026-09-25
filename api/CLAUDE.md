@@ -1,6 +1,6 @@
 # Backend & privacy (D)
 
-## Contract v0.12 (`models.py`, the only definition of every shape)
+## Contract v0.13 (`models.py`, the only definition of every shape)
 - `POST /api/analyze` `{images_b64, lang}` → `Inventory`. One to `MAX_FRAMES` frames of the same view from a
   short video; zones refer to the first. All frames together stay under `MAX_IMAGES_B64_CHARS`, below
   Vercel's 4.5 MB body limit.

@@ -5,7 +5,7 @@ import pytest
 from ai import stylist
 from ai.stylist import DEFAULT_RANGE, day_rules, enforce, formality_range, rules_outfit
 from main import load_fixtures
-from models import Garment, Inventory
+from models import GapKind, Garment, Inventory
 
 INVENTORY = load_fixtures().inventory  # g1 stained shirt, g2 same shirt unstained, g3 jacket, g4 jeans, g5 shoes
 
@@ -38,7 +38,7 @@ def garment(
 
 @pytest.mark.parametrize(
     ("occasion", "expected"),
-    [("γάμος", (4, 5)), ("Δουλειά", (3, 4)), ("βραδινή έξοδος", (2, 4)), ("gym", (1, 2)), ("coffee with Anna", (1, 3))],
+    [("γάμος", (4, 5)), ("Δουλειά", (3, 4)), ("βραδινή έξοδος", (2, 4)), ("gym", (2, 2)), ("coffee with Anna", (2, 3)), ("σπίτι", (1, 2))],
 )
 def test_mapped_occasions(occasion, expected):
     assert formality_range(occasion) == expected
@@ -76,7 +76,7 @@ def test_a_forced_stained_item_gets_a_warning():
 def test_formality_alone_never_overrules_the_model():
     # Once the code swapped this shirt for the white one and the model's rationale still named the red one.
     inventory = Inventory(
-        items=[garment("g1", "shirt", formality=1, family="red", color="κόκκινο"), garment("g2", "shirt", formality=4)],
+        items=[garment("g1", "shirt", formality=2, family="red", color="κόκκινο"), garment("g2", "shirt", formality=4)],
         frame_issues=[],
     )
     result = enforce(inventory, ["g1"], "Το κόκκινο πουκάμισο.", "el", (4, 5))
@@ -255,3 +255,49 @@ def test_rules_outfit_picks_colours_that_go_together():
         frame_issues=[],
     )
     assert rules_outfit(inventory, "el", (2, 4)).outfit == ["g1", "g3"]
+
+
+def test_pyjamas_never_go_out_for_coffee():
+    inventory = Inventory(
+        items=[
+            garment("g1", "sleepwear", formality=1, family="pink", pattern="printed"),
+            garment("g2", "tshirt", formality=2, family="white"),
+            garment("g3", "jeans", formality=2, family="navy", fabric="denim"),
+        ],
+        frame_issues=[],
+    )
+    allowed = stylist.formality_range("για καφέ με φίλους")
+    result = stylist.enforce(inventory, ["g1", "g3"], "Η ροζ πιτζάμα είναι τέλεια.", "el", allowed)
+    assert result.outfit == ["g3", "g2"]
+    assert "πιτζάμα" not in result.rationale
+    assert "g1" not in stylist.rules_outfit(inventory, "el", allowed).outfit
+
+
+def test_formality_1_is_for_home_whatever_the_category():
+    top = garment("g1", "tshirt", formality=1)
+    assert stylist.home_only(top)
+    inventory = Inventory(items=[top, garment("g2", "tshirt", formality=2), garment("g3", "jeans")], frame_issues=[])
+    result = stylist.enforce(inventory, ["g1", "g3"], "ok", "el", stylist.formality_range("βόλτα"))
+    assert "g1" not in result.outfit and "g2" in result.outfit
+
+
+def test_only_pyjamas_for_going_out_is_said_honestly():
+    inventory = Inventory(items=[garment("g1", "sleepwear", formality=1)], frame_issues=[])
+    allowed = stylist.formality_range("καφές")
+    result = stylist.enforce(inventory, ["g1"], "Φόρεσε την πιτζάμα.", "el", allowed)
+    assert result.outfit == []
+    assert result.rationale == stylist.RATIONALES["all_home_only"]["el"]
+    day = stylist.day_rules(result, inventory, None, "el", allowed)
+    assert [gap.kind for gap in day.gaps] == [GapKind.MORE_FORMAL]
+
+
+def test_at_home_pyjamas_are_fine():
+    inventory = Inventory(items=[garment("g1", "sleepwear", formality=1)], frame_issues=[])
+    allowed = stylist.formality_range("μένω σπίτι")
+    assert allowed == (1, 2)
+    assert stylist.enforce(inventory, ["g1"], "Άνετα.", "el", allowed).outfit == ["g1"]
+
+
+def test_an_occasion_not_understood_leaves_the_pyjamas_home():
+    assert stylist.formality_range("κάτι άσχετο")[0] > stylist.HOME_ONLY_FORMALITY
+    assert stylist.formality_range("γυμναστήριο")[0] > stylist.HOME_ONLY_FORMALITY

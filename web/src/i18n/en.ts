@@ -13,6 +13,7 @@ const NOUNS: Record<Category, Noun> = {
   dress: { one: 'dress', many: 'dresses', bare: 'dress' },
   skirt: { one: 'skirt', many: 'skirts', bare: 'skirt' },
   shoes: { one: 'pair of shoes', many: 'pairs of shoes', bare: 'shoes' },
+  sleepwear: { one: 'pair of pyjamas', many: 'pairs of pyjamas', bare: 'pyjamas' },
   other: { one: 'other item', many: 'other items', bare: 'item' },
 };
 
@@ -322,6 +323,7 @@ export const en: Messages = {
       dress: ['dress'],
       skirt: ['skirt'],
       shoes: ['shoes', 'shoe', 'sneakers', 'boots'],
+      sleepwear: ['pyjamas', 'pajamas', 'nightgown', 'bathrobe'],
       other: [],
     },
   },

@@ -32,7 +32,9 @@
   proposes with its own taste; the rules only make sure a stained garment gives way to an unstained one of
   the same category (else a warning), a wrinkled one to its identical twin, one garment per category, a top
   with a bottom and shoes, and no clash (at most one pattern and one strong colour; neutrals and denim go
-  with anything), fixed with a same-category garment or said as a warning. Formality alone never overrules
+  with anything), fixed with a same-category garment or said as a warning. Clothes for home (`sleepwear`,
+  formality 1) are left out for any occasion but staying home (`wearable`), and the rationale says so; when
+  nothing else is left the outfit is empty, said honestly, with a gap. Otherwise formality never overrules
   the model, and a swap that changes the look replaces its rationale. `rules_outfit` picks the combination
   with the least stain and fewest clashes when the model fails. Then the day (`day_rules`): a jacket for a
   cool evening, an umbrella for rain, and `gaps` when the clothes cannot cover the occasion's formality,

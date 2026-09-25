@@ -873,3 +873,14 @@ describe('garment numbers and the session memory', () => {
     expect(ask(onThird, 'τέλος').state.current).toBeNull();
   });
 });
+
+describe('no outfit', () => {
+  it('says why before the usual line, for example that all the clothes are for home', () => {
+    const rationale = 'Αυτά που βλέπω είναι ρούχα για το σπίτι, όχι για έξω.';
+    const recommendation = { ...DEMO_RECOMMENDATION, outfit: [], rationale, warnings: [] };
+    const toAsked: FlowEvent[] = [...toConfirm, TAP, heard('ναι')];
+    const { state, effects } = run([...toAsked, { type: 'RECOMMENDED', requestId: 2, recommendation }]);
+    expect(state.phase).toBe('DONE');
+    expect(spoken(effects)).toEqual([`${rationale} ${el.noOutfit}`]);
+  });
+});

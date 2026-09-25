@@ -5,9 +5,10 @@ The model proposes an outfit (ai/recommend.py) with its own taste; these rules d
 - a wrinkled garment gives way to its unwrinkled twin, which looks the same;
 - one garment per category, and a top gets a bottom, and shoes, when there are any;
 - no clash: at most one patterned garment and one strong colour (neutrals and denim go with anything),
-  fixed with another garment of the same category when one is free, said as a warning otherwise.
-Formality alone never overrules the model's choice. When a swap changes how the outfit looks, the model's
-rationale is replaced, so the user never hears about a garment they are not wearing.
+  fixed with another garment of the same category when one is free, said as a warning otherwise;
+- clothes for home (sleepwear, formality 1) never go out of the house, whatever the model chose.
+Apart from that last rule, formality alone never overrules the model's choice. When a swap changes how the
+outfit looks, the model's rationale is replaced, so the user never hears about a garment they are not wearing.
 """
 
 import unicodedata
@@ -30,14 +31,18 @@ from models import (
 
 FormalityRange = tuple[int, int]
 
-# Occasion words (accent-free, lowercase prefixes) → allowed formality. First match wins [PROVISIONAL].
+# Occasion words (accent-free, lowercase prefixes) → allowed formality. First match wins [PROVISIONAL]. Only
+# staying home starts at 1: every other occasion, and one not understood, leaves the clothes for home out.
 OCCASIONS: list[tuple[tuple[str, ...], FormalityRange]] = [
     (("γαμ", "κουμπαρ", "βαπτισ", "κηδει", "συνεντευξ", "wedding", "funeral", "interview", "gala"), (4, 5)),
     (("δουλει", "γραφει", "συναντησ", "συσκεψ", "work", "office", "meeting"), (3, 4)),
     (("εξοδ", "βραδ", "δειπν", "ραντεβου", "θεατρ", "παρτι", "dinner", "date", "night", "party", "theat"), (2, 4)),
-    (("βολτ", "καφε", "ψωνι", "σπιτ", "σχολ", "casual", "walk", "coffee", "shopping", "home", "school"), (1, 3)),
-    (("γυμναστ", "τρεξ", "προπονησ", "αθλησ", "gym", "run", "workout", "sport"), (1, 2)),
+    (("βολτ", "καφε", "ψωνι", "σχολ", "casual", "walk", "coffee", "shopping", "school"), (2, 3)),
+    (("γυμναστ", "τρεξ", "προπονησ", "αθλησ", "gym", "run", "workout", "sport"), (2, 2)),
+    (("σπιτ", "υπν", "κοιμ", "home", "sleep", "bed", "lounge"), (1, 2)),
 ]
+# Clothes for home: sleepwear, and whatever the model rated this formality ("only at home or in bed").
+HOME_ONLY_FORMALITY = 1
 DEFAULT_RANGE: FormalityRange = (2, 4)
 
 # Weather rules [PROVISIONAL]: at or below this the evening needs a jacket; from this chance of rain, an umbrella.
@@ -72,6 +77,14 @@ RATIONALES: dict[str, dict[Lang, str]] = {
         "el": "Διάλεξα ρούχα που ταιριάζουν στην περίσταση και δένουν μεταξύ τους στα χρώματα και τα σχέδια.",
         "en": "I chose items that suit the occasion and go together in colour and pattern.",
     },
+    "home_only": {
+        "el": "Άφησα στην άκρη τα ρούχα του σπιτιού και διάλεξα από αυτά που φοριούνται έξω.",
+        "en": "I left the clothes for home aside and chose from the ones you can wear out.",
+    },
+    "all_home_only": {
+        "el": "Αυτά που βλέπω είναι ρούχα για το σπίτι, όχι για έξω.",
+        "en": "What I see are clothes for home, not for going out.",
+    },
     "rules": {
         "el": "Διάλεξα ρούχα που ταιριάζουν στην περίσταση και μεταξύ τους, χωρίς ορατό λεκέ όπου γινόταν.",
         "en": "I chose items that suit the occasion and each other, with no visible stain where possible.",
@@ -105,6 +118,17 @@ def formality_range(occasion: str) -> FormalityRange:
 def _distance(garment: Garment, allowed: FormalityRange) -> int:
     low, high = allowed
     return max(low - garment.formality, 0, garment.formality - high)
+
+
+def home_only(garment: Garment) -> bool:
+    return garment.category == Category.SLEEPWEAR or garment.formality == HOME_ONLY_FORMALITY
+
+
+def wearable(inventory: Inventory, allowed: FormalityRange) -> Inventory:
+    """The garments the occasion allows: for anything but staying home, the clothes for home are left out."""
+    if allowed[0] <= HOME_ONLY_FORMALITY:
+        return inventory
+    return inventory.model_copy(update={"items": [g for g in inventory.items if not home_only(g)]})
 
 
 def _neutral(garment: Garment) -> bool:
@@ -200,13 +224,15 @@ def enforce(
     inventory: Inventory, proposal: list[str], rationale: str, lang: Lang, allowed: FormalityRange
 ) -> Recommendation:
     """Applies the hard rules to the model's proposal (see the module docstring)."""
-    by_id = {g.id: g for g in inventory.items}
+    usable = wearable(inventory, allowed)
+    by_id = {g.id: g for g in usable.items}
+    left_home = any(g.id in proposal and g not in usable.items for g in inventory.items)
     outfit: list[Garment] = []
     reason: str | None = None
     for garment in (by_id[i] for i in dict.fromkeys(proposal) if i in by_id):
         if any(g.category == garment.category for g in outfit):
             continue  # one garment per category
-        free = [g for g in inventory.items if g.category == garment.category and g is not garment and g not in outfit]
+        free = [g for g in usable.items if g.category == garment.category and g is not garment and g not in outfit]
         choice = garment
         cleaner = [g for g in free if STAIN_RANK[g.stain.level] < STAIN_RANK[garment.stain.level]]
         if cleaner:
@@ -217,7 +243,11 @@ def enforce(
             smooth = [g for g in free if _twins(g, garment) and not _wrinkled(g) and g.stain == garment.stain]
             choice = smooth[0] if smooth else garment
         outfit.append(choice)
-    outfit, repaired = _unclash(_complete(outfit, inventory, allowed), inventory, allowed)
+    outfit, repaired = _unclash(_complete(outfit, usable, allowed), usable, allowed)
+    if not outfit:
+        return rules_outfit(inventory, lang, allowed)  # nothing the model chose can go out
+    if left_home and reason is None:
+        reason = "home_only"
     if repaired and reason is None:
         reason = "clash"
     return _finish(outfit, RATIONALES[reason][lang] if reason else rationale, lang)
@@ -225,7 +255,10 @@ def enforce(
 
 def rules_outfit(inventory: Inventory, lang: Lang, allowed: FormalityRange) -> Recommendation:
     """Outfit without the model, used when the model fails: the top and bottom (or dress) that go together
-    best, then shoes, and a jacket for formal occasions."""
+    best, then shoes, and a jacket for formal occasions. Nothing, said so, when all is for home."""
+    if inventory.items and not wearable(inventory, allowed).items:
+        return _finish([], RATIONALES["all_home_only"][lang], lang)
+    inventory = wearable(inventory, allowed)
 
     def of(categories: set[Category]) -> list[Garment]:
         return [g for g in inventory.items if g.category in categories]
@@ -275,8 +308,12 @@ def day_rules(
     warnings = list(result.warnings)
     gaps: list[Gap] = []
 
-    # The occasion: the main pieces (not shoes) all outside the allowed formality means nothing closer was there.
+    # The occasion: the main pieces (not shoes) all outside the allowed formality means nothing closer was there,
+    # and no outfit from clothes that were all for home means something to wear out is missing (the rationale
+    # says so, no warning).
     main = [g for g in outfit if g.category != Category.SHOES]
+    if not outfit and inventory.items and not wearable(inventory, allowed).items:
+        gaps.append(Gap(kind=GapKind.MORE_FORMAL))
     if main and all(_distance(g, allowed) > 0 for g in main):
         kind = GapKind.MORE_FORMAL if all(g.formality < allowed[0] for g in main) else GapKind.MORE_CASUAL
         gaps.append(Gap(kind=kind))
@@ -285,7 +322,7 @@ def day_rules(
     if weather is not None:
         coldest = min(weather.evening_c, weather.min_c)
         has_jacket = any(g.category == Category.JACKET for g in outfit)
-        jackets = [g for g in inventory.items if g.category == Category.JACKET and g not in outfit]
+        jackets = [g for g in wearable(inventory, allowed).items if g.category == Category.JACKET and g not in outfit]
         if coldest <= COOL_EVENING_C and not has_jacket and jackets:
             jacket = _pick(jackets, outfit, allowed)
             outfit.append(jacket)

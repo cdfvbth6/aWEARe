@@ -165,3 +165,6 @@ updated if shapes changed.
   never overrules the model for formality alone, so the rationale always names what the user wears.
 - 2026-09-25: the model provider is Anthropic again, Claude Haiku 4.5 for every call, at the owner's request
   (the Gemini free tier was busy and may use what we send). Gemini stays as `LLM_PROVIDER=gemini`. [PROVISIONAL]
+- 2026-09-25: clothes for home never go out: pyjamas were proposed for a coffee. Category `sleepwear`,
+  formality 1 now means "only at home or in bed", and only staying home allows it (a rule in code). This is
+  the one case where formality overrules the model.
