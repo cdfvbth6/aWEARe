@@ -63,3 +63,15 @@ def test_the_kind_of_occasion_counts_more_than_formality():
     assert ev.suitability(hoodie, "γυμναστήριο") > ev.suitability(shirt, "γυμναστήριο")
     assert ev.suitability(shirt, "δουλειά") > ev.suitability(hoodie, "δουλειά")
     assert ev.suitability(hoodie, "καφές") > -ev.KEPT_HOME  # formality 1, still wearable out
+
+
+def test_saved_answers_score_the_same_again_and_name_the_mistakes(tmp_path):
+    photos = [ev.Photo(ev.Path("hoodie.jpg"), ["σπίτι", "καφές", "γυμναστήριο"]), ev.Photo(ev.Path("x.jpg"), ["καφές"])]
+    garments = [garment("tshirt", 1, ("home",)), None]
+    ev.save_answers(tmp_path / "answers.json", "model", "abcd1234", photos, garments)
+    model, prompt_hash, loaded_photos, loaded = ev.load_answers(tmp_path / "answers.json")
+    assert (model, prompt_hash) == ("model", "abcd1234")
+    assert (loaded_photos, loaded) == (photos, garments)
+    lines = ev.mistakes(photos, garments)
+    assert lines[0].startswith("hoodie.jpg: kept home; wear misses καφές, γυμναστήριο")
+    assert lines[1] == "x.jpg: no garment found"

@@ -13,7 +13,12 @@ key: what the users get. The scoring stays local.
 Each photo goes through the real analyze call; its garment gets a score per occasion from the stylist's own
 rules (formality distance, clothes for home kept home). Prints AUROC per occasion and their mean, how often a
 garment was found, and the two mistakes that matter most: clothes for home that would go out (home_leak) and
-clothes for going out kept home (kept_home). Appends one row to ai/eval_occasion_runs.csv.
+clothes for going out kept home (kept_home), then the photos behind them. Appends one row to
+ai/eval_occasion_runs.csv.
+
+--save FILE keeps what the model answered for each photo (garment descriptions only, keep the file outside the
+repo); --answers FILE scores those answers again without a single call, for a change in the stylist's rules.
+A new prompt or model needs a new run.
 """
 
 import argparse
@@ -147,26 +152,77 @@ def score(photos: list[Photo], garments: list[Garment | None]) -> dict[str, floa
     return metrics
 
 
+def save_answers(path: Path, model: str, prompt_hash: str, photos: list[Photo], garments: list[Garment | None]):
+    answers = [
+        {"photo": str(p.path), "occasions": p.occasions, "garment": g.model_dump(mode="json") if g else None}
+        for p, g in zip(photos, garments)
+    ]
+    data = {"model": model, "prompt_hash": prompt_hash, "answers": answers}
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
+def load_answers(path: Path) -> tuple[str, str, list[Photo], list[Garment | None]]:
+    data = json.loads(path.read_text(encoding="utf-8"))
+    photos = [Photo(Path(a["photo"]), a["occasions"]) for a in data["answers"]]
+    garments = [Garment.model_validate(a["garment"]) if a["garment"] else None for a in data["answers"]]
+    return data["model"], data["prompt_hash"], photos, garments
+
+
+def mistakes(photos: list[Photo], garments: list[Garment | None]) -> list[str]:
+    """One line per photo that cost points: nothing found, kept home or out wrongly, or a `wear` without a kind
+    of occasion the photo suits (the kind the AUROC misses)."""
+    lines = []
+    for photo, garment in zip(photos, garments):
+        if garment is None:
+            lines.append(f"{photo.path.name}: no garment found")
+            continue
+        problems = []
+        if OUT in photo.occasions and suitability(garment, OUT) <= -KEPT_HOME:
+            problems.append("kept home")
+        if photo.occasions == [HOME] and suitability(garment, OUT) > -KEPT_HOME:
+            problems.append("would go out")
+        missed = [o for o in photo.occasions if garment.wear and stylist.read_occasion(o).wear not in garment.wear]
+        if missed:
+            problems.append(f"wear misses {', '.join(missed)}")
+        if problems:
+            wear = ",".join(garment.wear) or "?"
+            lines.append(
+                f"{photo.path.name}: {'; '.join(problems)} (suits {', '.join(photo.occasions)}; "
+                f"model: {garment.category}, formality {garment.formality}, wear {wear})"
+            )
+    return lines
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--dataset", type=Path, help="a Clothing dataset folder (images.csv, images/)")
     parser.add_argument("--per-label", type=int, default=20, help="photos per dataset label")
     parser.add_argument("--workers", type=int, default=4, help="model calls at the same time")
     parser.add_argument("--api", help="a deployed api, e.g. https://aweare-api.vercel.app, instead of this code")
+    parser.add_argument("--save", type=Path, help="keep the model's answers in this JSON file")
+    parser.add_argument("--answers", type=Path, help="score answers kept with --save again, no model calls")
     args = parser.parse_args()
 
-    photos = own_photos() + (dataset_photos(args.dataset, args.per_label) if args.dataset else [])
-    if not photos:
-        raise SystemExit(f"No photos: add labels.json in {FIXTURES}, or pass --dataset")
-    model = args.api or llm.MODEL
-    print(f"{len(photos)} photos, one call each to {model}")  # noqa: T201  command-line report, not a log
-    with ThreadPoolExecutor(args.workers) as pool:
-        garments = list(pool.map(lambda photo: analyze(photo, args.api), photos))
+    if args.answers:
+        model, prompt_hash, photos, garments = load_answers(args.answers)
+        model = f"{model} (saved)"
+    else:
+        photos = own_photos() + (dataset_photos(args.dataset, args.per_label) if args.dataset else [])
+        if not photos:
+            raise SystemExit(f"No photos: add labels.json in {FIXTURES}, or pass --dataset")
+        model = args.api or llm.MODEL
+        prompt_hash = hashlib.sha256(b"".join(p.read_bytes() for p in sorted(PROMPTS.glob("*.md")))).hexdigest()[:8]
+        print(f"{len(photos)} photos, one call each to {model}")  # noqa: T201  command-line report, not a log
+        with ThreadPoolExecutor(args.workers) as pool:
+            garments = list(pool.map(lambda photo: analyze(photo, args.api), photos))
+        if args.save:
+            save_answers(args.save, model, prompt_hash, photos, garments)
     metrics = score(photos, garments)
     for name, value in metrics.items():
         print(f"{name:20} {value:.3f}")  # noqa: T201
+    for line in mistakes(photos, garments):
+        print(line)  # noqa: T201
 
-    prompt_hash = hashlib.sha256(b"".join(p.read_bytes() for p in sorted(PROMPTS.glob("*.md")))).hexdigest()[:8]
     row = {
         "date": datetime.now(UTC).date().isoformat(),
         "model": model,
