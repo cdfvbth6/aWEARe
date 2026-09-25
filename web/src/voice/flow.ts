@@ -38,6 +38,10 @@ export type FlowState = {
   requestingAccess: boolean;
   /** LOCATE: the camera is guiding the user's hand to the current item. */
   guiding: boolean;
+  /** CALL: the offer is spoken, the share menu is open, or the link was sent and a tap joins. */
+  callStep: 'offer' | 'sharing' | 'shared';
+  /** How often the user said the inventory is wrong this session; the second time a call is offered. */
+  rejections: number;
 };
 
 export type FlowEvent =
@@ -55,7 +59,9 @@ export type FlowEvent =
   | { type: 'IDLE_TIMEOUT' }
   | { type: 'ACCESS_STATE'; access: Exclude<Access, 'unknown'> }
   | { type: 'ACCESS_RESULT'; granted: boolean }
-  | { type: 'GUIDE_HINT'; hint: GuideHint };
+  | { type: 'GUIDE_HINT'; hint: GuideHint }
+  | { type: 'CALL_SHARED' }
+  | { type: 'CALL_SHARE_FAILED'; reason: 'cancelled' | 'unsupported' };
 
 export type Effect =
   | { type: 'speak'; texts: string[] }
@@ -68,17 +74,25 @@ export type Effect =
   | { type: 'requestAccess' }
   /** Runs once the speech queue is empty, so the directions never talk over the item's location. */
   | { type: 'guide'; zone: Zone }
+  /** Runs inside the tap: the share menu needs it. */
+  | { type: 'shareCall'; message: string }
+  /** Runs once the speech queue is empty. */
+  | { type: 'joinCall' }
   | { type: 'analyze'; requestId: number; framesB64: string[]; lang: Lang }
   | { type: 'recommend'; requestId: number; occasion: string; inventory: Inventory; lang: Lang };
 
 export type Transition = { state: FlowState; effects: Effect[] };
 
-const GLOBAL_COMMANDS: readonly Command[] = ['end', 'repeat', 'help'];
+// "call" before "help": "βοήθεια από άνθρωπο" asks for a person.
+const GLOBAL_COMMANDS: readonly Command[] = ['end', 'call', 'repeat', 'help'];
 const PHASE_COMMANDS: Partial<Record<Phase, readonly Command[]>> = {
   CAPTURE: ['shoot'],
   CONFIRM: ['no', 'yes'],
   LOCATE: ['next'],
+  CALL: ['no'],
 };
+/** The second "όχι" to the inventory in a session offers a call: the analysis is not getting it right. */
+export const REJECTIONS_BEFORE_CALL = 2;
 
 export function initialState(lang: Lang, seq = 0, access: Access = 'unknown'): FlowState {
   return {
@@ -96,6 +110,8 @@ export function initialState(lang: Lang, seq = 0, access: Access = 'unknown'): F
     access,
     requestingAccess: false,
     guiding: false,
+    callStep: 'offer',
+    rejections: 0,
   };
 }
 
@@ -185,6 +201,15 @@ function askOccasion(state: FlowState, ...before: Effect[]): Transition {
   return prompt({ ...state, phase: 'ASK_OCCASION' }, [strings(state.lang).askOccasion], ...before);
 }
 
+/**
+ * CALL: offer to send a video call link to someone the user chooses. Whatever was running (camera, hand
+ * guidance, a pending analysis) stops, since the flow leaves its phase.
+ */
+function offerCall(state: FlowState, text: string): Transition {
+  const next: FlowState = { ...state, phase: 'CALL', callStep: 'offer', capturing: false, guiding: false };
+  return prompt(next, [text]);
+}
+
 function hintText(lang: Lang, hint: CaptureHint): string {
   const s = strings(lang);
   switch (hint.kind) {
@@ -224,6 +249,14 @@ function onTap(state: FlowState): Transition {
       return note(state, [s.stillWorking], STOP_SPEECH);
     case 'LOCATE':
       return nextItem(state, STOP_SPEECH);
+    case 'CALL':
+      if (state.callStep === 'sharing') return stay(state, STOP_SPEECH);
+      if (state.callStep === 'shared') {
+        // Leaving for the call: the session is wiped first, as on "τέλος".
+        const { state: done, effects } = finish(state, s.callJoining, STOP_SPEECH);
+        return { state: done, effects: [...effects, { type: 'joinCall' }] };
+      }
+      return stay({ ...state, callStep: 'sharing' }, STOP_SPEECH, { type: 'shareCall', message: s.callMessage });
   }
 }
 
@@ -246,8 +279,16 @@ function onHeard(state: FlowState, alternatives: string[]): Transition {
       return note(state, [s.help[state.phase]]);
     case 'yes':
       return askRecommendation(state);
-    case 'no':
-      return prompt({ ...state, phase: 'CAPTURE', inventory: null }, [s.captureInstructions]);
+    case 'call':
+      return offerCall(state, s.callOffer);
+    case 'no': {
+      const rejections = state.phase === 'CONFIRM' ? state.rejections + 1 : state.rejections;
+      const next: FlowState = { ...state, phase: 'CAPTURE', inventory: null, rejections };
+      if (state.phase === 'CONFIRM' && rejections >= REJECTIONS_BEFORE_CALL) {
+        return offerCall(next, s.callOfferAfterRejections);
+      }
+      return prompt(next, [s.captureInstructions]);
+    }
     case 'next':
       return nextItem(state);
     case 'shoot':
@@ -392,6 +433,16 @@ export function transition(state: FlowState, event: FlowEvent): Transition {
       if (!state.guiding) return stay(state);
       if (event.hint === 'found') return note({ ...state, guiding: false }, [s.guideHints.found], earcon('done'));
       return note(state, [s.guideHints[event.hint]]);
+    case 'CALL_SHARED':
+      if (state.phase !== 'CALL' || state.callStep !== 'sharing') return stay(state);
+      return prompt({ ...state, callStep: 'shared' }, [s.callShared], earcon('done'));
+    case 'CALL_SHARE_FAILED':
+      if (state.phase !== 'CALL' || state.callStep !== 'sharing') return stay(state);
+      return note(
+        { ...state, callStep: 'offer' },
+        [event.reason === 'cancelled' ? s.callNotShared : s.callUnsupported],
+        earcon('error'),
+      );
     case 'ACCESS_RESULT':
       if (!state.requestingAccess) return stay(state);
       if (event.granted) return askOccasion({ ...state, access: 'granted', requestingAccess: false });

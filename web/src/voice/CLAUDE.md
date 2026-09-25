@@ -16,8 +16,11 @@ IDLE → (ACCESS) → ASK_OCCASION → CAPTURE → ANALYZING → CONFIRM → REC
   A garment's condition follows as a hedged second sentence: "Ίσως θέλει σιδέρωμα."
   Each item also starts hand guidance (after the speech ends): directions until "Εκεί είναι", which
   ends it. Guidance is extra help: if it cannot start, the spoken location still stands.
+- CALL, from any step on "θέλω άνθρωπο"/"εθελοντής", or after the second "όχι" to the inventory: a tap opens
+  the share menu with a new call link (`src/call/`), a second tap wipes the session and opens the call.
+  "όχι" goes back to CAPTURE. Not "βιντεοκλήση" as a command: it is also an occasion.
 - DONE: wipe all session state. Same on "τέλος" and after 10 min idle [PROVISIONAL].
-- Commands in every state: "επανάλαβε", "βοήθεια", "τέλος" (Step 0); "πιο αργά", "σταμάτα", "βρες …" (Step 1).
+- Commands in every state: "επανάλαβε", "βοήθεια", "τέλος", "θέλω άνθρωπο" (Step 0 and 2); "πιο αργά", "σταμάτα", "βρες …" (Step 1).
 - Every api failure code has a phrase in `web/src/i18n/`; analyze failures go back to CAPTURE (the image is
   never kept), recommend failures back to CONFIRM.
 

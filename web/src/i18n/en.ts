@@ -55,6 +55,7 @@ export const en: Messages = {
     CONFIRM: 'Speak: yes or no',
     RECOMMEND: 'Please wait, preparing a suggestion',
     LOCATE: 'Next item',
+    CALL: 'Video call with a person',
     DONE: 'Start over',
   },
   listening: 'Listening…',
@@ -68,12 +69,15 @@ export const en: Messages = {
     CONFIRM: 'Tap and say "yes" if the list is right, or "no" to record again.',
     RECOMMEND: 'Preparing the suggestion, one moment.',
     LOCATE: 'Tap for the next item. Press and hold and say "repeat" or "end".',
+    CALL: 'Tap to send a video call link to someone you know. Press and hold and say "no" to go on without a call.',
     DONE: 'Tap the screen to start over.',
   },
   commands: {
     end: ['end', 'quit', 'exit', 'goodbye', 'finish'],
     repeat: ['repeat', 'again', 'say again', 'say that again', 'what'],
     help: ['help', 'what do i do'],
+    // Not "video call": dressing for a video call is an occasion.
+    call: ['volunteer', 'human', 'a person', 'someone to help'],
     yes: ['yes', 'yeah', 'yep', 'correct', 'right', 'ok', 'okay'],
     no: ['no', 'nope', 'wrong'],
     next: ['next', 'found it', 'got it', 'continue', 'go on'],
@@ -139,6 +143,14 @@ export const en: Messages = {
     noHand: 'I do not see your hand. Reach under the phone.',
     found: 'That is it. Tap for the next one.',
   },
+  callOffer: 'I can send a video call link to someone you know, so they can look at the clothes with you. Tap to choose who.',
+  callOfferAfterRejections:
+    'The list was wrong twice: I can send a video call link to someone you know. Tap to choose who, or press and hold and say "no" to record again.',
+  callMessage: 'Hi! I need help choosing clothes. Join the video call:',
+  callShared: 'Sent. Tap to join the call: your phone will ask again for camera and microphone.',
+  callNotShared: 'Not sent. Tap to try again, or press and hold and say "no".',
+  callUnsupported: 'This browser cannot send the link. Press and hold and say "no" to go on.',
+  callJoining: 'Opening the call. Hold the phone above the clothes.',
   allDone: 'That is everything. Have a great day!',
   noOutfit: 'I could not find a matching outfit with these clothes. Tap to try again.',
   failures: {
