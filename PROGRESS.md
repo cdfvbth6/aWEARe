@@ -13,17 +13,16 @@ so keep it short: history goes to CHANGELOG.md.
 ## Status board (updated 2026-09-25)
 | Role | Area | Current task | Branch | State |
 |---|---|---|---|---|
-| A | Voice & UX | Step 0: tap-to-talk, STT/TTS, flow, "επανάλαβε" | `a/voice-hardening` | Flow in main, talks to the `MOCK=1` api. Hardening (first tap on mobile, wake lock, one speech channel) waiting to merge. Next: phone test with TalkBack |
+| A | Voice & UX | Step 0: tap-to-talk, STT/TTS, flow, "επανάλαβε" | `main` | In main, talks to the `MOCK=1` api. Next: phone test with TalkBack |
 | B | Camera | Step 0: capture, brightness check, JPEG | `b-camera` | Branch created, no commits yet. Start from `web/src/camera/CLAUDE.md` |
-| C | AI & stylist | Step 0: analyze prompt, stylist rules | none | Not started. Start from `api/ai/CLAUDE.md`; the api answers 503 without `MOCK=1` until then |
-| D (same person as A) | Backend | Step 0: scaffold, contract, MOCK mode, deploy | `d/contract-v0.1`, `d/tooling` | Contract v0.1, typed errors, check script and hooks waiting to merge. Left: HTTPS deploy |
+| C (same person as A and D, for now) | AI & stylist | Step 0: analyze prompt, stylist rules | `c/ai-core` | In progress |
+| D (same person as A) | Backend | Step 0: scaffold, contract, MOCK mode, deploy | `main` | Contract v0.1, typed errors, check script and hooks in main. Left: HTTPS deploy |
 
 ## Next up (in order, each one unblocks others)
-1. D: merge `d/contract-v0.1`, `a/voice-hardening`, `d/tooling` (stacked, in that order).
-2. C: `api/ai/llm.py`, analyze prompt, `stylist.py`, called from `analyze()` and `recommend()` in `api/main.py` when `MOCK` is off.
-3. B: `capture()` in `web/src/camera/`, then swap `stubCapture` in `web/src/App.tsx`.
-4. D: HTTPS deploy (Vercel for web with `VITE_API_URL`, Render or Railway for api with `MOCK=1` and `ALLOWED_ORIGINS`).
-5. A: phone test with TalkBack on the deployed URL.
+1. C: `api/ai/llm.py`, analyze prompt, `stylist.py`, called from `analyze()` and `recommend()` in `api/main.py` when `MOCK` is off.
+2. B: `capture()` in `web/src/camera/`, then swap `stubCapture` in `web/src/App.tsx`.
+3. D: HTTPS deploy (Vercel for web with `VITE_API_URL`, Render or Railway for api with `MOCK=1` and `ALLOWED_ORIGINS`).
+4. A: phone test with TalkBack on the deployed URL.
 
 ## Roadmap (current: Step 0)
 **Step 0: Core loop (demo must-have)**
