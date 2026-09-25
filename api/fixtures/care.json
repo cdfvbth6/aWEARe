@@ -1,0 +1,25 @@
+{
+  "garments": [
+    {
+      "id": "g1", "machine_washable": true, "wash_group": "light", "temperature_c": 40, "detergent": "color",
+      "iron": "medium", "scrub_stain": true,
+      "stain_care": "Ξέπλυνέ τον από την ανάποδη με κρύο νερό και βάλε λίγο υγρό πιάτων για δέκα λεπτά."
+    },
+    {
+      "id": "g2", "machine_washable": true, "wash_group": "light", "temperature_c": 40, "detergent": "color",
+      "iron": "medium", "scrub_stain": null, "stain_care": null
+    },
+    {
+      "id": "g3", "machine_washable": true, "wash_group": "dark", "temperature_c": 30, "detergent": "dark",
+      "iron": "none", "scrub_stain": null, "stain_care": null
+    },
+    {
+      "id": "g4", "machine_washable": true, "wash_group": "dark", "temperature_c": 30, "detergent": "dark",
+      "iron": "none", "scrub_stain": null, "stain_care": null
+    },
+    {
+      "id": "g5", "machine_washable": false, "wash_group": "white", "temperature_c": 30, "detergent": "regular",
+      "iron": "none", "scrub_stain": null, "stain_care": null
+    }
+  ]
+}
