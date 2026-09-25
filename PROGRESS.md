@@ -25,6 +25,8 @@ so keep it short: history goes to CHANGELOG.md.
    `d/contract-frames`, `d/live-endpoint`, then `b/video-scan`, `b/live-mode`, `b/rear-camera`, `a/access-voice`.
 3. D: paused until the team lifts it (CLAUDE.md > Deploy). Vercel deploy: create the two projects from CLAUDE.md > Deploy (api first, `MOCK=1`), then point `web/vercel.json` at the api URL if it is not `aweare-api.vercel.app`.
 4. A: phone test with TalkBack now, without deploy: api with `MOCK=1`, then `npm run dev:phone` and open the Network URL on a phone on the same Wi-Fi.
+5. B, C: **PRIORITY** stain pointing (Step 2), once the hand guidance works on the phone: step 1 (grid cell from
+   Claude) first, since steps 2 and 3 reuse `b/hand-guide`.
 
 ## Roadmap (current: Step 0)
 **Step 0: Core loop (demo must-have)**
@@ -42,6 +44,22 @@ so keep it short: history goes to CHANGELOG.md.
 - [ ] "πιο αργά", "πιο γρήγορα", "σταμάτα", vibration (A)
 
 **Step 2: Real-time & reliability**
+- [ ] **PRIORITY, critical for the demo. Stain pointing (B, C):** the user points a finger and hears "πιο δεξιά",
+  "πιο αριστερά", "πιο πάνω", "πιο κάτω" until it touches the stain, then the cleaning tip for that exact spot.
+  Started by voice: "βρες τον λεκέ" or "βρες τον λεκέ στο γαλάζιο πουκάμισο". Two questions at every moment:
+  where the finger is (MediaPipe, always) and where the stain is (Claude once, now; our own model, later).
+  1. Locate the stain once (about 3 s): close-up, the phone about a hand's width above the garment. The app
+     draws a numbered 5 by 5 grid on the frame and asks Claude which cell holds the stain: a cell code, never
+     coordinates. The answer also gives the stain kind and the cleaning tip. A cell is about 3 cm on a sleeve.
+  2. Guide in a loop, on the device, no model call: MediaPipe HandLandmarker follows the index fingertip
+     against that cell; spoken directions plus a beep that quickens as it nears. If the phone moves (the
+     gyroscope already measures it): "κράτα το κινητό σταθερό", and locate again if needed.
+  3. Found: the fingertip reaches the cell, judged just before contact (the finger then hides the stain).
+     The tip is spoken, hedged: "Μάλλον καφές. Ξέπλυνέ τον με κρύο νερό πριν το πλύσιμο." If the close-up
+     shows no stain: "δεν βρίσκω τον λεκέ σε αυτή την εικόνα", never "it is clean".
+  Later, after the demo: our own stain detector (MediaPipe Model Maker, a "stain" class trained on a few
+  hundred photos of our clothes) replaces step 1 and finds the stain in every frame, on the device. Reuses
+  `b/hand-guide`, the capture checks, and the close-up mode of Step 1.
 - [ ] Live detection + framing hints: the "perfect photo" (B). Started early with a fast LLM on `b/live-mode`. Ultralytics YOLOE / YOLO-World, frames over
   WebSocket; brings back `bbox`, filled by the detector, never by the LLM
 - [ ] Wrinkled → "θέλει σιδέρωμα"; inside-out via seams (C). Brings back `Garment.condition`. Built on `c/garment-condition`, not tested on real photos
@@ -59,14 +77,10 @@ from the user's own clothes must never be influenced by sponsored content.
 
 ## Open questions
 - Demo language (el-GR vs en-US) · YOLOE vs LLM-only counting · MediaPipe scope.
+- Hosting our own models: the hand model now loads from Google's URL, and the stain detector will be a
+  `.tflite` that `scripts/guard_paths.py` keeps out of the repo. Our own URL, or allow it in `web/public/models/`?
 - C: stain thresholds (0.35 / 0.7) and effort (analyze medium, recommend low) are guesses until `eval.py` has run on our photos.
 - Handwritten notes: "wrinkled / needs ironing" and "inside-out / seams" were read with some doubt, and
   "Μαζί όλα και…" was unreadable. Clarify and fix the Roadmap.
 - A: a tap takes the photo in CAPTURE and moves to the next item in LOCATE, so voice commands there need
   press-and-hold. Check that TalkBack's double-tap-and-hold triggers it.
-- B and A: guided scan. `startScan()` in `web/src/camera/scan.ts` guides while the phone is held over the
-  clothes (brightness, tilt, shake), shoots by itself after 1 s of good frames and sends the sharpest of 5.
-  The flow expects a tap and one `capture()`: agree whether auto-capture replaces the tap, and which codes the
-  live hints use (`FrameIssue` has `too_dark` and `blurry`, nothing for tilt).
-- A: `stubCapture` in `web/src/voice/devStubs.ts` is unused now that `App.tsx` calls B's `capture()`. Delete
-  it, or keep it for testing without a camera.
