@@ -1,77 +1,155 @@
-"""API contract v0: the single source of truth for request and response shapes.
+"""API contract v0.1: the single source of truth for request and response shapes.
 
 Change it only in its own PR, and in that PR regenerate web/src/api/schema.ts (npm run gen:api)
 and update contracts/fixtures/.
 """
 
-from typing import Annotated, Literal
+from enum import StrEnum
+from typing import Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, ValidationInfo, field_validator
 
 Lang = Literal["el", "en"]
-Category = Literal["shirt", "tshirt", "trousers", "jeans", "jacket", "dress", "skirt", "shoes", "other"]
-Pattern = Literal["solid", "striped", "checked", "printed", "other"]
-Unit = Annotated[float, Field(ge=0, le=1)]
 
 # A 1600 px JPEG at quality 0.8 is well under 1 MB; base64 adds a third.
 MAX_IMAGE_B64_CHARS = 8_000_000
 
 
-class Position(BaseModel):
-    label: str = Field(description='"top-left", "center"… or free text in the request lang')
-    bbox: tuple[Unit, Unit, Unit, Unit] = Field(description="x1, y1, x2, y2 normalized 0 to 1")
+class Category(StrEnum):
+    SHIRT = "shirt"
+    TSHIRT = "tshirt"
+    TROUSERS = "trousers"
+    JEANS = "jeans"
+    JACKET = "jacket"
+    DRESS = "dress"
+    SKIRT = "skirt"
+    SHOES = "shoes"
+    OTHER = "other"
+
+
+class Pattern(StrEnum):
+    SOLID = "solid"
+    STRIPED = "striped"
+    CHECKED = "checked"
+    PRINTED = "printed"
+    OTHER = "other"
+
+
+class Zone(StrEnum):
+    """Where the garment lies on the surface, read row by row. No coordinates: vision models are bad at them."""
+
+    TOP_LEFT = "top-left"
+    TOP_CENTER = "top-center"
+    TOP_RIGHT = "top-right"
+    MID_LEFT = "mid-left"
+    CENTER = "center"
+    MID_RIGHT = "mid-right"
+    BOTTOM_LEFT = "bottom-left"
+    BOTTOM_CENTER = "bottom-center"
+    BOTTOM_RIGHT = "bottom-right"
+
+
+class StainLevel(StrEnum):
+    """The confidence threshold behind these levels lives only in api/ai/."""
+
+    NONE = "none"
+    POSSIBLE = "possible"
+    LIKELY = "likely"
+
+
+class FrameIssue(StrEnum):
+    CUT_OFF_LEFT = "cut_off_left"
+    CUT_OFF_RIGHT = "cut_off_right"
+    CUT_OFF_TOP = "cut_off_top"
+    CUT_OFF_BOTTOM = "cut_off_bottom"
+    TOO_DARK = "too_dark"
+    OVERLAPPING = "overlapping"
+    BLURRY = "blurry"
+
+
+class ErrorCode(StrEnum):
+    BAD_REQUEST = "bad_request"
+    BAD_IMAGE = "bad_image"
+    IMAGE_TOO_DARK = "image_too_dark"
+    LLM_FAILED = "llm_failed"
+    LLM_INVALID_JSON = "llm_invalid_json"
+    TIMEOUT = "timeout"
+    UPSTREAM_UNAVAILABLE = "upstream_unavailable"
+    INTERNAL = "internal"
+
+
+RETRYABLE = {
+    ErrorCode.LLM_FAILED,
+    ErrorCode.LLM_INVALID_JSON,
+    ErrorCode.TIMEOUT,
+    ErrorCode.UPSTREAM_UNAVAILABLE,
+    ErrorCode.INTERNAL,
+}
+
+
+class ApiError(BaseModel):
+    """Every failure response has this shape, with a non 2xx status."""
+
+    code: ErrorCode
+    retryable: bool
 
 
 class Stain(BaseModel):
-    present: bool
-    confidence: Unit
+    level: StainLevel
     location: str | None = None
     kind: str | None = None
 
 
-class Condition(BaseModel):
-    wrinkled: bool | None = None
-    inside_out: bool | None = None
+class DetectedGarment(BaseModel):
+    """A garment as the vision model reports it. Any `id` it sends is ignored: the backend numbers garments."""
 
-
-class Garment(BaseModel):
-    id: str = Field(description='"g1", "g2"… stable within one session')
     category: Category
-    color: str
+    color: str = Field(description='in the request lang, e.g. "σκούρο μπλε"')
     pattern: Pattern
     formality: Literal[1, 2, 3, 4, 5] = Field(description="1 home/gym … 5 formal")
-    tactile_cue: str = Field(description='what the hand can feel: "buttons on the collar"')
-    position: Position
+    tactile_cue: str = Field(description='what the hand can feel, e.g. "κουμπάκια στον γιακά"')
+    zone: Zone
     stain: Stain
     cleaning_tip: str | None = None
-    condition: Condition | None = None
+
+    @field_validator("category", "pattern", mode="before")
+    @classmethod
+    def unknown_is_other(cls, value: object, info: ValidationInfo) -> object:
+        # An unexpected label from the model must not fail the whole analysis.
+        allowed = Category if info.field_name == "category" else Pattern
+        return value if value in {*allowed} else "other"
+
+
+class Garment(DetectedGarment):
+    id: str = Field(description='"g1", "g2"… assigned by the backend in reading order')
 
 
 class Inventory(BaseModel):
     items: list[Garment]
-    count: int
-    frame_issues: list[str] = Field(description='e.g. "item cut off at right edge"')
+    frame_issues: list[FrameIssue]
 
-    @model_validator(mode="after")
-    def count_matches_items(self) -> "Inventory":
-        if self.count != len(self.items):
-            raise ValueError("count must equal the number of items")
-        return self
+    @field_validator("frame_issues", mode="before")
+    @classmethod
+    def drop_unknown_issues(cls, value: object) -> object:
+        if isinstance(value, list):
+            return [issue for issue in value if issue in {*FrameIssue}]
+        return value
+
+
+ZONE_ORDER = list(Zone)
+
+
+def assign_ids(detected: list[DetectedGarment]) -> list[Garment]:
+    """Number garments g1..gn in reading order (zone row by row, then category), so the same photo
+    always gets the same ids and /api/recommend can refer to them."""
+    ordered = sorted(detected, key=lambda g: (ZONE_ORDER.index(g.zone), g.category.value))
+    return [Garment(id=f"g{n}", **g.model_dump(exclude={"id"})) for n, g in enumerate(ordered, start=1)]
 
 
 class Recommendation(BaseModel):
     outfit: list[str] = Field(description="garment ids from the inventory")
     rationale: str
     warnings: list[str]
-    alternatives: list[list[str]] | None = None
-
-
-class Weather(BaseModel):
-    now_c: float
-    min_c: float
-    max_c: float
-    evening_c: float
-    rain_prob: Unit
 
 
 class AnalyzeRequest(BaseModel):
@@ -81,8 +159,6 @@ class AnalyzeRequest(BaseModel):
 
 class RecommendRequest(BaseModel):
     occasion: str = Field(min_length=1, max_length=200)
-    mood: str | None = None
-    weather: Weather | None = None
     inventory: Inventory
     lang: Lang = "el"
 

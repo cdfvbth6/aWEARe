@@ -70,32 +70,39 @@ export interface components {
              */
             lang: "el" | "en";
         };
-        /** Condition */
-        Condition: {
-            /** Wrinkled */
-            wrinkled?: boolean | null;
-            /** Inside Out */
-            inside_out?: boolean | null;
+        /**
+         * ApiError
+         * @description Every failure response has this shape, with a non 2xx status.
+         */
+        ApiError: {
+            code: components["schemas"]["ErrorCode"];
+            /** Retryable */
+            retryable: boolean;
         };
+        /**
+         * Category
+         * @enum {string}
+         */
+        Category: "shirt" | "tshirt" | "trousers" | "jeans" | "jacket" | "dress" | "skirt" | "shoes" | "other";
+        /**
+         * ErrorCode
+         * @enum {string}
+         */
+        ErrorCode: "bad_request" | "bad_image" | "image_too_dark" | "llm_failed" | "llm_invalid_json" | "timeout" | "upstream_unavailable" | "internal";
+        /**
+         * FrameIssue
+         * @enum {string}
+         */
+        FrameIssue: "cut_off_left" | "cut_off_right" | "cut_off_top" | "cut_off_bottom" | "too_dark" | "overlapping" | "blurry";
         /** Garment */
         Garment: {
+            category: components["schemas"]["Category"];
             /**
-             * Id
-             * @description "g1", "g2"… stable within one session
+             * Color
+             * @description in the request lang, e.g. "σκούρο μπλε"
              */
-            id: string;
-            /**
-             * Category
-             * @enum {string}
-             */
-            category: "shirt" | "tshirt" | "trousers" | "jeans" | "jacket" | "dress" | "skirt" | "shoes" | "other";
-            /** Color */
             color: string;
-            /**
-             * Pattern
-             * @enum {string}
-             */
-            pattern: "solid" | "striped" | "checked" | "printed" | "other";
+            pattern: components["schemas"]["Pattern"];
             /**
              * Formality
              * @description 1 home/gym … 5 formal
@@ -104,19 +111,18 @@ export interface components {
             formality: 1 | 2 | 3 | 4 | 5;
             /**
              * Tactile Cue
-             * @description what the hand can feel: "buttons on the collar"
+             * @description what the hand can feel, e.g. "κουμπάκια στον γιακά"
              */
             tactile_cue: string;
-            position: components["schemas"]["Position"];
+            zone: components["schemas"]["Zone"];
             stain: components["schemas"]["Stain"];
             /** Cleaning Tip */
             cleaning_tip?: string | null;
-            condition?: components["schemas"]["Condition"] | null;
-        };
-        /** HTTPValidationError */
-        HTTPValidationError: {
-            /** Detail */
-            detail?: components["schemas"]["ValidationError"][];
+            /**
+             * Id
+             * @description "g1", "g2"… assigned by the backend in reading order
+             */
+            id: string;
         };
         /** Health */
         Health: {
@@ -133,39 +139,18 @@ export interface components {
         Inventory: {
             /** Items */
             items: components["schemas"]["Garment"][];
-            /** Count */
-            count: number;
-            /**
-             * Frame Issues
-             * @description e.g. "item cut off at right edge"
-             */
-            frame_issues: string[];
+            /** Frame Issues */
+            frame_issues: components["schemas"]["FrameIssue"][];
         };
-        /** Position */
-        Position: {
-            /**
-             * Label
-             * @description "top-left", "center"… or free text in the request lang
-             */
-            label: string;
-            /**
-             * Bbox
-             * @description x1, y1, x2, y2 normalized 0 to 1
-             */
-            bbox: [
-                number,
-                number,
-                number,
-                number
-            ];
-        };
+        /**
+         * Pattern
+         * @enum {string}
+         */
+        Pattern: "solid" | "striped" | "checked" | "printed" | "other";
         /** RecommendRequest */
         RecommendRequest: {
             /** Occasion */
             occasion: string;
-            /** Mood */
-            mood?: string | null;
-            weather?: components["schemas"]["Weather"] | null;
             inventory: components["schemas"]["Inventory"];
             /**
              * Lang
@@ -185,46 +170,27 @@ export interface components {
             rationale: string;
             /** Warnings */
             warnings: string[];
-            /** Alternatives */
-            alternatives?: string[][] | null;
         };
         /** Stain */
         Stain: {
-            /** Present */
-            present: boolean;
-            /** Confidence */
-            confidence: number;
+            level: components["schemas"]["StainLevel"];
             /** Location */
             location?: string | null;
             /** Kind */
             kind?: string | null;
         };
-        /** ValidationError */
-        ValidationError: {
-            /** Location */
-            loc: (string | number)[];
-            /** Message */
-            msg: string;
-            /** Error Type */
-            type: string;
-            /** Input */
-            input?: unknown;
-            /** Context */
-            ctx?: Record<string, never>;
-        };
-        /** Weather */
-        Weather: {
-            /** Now C */
-            now_c: number;
-            /** Min C */
-            min_c: number;
-            /** Max C */
-            max_c: number;
-            /** Evening C */
-            evening_c: number;
-            /** Rain Prob */
-            rain_prob: number;
-        };
+        /**
+         * StainLevel
+         * @description The confidence threshold behind these levels lives only in api/ai/.
+         * @enum {string}
+         */
+        StainLevel: "none" | "possible" | "likely";
+        /**
+         * Zone
+         * @description Where the garment lies on the surface, read row by row. No coordinates: vision models are bad at them.
+         * @enum {string}
+         */
+        Zone: "top-left" | "top-center" | "top-right" | "mid-left" | "center" | "mid-right" | "bottom-left" | "bottom-center" | "bottom-right";
     };
     responses: never;
     parameters: never;
@@ -276,13 +242,58 @@ export interface operations {
                     "application/json": components["schemas"]["Inventory"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Content */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Gateway Timeout */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };
@@ -309,13 +320,58 @@ export interface operations {
                     "application/json": components["schemas"]["Recommendation"];
                 };
             };
-            /** @description Validation Error */
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unprocessable Content */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Gateway Timeout */
+            504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };

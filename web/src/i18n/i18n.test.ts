@@ -25,7 +25,7 @@ describe('inventorySummary', () => {
 
   it('works in English', () => {
     expect(en.inventorySummary(DEMO_INVENTORY.items)).toBe(
-      'I see five items: two shirts, one pair of jeans, one jacket and one pair of shoes.',
+      'I see five items: two shirts, one jacket, one pair of jeans and one pair of shoes.',
     );
   });
 });
@@ -37,9 +37,18 @@ describe('locateItem', () => {
     );
   });
 
-  it('falls back to the raw label for free-text positions', () => {
-    const item = garment('g1', 'skirt', 'μαύρη', { position: { label: 'δίπλα στο τραπέζι', bbox: [0, 0, 1, 1] } });
-    expect(el.locateItem(item)).toBe('Η φούστα, μαύρη, δίπλα στο τραπέζι.');
+  it('leaves out the tactile cue when there is none', () => {
+    const item = garment('g1', 'skirt', 'μαύρη', { zone: 'mid-left' });
+    expect(el.locateItem(item)).toBe('Η φούστα, μαύρη, αριστερά στη μέση.');
+  });
+});
+
+describe('every api code has a phrase in both languages', () => {
+  it('failures and frame issues', () => {
+    for (const messages of [el, en]) {
+      expect(Object.values(messages.failures).every(Boolean)).toBe(true);
+      expect(Object.values(messages.frameIssues).every(Boolean)).toBe(true);
+    }
   });
 });
 

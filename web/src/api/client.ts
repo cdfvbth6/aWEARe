@@ -7,27 +7,40 @@ export type Inventory = Schemas['Inventory'];
 export type Recommendation = Schemas['Recommendation'];
 export type AnalyzeRequest = Schemas['AnalyzeRequest'];
 export type RecommendRequest = Schemas['RecommendRequest'];
+export type Category = Schemas['Category'];
+export type Zone = Schemas['Zone'];
+export type FrameIssue = Schemas['FrameIssue'];
+/** Server error codes, plus the two failures that never reach the server. */
+export type FailureCode = Schemas['ErrorCode'] | 'network';
 
 /** Empty in dev (Vite proxies /api to :8000); the api's origin in production. */
 const API_BASE: string = import.meta.env.VITE_API_URL ?? '';
-/** Past this the user hears an error instead of waiting forever. */
+/** Past this the user hears an error instead of waiting forever. The api's own upstream timeout is shorter. */
 export const API_TIMEOUT_MS = 30_000;
 
-export class ApiError extends Error {
-  constructor(readonly status: number) {
-    super(`api responded ${status}`);
-    this.name = 'ApiError';
+export class ApiFailure extends Error {
+  constructor(readonly code: FailureCode) {
+    super(`api failed: ${code}`);
+    this.name = 'ApiFailure';
   }
 }
 
 async function post<T>(path: string, body: unknown): Promise<T> {
-  const response = await fetch(`${API_BASE}${path}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(API_TIMEOUT_MS),
-  });
-  if (!response.ok) throw new ApiError(response.status);
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(API_TIMEOUT_MS),
+    });
+  } catch (error) {
+    throw new ApiFailure(error instanceof DOMException && error.name === 'TimeoutError' ? 'timeout' : 'network');
+  }
+  if (!response.ok) {
+    const error = (await response.json().catch(() => null)) as Schemas['ApiError'] | null;
+    throw new ApiFailure(error?.code ?? 'internal');
+  }
   return (await response.json()) as T;
 }
 

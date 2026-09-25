@@ -1,5 +1,5 @@
-import type { Garment } from '../voice/types';
-import { capitalize, groupByCategory, joinList, toCategory, type Category } from './format';
+import type { Category, Garment, Zone } from '../api/client';
+import { capitalize, groupByCategory, joinList } from './format';
 import type { Messages } from './types';
 
 type Noun = { one: string; many: string; bare: string };
@@ -19,24 +19,19 @@ const NOUNS: Record<Category, Noun> = {
 const NUMBERS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 const number = (n: number) => (n < NUMBERS.length ? NUMBERS[n] : String(n));
 
-const POSITIONS: Record<string, string> = {
+const ZONES: Record<Zone, string> = {
   'top-left': 'top left',
-  top: 'top middle',
   'top-center': 'top middle',
   'top-right': 'top right',
-  left: 'middle left',
-  'center-left': 'middle left',
+  'mid-left': 'middle left',
   center: 'in the center',
-  middle: 'in the center',
-  right: 'middle right',
-  'center-right': 'middle right',
+  'mid-right': 'middle right',
   'bottom-left': 'bottom left',
-  bottom: 'bottom middle',
   'bottom-center': 'bottom middle',
   'bottom-right': 'bottom right',
 };
 
-const noun = (item: Garment) => NOUNS[toCategory(item.category)];
+const noun = (item: Garment) => NOUNS[item.category];
 
 export const en: Messages = {
   speechLang: 'en-US',
@@ -89,7 +84,15 @@ export const en: Messages = {
     });
     return `I see ${total}: ${joinList(groups, 'and')}.`;
   },
-  frameIssue: (issue) => `Note: ${issue}.`,
+  frameIssues: {
+    cut_off_left: 'Note: an item is cut off on the left.',
+    cut_off_right: 'Note: an item is cut off on the right.',
+    cut_off_top: 'Note: an item is cut off at the top.',
+    cut_off_bottom: 'Note: an item is cut off at the bottom.',
+    too_dark: 'Note: the photo is dark.',
+    overlapping: 'Note: some items overlap.',
+    blurry: 'Note: the photo is blurry.',
+  },
   confirmQuestion: 'Is that right? Tap and say yes or no.',
   yesOrNo: 'I did not understand. Tap and say yes or no.',
   thinking: 'Great. Thinking about what you could wear…',
@@ -100,14 +103,24 @@ export const en: Messages = {
     )}.`,
   locatePrompt: 'Tap the screen and I will tell you where each one is.',
   locateItem: (item) => {
-    const position = POSITIONS[item.position.label] ?? item.position.label;
     const cue = item.tactile_cue ? `, with ${item.tactile_cue}` : '';
-    return `${capitalize(`the ${item.color} ${noun(item).bare}`)}, ${position}${cue}.`;
+    return `${capitalize(`the ${item.color} ${noun(item).bare}`)}, ${ZONES[item.zone]}${cue}.`;
   },
   allDone: 'That is everything. Have a great day!',
   noOutfit: 'I could not find a matching outfit with these clothes. Tap to try again.',
-  analyzeError: 'Something went wrong with the analysis. Tap for a new photo.',
-  recommendError: 'Something went wrong with the suggestion. Tap and say "yes" to try again.',
+  failures: {
+    bad_request: 'Something went wrong.',
+    bad_image: 'The photo could not be read.',
+    image_too_dark: 'The photo is too dark.',
+    llm_failed: 'The analysis failed.',
+    llm_invalid_json: 'The analysis failed.',
+    timeout: 'The answer took too long.',
+    upstream_unavailable: 'The service is not available right now.',
+    internal: 'Something went wrong.',
+    network: 'There is no internet connection.',
+  },
+  retryAnalyze: 'Tap for a new photo.',
+  retryRecommend: 'Tap and say "yes" to try again.',
   didntHear: 'I did not hear you. Tap and say it again.',
   didntUnderstand: 'I did not understand. Say "help" for instructions.',
   micDenied: 'I need access to the microphone. Check the browser permissions.',

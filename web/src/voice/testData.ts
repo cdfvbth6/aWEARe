@@ -16,8 +16,8 @@ export function garment(
     pattern: 'solid',
     formality: 3,
     tactile_cue: '',
-    position: { label: 'center', bbox: [0.4, 0.4, 0.6, 0.6] },
-    stain: { present: false, confidence: 0 },
+    zone: 'center',
+    stain: { level: 'none' },
     ...extra,
   };
 }

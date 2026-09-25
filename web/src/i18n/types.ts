@@ -1,4 +1,5 @@
-import type { Command, Garment, Phase } from '../voice/types';
+import type { FailureCode, FrameIssue, Garment } from '../api/client';
+import type { Command, Phase } from '../voice/types';
 
 export type Messages = {
   /** BCP-47 tag for speechSynthesis and SpeechRecognition. */
@@ -20,7 +21,7 @@ export type Messages = {
   stillWorking: string;
   noClothes: string;
   inventorySummary: (items: Garment[]) => string;
-  frameIssue: (issue: string) => string;
+  frameIssues: Record<FrameIssue, string>;
   confirmQuestion: string;
   yesOrNo: string;
   thinking: string;
@@ -29,8 +30,10 @@ export type Messages = {
   locateItem: (item: Garment) => string;
   allDone: string;
   noOutfit: string;
-  analyzeError: string;
-  recommendError: string;
+  /** What went wrong, per api failure code; followed by retryAnalyze or retryRecommend. */
+  failures: Record<FailureCode, string>;
+  retryAnalyze: string;
+  retryRecommend: string;
   didntHear: string;
   didntUnderstand: string;
   micDenied: string;

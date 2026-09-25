@@ -1,5 +1,5 @@
-import type { Garment } from '../voice/types';
-import { capitalize, groupByCategory, joinList, toCategory, type Category } from './format';
+import type { Category, Garment, Zone } from '../api/client';
+import { capitalize, groupByCategory, joinList } from './format';
 import type { Messages } from './types';
 
 type Noun = {
@@ -37,24 +37,19 @@ function number(n: number, gender: Noun['gender']): string {
   return n < words.length ? words[n] : String(n);
 }
 
-const POSITIONS: Record<string, string> = {
+const ZONES: Record<Zone, string> = {
   'top-left': 'πάνω αριστερά',
-  top: 'πάνω στη μέση',
   'top-center': 'πάνω στη μέση',
   'top-right': 'πάνω δεξιά',
-  left: 'αριστερά στη μέση',
-  'center-left': 'αριστερά στη μέση',
+  'mid-left': 'αριστερά στη μέση',
   center: 'στο κέντρο',
-  middle: 'στο κέντρο',
-  right: 'δεξιά στη μέση',
-  'center-right': 'δεξιά στη μέση',
+  'mid-right': 'δεξιά στη μέση',
   'bottom-left': 'κάτω αριστερά',
-  bottom: 'κάτω στη μέση',
   'bottom-center': 'κάτω στη μέση',
   'bottom-right': 'κάτω δεξιά',
 };
 
-const noun = (item: Garment) => NOUNS[toCategory(item.category)];
+const noun = (item: Garment) => NOUNS[item.category];
 
 export const el: Messages = {
   speechLang: 'el-GR',
@@ -108,7 +103,15 @@ export const el: Messages = {
     });
     return `Βλέπω ${total}: ${joinList(groups, 'και')}.`;
   },
-  frameIssue: (issue) => `Προσοχή: ${issue}.`,
+  frameIssues: {
+    cut_off_left: 'Προσοχή: ένα ρούχο κόβεται αριστερά.',
+    cut_off_right: 'Προσοχή: ένα ρούχο κόβεται δεξιά.',
+    cut_off_top: 'Προσοχή: ένα ρούχο κόβεται πάνω.',
+    cut_off_bottom: 'Προσοχή: ένα ρούχο κόβεται κάτω.',
+    too_dark: 'Προσοχή: η φωτογραφία είναι σκοτεινή.',
+    overlapping: 'Προσοχή: κάποια ρούχα πέφτουν το ένα πάνω στο άλλο.',
+    blurry: 'Προσοχή: η φωτογραφία είναι θολή.',
+  },
   confirmQuestion: 'Σωστά; Πάτα και πες ναι ή όχι.',
   yesOrNo: 'Δεν κατάλαβα. Πάτα και πες ναι ή όχι.',
   thinking: 'Ωραία. Σκέφτομαι τι να φορέσεις…',
@@ -119,14 +122,24 @@ export const el: Messages = {
     )}.`,
   locatePrompt: 'Πάτα την οθόνη για να σου πω πού είναι το καθένα.',
   locateItem: (item) => {
-    const position = POSITIONS[item.position.label] ?? item.position.label;
     const cue = item.tactile_cue ? `, με ${item.tactile_cue}` : '';
-    return `${capitalize(noun(item).the)}, ${item.color}, ${position}${cue}.`;
+    return `${capitalize(noun(item).the)}, ${item.color}, ${ZONES[item.zone]}${cue}.`;
   },
   allDone: 'Αυτά ήταν όλα. Καλή σου μέρα!',
   noOutfit: 'Δεν βρήκα κατάλληλο σύνολο με αυτά τα ρούχα. Πάτα για να ξαναδοκιμάσουμε.',
-  analyzeError: 'Κάτι πήγε στραβά στην ανάλυση. Πάτα για νέα φωτογραφία.',
-  recommendError: 'Κάτι πήγε στραβά στην πρόταση. Πάτα και πες «ναι» για να ξαναδοκιμάσω.',
+  failures: {
+    bad_request: 'Κάτι πήγε στραβά.',
+    bad_image: 'Η φωτογραφία δεν διαβάστηκε.',
+    image_too_dark: 'Η φωτογραφία είναι πολύ σκοτεινή.',
+    llm_failed: 'Η ανάλυση δεν πέτυχε.',
+    llm_invalid_json: 'Η ανάλυση δεν πέτυχε.',
+    timeout: 'Η απάντηση άργησε πολύ.',
+    upstream_unavailable: 'Η υπηρεσία δεν είναι διαθέσιμη αυτή τη στιγμή.',
+    internal: 'Κάτι πήγε στραβά.',
+    network: 'Δεν υπάρχει σύνδεση στο ίντερνετ.',
+  },
+  retryAnalyze: 'Πάτα για νέα φωτογραφία.',
+  retryRecommend: 'Πάτα και πες «ναι» για να ξαναδοκιμάσω.',
   didntHear: 'Δεν σε άκουσα. Πάτα και ξαναπές το.',
   didntUnderstand: 'Δεν κατάλαβα. Πες «βοήθεια» για οδηγίες.',
   micDenied: 'Χρειάζομαι πρόσβαση στο μικρόφωνο. Έλεγξε τις άδειες του browser.',
