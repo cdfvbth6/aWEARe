@@ -1,0 +1,6 @@
+line-length = 120
+target-version = "py311"
+
+[lint]
+# Defaults (E, F) plus: T20 bans print(), so logs.py stays the only way to write logs; I sorts imports.
+extend-select = ["T20", "I"]

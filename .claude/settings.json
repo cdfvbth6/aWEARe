@@ -1,0 +1,28 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"$(git rev-parse --show-toplevel 2>/dev/null)/scripts/guard_paths.py\"; [ -f \"$f\" ] || exit 0; \"$(command -v python || command -v python3)\" \"$f\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=\"$(git rev-parse --show-toplevel 2>/dev/null)/scripts/check_file.py\"; [ -f \"$f\" ] || exit 0; \"$(command -v python || command -v python3)\" \"$f\" --hook",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
