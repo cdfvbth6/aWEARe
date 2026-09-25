@@ -1,4 +1,4 @@
-"""API contract v0.1: the single source of truth for request and response shapes.
+"""API contract v0.2: the single source of truth for request and response shapes.
 
 Change it only in its own PR, and in that PR regenerate web/src/api/schema.ts (npm run gen:api)
 and update api/fixtures/.
@@ -11,8 +11,11 @@ from pydantic import BaseModel, Field, ValidationInfo, field_validator
 
 Lang = Literal["el", "en"]
 
-# A 1600 px JPEG at quality 0.8 is well under 1 MB; base64 adds a third.
-MAX_IMAGE_B64_CHARS = 8_000_000
+# Frames of one short video of the same surface, sent together to /api/analyze.
+MAX_FRAMES = 4
+# All frames together. A 1280 px JPEG at quality 0.85 is under 400 kB, and base64 adds a third.
+# Vercel refuses request bodies over 4.5 MB before they reach the api, so stay under that.
+MAX_IMAGES_B64_CHARS = 4_000_000
 
 
 class Category(StrEnum):
@@ -158,8 +161,19 @@ class Recommendation(BaseModel):
 
 
 class AnalyzeRequest(BaseModel):
-    image_b64: str = Field(min_length=1, max_length=MAX_IMAGE_B64_CHARS)
+    images_b64: list[str] = Field(
+        min_length=1,
+        max_length=MAX_FRAMES,
+        description="JPEG frames of the same view, a moment apart; zones refer to the first one",
+    )
     lang: Lang = "el"
+
+    @field_validator("images_b64")
+    @classmethod
+    def frames_fit(cls, frames: list[str]) -> list[str]:
+        if any(not frame for frame in frames) or sum(map(len, frames)) > MAX_IMAGES_B64_CHARS:
+            raise ValueError("frames empty or too large")
+        return frames
 
 
 class RecommendRequest(BaseModel):

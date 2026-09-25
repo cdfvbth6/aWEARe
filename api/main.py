@@ -14,12 +14,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from ai.analyze import analyze_photo
+from ai.analyze import analyze_frames
 from ai.llm import AiError
 from ai.recommend import recommend_outfit
 from logs import log_request
 from models import (
-    MAX_IMAGE_B64_CHARS,
+    MAX_IMAGES_B64_CHARS,
     RETRYABLE,
     AnalyzeRequest,
     ApiError,
@@ -33,8 +33,8 @@ from models import (
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 DEFAULT_ORIGINS = "http://localhost:5173"
-# The image plus a little JSON around it; larger bodies are refused before they are read.
-MAX_BODY_BYTES = MAX_IMAGE_B64_CHARS + 64_000
+# The frames plus a little JSON around them; larger bodies are refused before they are read.
+MAX_BODY_BYTES = MAX_IMAGES_B64_CHARS + 64_000
 
 # Every failure status the api can return, all with an ApiError body.
 ERROR_RESPONSES = {status: {"model": ApiError} for status in (400, 413, 422, 500, 502, 503, 504)}
@@ -101,7 +101,7 @@ def create_app(mock: bool | None = None, origins: list[str] | None = None) -> Fa
     @app.exception_handler(RequestValidationError)
     async def validation_error(_: Request, error: RequestValidationError):
         # Never echo the input back: it could be a whole image.
-        about_image = any("image_b64" in e["loc"] for e in error.errors())
+        about_image = any("images_b64" in e["loc"] for e in error.errors())
         return error_response(422, ErrorCode.BAD_IMAGE if about_image else ErrorCode.BAD_REQUEST)
 
     @app.exception_handler(StarletteHTTPException)
@@ -115,7 +115,7 @@ def create_app(mock: bool | None = None, origins: list[str] | None = None) -> Fa
     @app.post("/api/analyze", response_model_exclude_none=True, responses=ERROR_RESPONSES)
     def analyze(request: AnalyzeRequest) -> Inventory:
         if fixtures is None:
-            return analyze_photo(request)
+            return analyze_frames(request)
         inventory = fixtures[0]
         return Inventory(items=assign_ids(inventory.items), frame_issues=inventory.frame_issues)
 

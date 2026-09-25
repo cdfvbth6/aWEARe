@@ -16,11 +16,12 @@ so keep it short: history goes to CHANGELOG.md.
 | A | Voice & UX | Step 0: tap-to-talk, STT/TTS, flow, "επανάλαβε" | `main` | In main, talks to the `MOCK=1` api. Next: phone test with TalkBack |
 | B | Camera | Step 0: capture, brightness check, JPEG | `b-camera` | Implemented locally by B, not pushed yet. Push to `b-camera`; A/D wire it into `web/src/App.tsx` |
 | C (same person as A and D, for now) | AI & stylist | Step 0: analyze prompt, stylist rules | `main` | Analyze, recommend and stylist rules in main, tested with a fake model (48 api tests); `eval.py` ready. Next: a real run with an API key and our own photos |
-| D (same person as A) | Backend | Step 0: scaffold, contract, MOCK mode, deploy | `main` | Contract v0.1, typed errors, check script and hooks in main. Left: HTTPS deploy |
+| D (same person as A) | Backend | Step 0: scaffold, contract, MOCK mode, deploy | `d/contract-frames` | Contract v0.2 (analyze takes 1 to 4 video frames) on its branch, 53 api tests; `schema.ts` edited by hand, confirm with `npm run gen:api`. Left: HTTPS deploy |
 
 ## Next up (in order, each one unblocks others)
 1. C: first real run: set `ANTHROPIC_API_KEY`, run the api without `MOCK`, then take 15 to 30 photos of our own clothes with `labels.json` and run `python -m ai.eval`.
-2. B: `capture()` in `web/src/camera/`, then swap `stubCapture` in `web/src/App.tsx`.
+2. B: `capture()` in `web/src/camera/`, then swap `stubCapture` in `web/src/App.tsx`. Then video capture on
+   `b/video-scan` (from `b-camera`): up to `MAX_FRAMES` sharp frames from the live video per analyze.
 3. D: Vercel deploy: create the two projects from CLAUDE.md > Deploy (api first, `MOCK=1`), then point `web/vercel.json` at the api URL if it is not `aweare-api.vercel.app`.
 4. A: phone test with TalkBack now, without deploy: api with `MOCK=1`, then `npm run dev:phone` and open the Network URL on a phone on the same Wi-Fi.
 

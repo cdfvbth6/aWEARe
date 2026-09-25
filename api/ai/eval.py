@@ -18,7 +18,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from ai import llm
-from ai.analyze import analyze_photo
+from ai.analyze import analyze_frames
 from models import AnalyzeRequest, StainLevel
 
 FIXTURES = Path(__file__).resolve().parent.parent / "tests" / "fixtures"
@@ -31,7 +31,7 @@ def score(labels: dict[str, list[dict]]) -> dict[str, float]:
     tp = fp = fn = 0
     for photo, expected in labels.items():
         image = base64.b64encode((FIXTURES / photo).read_bytes()).decode()
-        found = analyze_photo(AnalyzeRequest(image_b64=image, lang="el")).items
+        found = analyze_frames(AnalyzeRequest(images_b64=[image], lang="el")).items
         count_ok += len(found) == len(expected)
         want = Counter(e["category"] for e in expected)
         got = Counter(g.category.value for g in found)

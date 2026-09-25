@@ -61,8 +61,11 @@ export interface components {
     schemas: {
         /** AnalyzeRequest */
         AnalyzeRequest: {
-            /** Image B64 */
-            image_b64: string;
+            /**
+             * Images B64
+             * @description JPEG frames of the same view, a moment apart; zones refer to the first one
+             */
+            images_b64: string[];
             /**
              * Lang
              * @default el

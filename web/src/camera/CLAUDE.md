@@ -2,7 +2,8 @@
 
 - Implement `capture(): Promise<CaptureResult>` (type in `web/src/voice/deps.ts`) and swap `stubCapture`
   for it in `web/src/App.tsx`. A too dark frame returns `{ ok: false, reason: 'too_dark' }` without sending.
-- Rear camera via getUserMedia. Send ONE JPEG as base64 without the `data:` prefix.
+- Rear camera via getUserMedia. Send one to `MAX_FRAMES` JPEG frames of the same view from the live video
+  (limits in `api/models.py`), each as base64 without the `data:` prefix. The first frame sets the zones.
 - Long edge and JPEG quality live in one module here and are imported everywhere else (capture, tests,
   eval). Start at long edge 1280 px, quality 0.85 [PROVISIONAL]; quality must not add artifacts that hide or
   imitate a faint stain. Settle the values with C's `eval.py` runs, not by preference.
