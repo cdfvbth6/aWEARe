@@ -8,6 +8,8 @@ One garment per photo, from two sources:
   through SUITS. Keep it outside the repo.
 
 Run from api/:  python -m ai.eval_occasion --dataset ../../datasets/clothing-dataset --per-label 20
+With --api https://aweare-api.vercel.app the photos go to a deployed api instead, with its prompt, model and
+key: what the users get. The scoring stays local.
 Each photo goes through the real analyze call; its garment gets a score per occasion from the stylist's own
 rules (formality distance, clothes for home kept home). Prints AUROC per occasion and their mean, how often a
 garment was found, and the two mistakes that matter most: clothes for home that would go out (home_leak) and
@@ -26,9 +28,13 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import NamedTuple
 
+import httpx
+
 from ai import llm, stylist
 from ai.analyze import analyze_frames
 from models import AnalyzeRequest, Garment, Inventory
+
+API_TIMEOUT_S = 60
 
 FIXTURES = Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "occasion"
 RUNS = Path(__file__).resolve().parent / "eval_occasion_runs.csv"
@@ -106,12 +112,20 @@ def auroc(positives: list[float], negatives: list[float]) -> float:
     return wins / (len(positives) * len(negatives))
 
 
-def analyze(photo: Photo) -> Garment | None:
-    """The garment in the photo; None when none was found or the call failed (both lower `found`)."""
+def analyze(photo: Photo, api: str | None = None) -> Garment | None:
+    """The garment in the photo, from this code or a deployed `api`; None when none was found or the call
+    failed (both lower `found`)."""
     image = base64.b64encode(photo.path.read_bytes()).decode()
     try:
-        items = analyze_frames(AnalyzeRequest(images_b64=[image], lang="el")).items
-    except llm.AiError:
+        if api:
+            response = httpx.post(
+                f"{api}/api/analyze", json={"images_b64": [image], "lang": "el"}, timeout=API_TIMEOUT_S
+            )
+            response.raise_for_status()
+            items = Inventory.model_validate(response.json()).items
+        else:
+            items = analyze_frames(AnalyzeRequest(images_b64=[image], lang="el")).items
+    except (llm.AiError, httpx.HTTPError):
         return None
     return items[0] if items else None
 
@@ -138,14 +152,16 @@ def main() -> None:
     parser.add_argument("--dataset", type=Path, help="a Clothing dataset folder (images.csv, images/)")
     parser.add_argument("--per-label", type=int, default=20, help="photos per dataset label")
     parser.add_argument("--workers", type=int, default=4, help="model calls at the same time")
+    parser.add_argument("--api", help="a deployed api, e.g. https://aweare-api.vercel.app, instead of this code")
     args = parser.parse_args()
 
     photos = own_photos() + (dataset_photos(args.dataset, args.per_label) if args.dataset else [])
     if not photos:
         raise SystemExit(f"No photos: add labels.json in {FIXTURES}, or pass --dataset")
-    print(f"{len(photos)} photos, one {llm.MODEL} call each")  # noqa: T201  command-line report, not a log
+    model = args.api or llm.MODEL
+    print(f"{len(photos)} photos, one call each to {model}")  # noqa: T201  command-line report, not a log
     with ThreadPoolExecutor(args.workers) as pool:
-        garments = list(pool.map(analyze, photos))
+        garments = list(pool.map(lambda photo: analyze(photo, args.api), photos))
     metrics = score(photos, garments)
     for name, value in metrics.items():
         print(f"{name:20} {value:.3f}")  # noqa: T201
@@ -153,7 +169,7 @@ def main() -> None:
     prompt_hash = hashlib.sha256(b"".join(p.read_bytes() for p in sorted(PROMPTS.glob("*.md")))).hexdigest()[:8]
     row = {
         "date": datetime.now(UTC).date().isoformat(),
-        "model": llm.MODEL,
+        "model": model,
         "prompt_hash": prompt_hash,
         "photos": len(photos),
         **{k: f"{v:.3f}" for k, v in metrics.items()},
