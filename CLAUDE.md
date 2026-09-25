@@ -147,3 +147,5 @@ updated if shapes changed.
 - 2026-09-25: outfits match in colour, pattern and texture: the model gets style guidance and the codes
   `color_family` and `fabric`; code only fixes clashes (two patterns, two strong colours) and stains, and
   never overrules the model for formality alone, so the rationale always names what the user wears.
+- 2026-09-25: both sides of the clothes: a second capture after turning them over, one analysis for both,
+  two frames per side to keep the latency. Skipping the back is allowed and said honestly.

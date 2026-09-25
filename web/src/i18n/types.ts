@@ -24,6 +24,10 @@ export type Messages = {
   askOccasion: string;
   occasionAck: (occasion: string) => string;
   captureInstructions: string;
+  /** After the front: turn every garment over where it lies, for the back. */
+  flipInstructions: string;
+  /** The back was skipped: honest about what was not looked at. */
+  frontOnlyNote: string;
   tooDark: string;
   noCamera: string;
   captureError: string;
@@ -61,7 +65,8 @@ export type Messages = {
   needsInventory: string;
   stainNone: string;
   stainIntro: (item: Garment, n: number) => string;
-  stainCloseup: string;
+  /** Hold the phone over the garment; turn it over first when the stain is on the back. */
+  stainCloseup: (item: Garment) => string;
   stainSearching: string;
   stainPoint: string;
   stainMoved: string;
@@ -78,7 +83,7 @@ export type Messages = {
   careItem: (item: Garment, care: GarmentCare, n: number) => string;
   /** Only for a stained garment: the model's treatment, then whether to rub it. */
   careStain: (care: GarmentCare) => string;
-  careFindStain: string;
+  careFindStain: (item: Garment) => string;
   /** One utterance per load, what stays out of the machine, and what never mixes. */
   careLoads: (plan: CarePlan, items: Garment[]) => string[];
   careRetry: string;

@@ -7,6 +7,7 @@ export type Phase =
   | 'ACCESS'
   | 'ASK_OCCASION'
   | 'CAPTURE'
+  | 'FLIP'
   | 'ANALYZING'
   | 'CONFIRM'
   | 'RECOMMEND'
@@ -17,7 +18,7 @@ export type Phase =
   | 'DONE';
 
 export type Earcon = 'listening' | 'working' | 'done' | 'error' | 'near';
-export type Command = 'end' | 'call' | 'stain' | 'care' | 'list' | 'where' | 'repeat' | 'help' | 'yes' | 'no' | 'next' | 'shoot';
+export type Command = 'end' | 'call' | 'stain' | 'care' | 'list' | 'where' | 'skip' | 'repeat' | 'help' | 'yes' | 'no' | 'next' | 'shoot';
 export type ListenFailure = 'no-speech' | 'not-allowed' | 'unsupported' | 'network' | 'aborted' | 'error';
 /** Camera and microphone permission together; 'unknown' until the browser has said. */
 export type Access = 'unknown' | 'prompt' | 'granted' | 'denied';

@@ -22,7 +22,10 @@ const TAP: FlowEvent = { type: 'TAP' };
 const heard = (...alternatives: string[]): FlowEvent => ({ type: 'HEARD', alternatives });
 
 const toCapture: FlowEvent[] = [TAP, TAP, heard('βραδινή έξοδος')];
-const toAnalyzing: FlowEvent[] = [...toCapture, TAP, { type: 'CAPTURED', framesB64: ['img1', 'img2'] }];
+const FRONT: FlowEvent = { type: 'CAPTURED', framesB64: ['front1', 'front2'] };
+const BACK: FlowEvent = { type: 'CAPTURED', framesB64: ['back1', 'back2'] };
+/** Front, turn the clothes over, back: then the analysis. */
+const toAnalyzing: FlowEvent[] = [...toCapture, TAP, FRONT, TAP, BACK];
 const toConfirm: FlowEvent[] = [...toAnalyzing, { type: 'ANALYZED', requestId: 1, inventory: DEMO_INVENTORY }];
 const toLocate: FlowEvent[] = [
   ...toConfirm,
@@ -58,8 +61,9 @@ describe('happy path', () => {
 
     const { state, effects } = run(toAnalyzing);
     expect(state.phase).toBe('ANALYZING');
-    expect(find(effects, 'analyze')).toMatchObject({ framesB64: ['img1', 'img2'], requestId: 1 });
-    expect(JSON.stringify(state)).not.toContain('img');
+    expect(find(effects, 'analyze')).toMatchObject({ frontB64: ['front1', 'front2'], backB64: ['back1', 'back2'] });
+    expect(JSON.stringify(state)).not.toContain('front1');
+    expect(JSON.stringify(state)).not.toContain('back1');
     expect(spoken(effects)).toEqual([el.analyzing]);
   });
 
@@ -346,7 +350,10 @@ describe('video call', () => {
   it('the second "όχι" to the inventory offers a call instead of filming again', () => {
     const once = run([...toConfirm, TAP, heard('όχι')]);
     expect(once.state.phase).toBe('CAPTURE');
-    const again = run([TAP, { type: 'CAPTURED', framesB64: ['img'] }, { type: 'ANALYZED', requestId: 2, inventory: DEMO_INVENTORY }, TAP, heard('όχι')], once.state);
+    const again = run(
+      [TAP, FRONT, TAP, BACK, { type: 'ANALYZED', requestId: 2, inventory: DEMO_INVENTORY }, TAP, heard('όχι')],
+      once.state,
+    );
     expect(again.state.phase).toBe('CALL');
     expect(spoken(again.effects)).toEqual([el.callOfferAfterRejections]);
   });
@@ -394,7 +401,7 @@ describe('stain pointing', () => {
     const toGarment = ask(confirming(), 'λεκές').state;
     const ready = run([{ type: 'GUIDE_HINT', hint: 'found' }], toGarment);
     expect(ready.state.stain?.step).toBe('ready');
-    expect(spoken(ready.effects)).toEqual([el.stainCloseup]);
+    expect(spoken(ready.effects)).toEqual([el.stainCloseup(stained)]);
     const framing = run([TAP], ready.state);
     expect(find(framing.effects, 'pointStain')).toEqual({ type: 'pointStain', garment: stained, lang: 'el' });
     // Found by touch instead: a tap skips the guidance to the garment.
@@ -453,7 +460,7 @@ describe('care', () => {
     const { state, effects } = cared();
     const [g1] = DEMO_INVENTORY.items; // the stained shirt
     const care = DEMO_CARE_PLAN.garments[0];
-    expect(spoken(effects)).toEqual([el.careLabelNote, el.careItem(g1, care, 1), el.careStain(care), el.careFindStain]);
+    expect(spoken(effects)).toEqual([el.careLabelNote, el.careItem(g1, care, 1), el.careStain(care), el.careFindStain(g1)]);
     expect(find(effects, 'guide')).toEqual({ type: 'guide', zone: g1.zone });
     expect(state.care).toMatchObject({ step: 'item', index: 0 });
   });
@@ -555,5 +562,39 @@ describe('garment numbers and the session memory', () => {
   it('the memory is wiped with the session', () => {
     const onThird = ask(run(toConfirm).state, 'το τρίτο').state;
     expect(ask(onThird, 'τέλος').state.current).toBeNull();
+  });
+});
+
+describe('both sides', () => {
+  const ask = (state: FlowState, ...words: string[]) => run([{ type: 'LONG_PRESS' }, heard(...words)], state);
+  const flipping = () => run([...toCapture, TAP, FRONT]);
+
+  it('after the front, asks to turn every garment over for the back', () => {
+    const { state, effects } = flipping();
+    expect(state.phase).toBe('FLIP');
+    expect(spoken(effects)).toEqual([el.flipInstructions]);
+    expect(find(run([TAP], state).effects, 'capture')).toBeDefined();
+  });
+
+  it('a failed back capture keeps the front and asks again', () => {
+    const failed = run([TAP, { type: 'CAPTURE_FAILED', reason: 'too_dark' }], flipping().state);
+    expect(failed.state.phase).toBe('FLIP');
+    expect(failed.state.frontFrames).toEqual(['front1', 'front2']);
+    expect(spoken(failed.effects)).toEqual([el.tooDark]);
+  });
+
+  it('"προσπέρασε" analyses the front alone, and says so honestly with the inventory', () => {
+    const skipped = ask(flipping().state, 'προσπέρασε');
+    expect(find(skipped.effects, 'analyze')).toMatchObject({ frontB64: ['front1', 'front2'], backB64: [] });
+    const { effects } = run([{ type: 'ANALYZED', requestId: 1, inventory: DEMO_INVENTORY }], skipped.state);
+    expect(spoken(effects)).toContain(el.frontOnlyNote);
+  });
+
+  it('with both sides, no "front only" note', () => {
+    expect(spoken(run(toConfirm).effects)).not.toContain(el.frontOnlyNote);
+  });
+
+  it('a new session never keeps the front of the last one', () => {
+    expect(ask(flipping().state, 'τέλος').state.frontFrames).toBeNull();
   });
 });

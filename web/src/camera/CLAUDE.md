@@ -18,6 +18,8 @@
   Its framing problems and garment count become hints (`pickHint` in `hints.ts`: phone fixes first, then
   framing, then the count when it changes), and the automatic shot waits for a fresh clean view. After
   two failures in a row it stops holding the shot back, so a bad network never blocks the capture.
+- Two captures per analysis, the front and then the back (garments turned over in place), `FRAMES_SENT` (2)
+  frames each, so the model sees as many images as one side of four did.
 - Rear camera via getUserMedia, never the selfie one on a phone: `openRearStream()` asks for
   `exact: 'environment'` first and falls back to `ideal` only on a device without a rear camera. Send one to `MAX_FRAMES` JPEG frames of the same view from the live video
   (limits in `api/models.py`), each as base64 without the `data:` prefix. The first frame sets the zones.

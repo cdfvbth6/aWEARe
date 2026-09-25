@@ -21,13 +21,16 @@ export const WARMUP_MS = 1000;
 export const BURST_FRAMES = 8;
 /** Gap between burst frames, so each one catches a different moment of hand shake and glare. */
 export const BURST_INTERVAL_MS = 150;
-/** Frames sent to /api/analyze, sharpest first. At most MAX_FRAMES in api/models.py (an api test checks). */
-export const FRAMES_SENT = 4;
 /**
- * The least sharp frames are dropped while all JPEGs together exceed this many base64 characters.
- * Below MAX_IMAGES_B64_CHARS in api/models.py (an api test checks), with room for the rest of the body.
+ * Frames sent per side (front, then back) to /api/analyze, sharpest first: two sides of two frames cost the
+ * model what one side of four did. At most MAX_FRAMES in api/models.py (an api test checks). [PROVISIONAL]
  */
-export const MAX_UPLOAD_B64_CHARS = 3_600_000;
+export const FRAMES_SENT = 2;
+/**
+ * The least sharp frames of one side are dropped while its JPEGs together exceed this many base64 characters.
+ * Both sides together stay below MAX_IMAGES_B64_CHARS in api/models.py (an api test checks).
+ */
+export const MAX_UPLOAD_B64_CHARS = 1_900_000;
 /** Photos per shot with takePhoto() (full sensor resolution, but slower). [PROVISIONAL] */
 export const PHOTO_BURST = 2;
 
