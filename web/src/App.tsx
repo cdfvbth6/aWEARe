@@ -1,4 +1,8 @@
-// Placeholder shell. Each area mounts its screen here (voice → A).
+import { langFromUrl } from './i18n';
+import { stubDeps } from './voice/devStubs';
+import { VoiceScreen } from './voice/VoiceScreen';
+
+// TODO(B, D): swap stubDeps for the real camera capture and api client.
 export default function App() {
-  return <main>aWEARe</main>;
+  return <VoiceScreen deps={stubDeps} lang={langFromUrl()} />;
 }

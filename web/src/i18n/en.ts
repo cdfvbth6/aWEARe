@@ -1,0 +1,118 @@
+import type { Garment } from '../voice/types';
+import { capitalize, groupByCategory, joinList, toCategory, type Category } from './format';
+import type { Messages } from './types';
+
+type Noun = { one: string; many: string; bare: string };
+
+const NOUNS: Record<Category, Noun> = {
+  shirt: { one: 'shirt', many: 'shirts', bare: 'shirt' },
+  tshirt: { one: 't-shirt', many: 't-shirts', bare: 't-shirt' },
+  trousers: { one: 'pair of trousers', many: 'pairs of trousers', bare: 'trousers' },
+  jeans: { one: 'pair of jeans', many: 'pairs of jeans', bare: 'jeans' },
+  jacket: { one: 'jacket', many: 'jackets', bare: 'jacket' },
+  dress: { one: 'dress', many: 'dresses', bare: 'dress' },
+  skirt: { one: 'skirt', many: 'skirts', bare: 'skirt' },
+  shoes: { one: 'pair of shoes', many: 'pairs of shoes', bare: 'shoes' },
+  other: { one: 'other item', many: 'other items', bare: 'item' },
+};
+
+const NUMBERS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+const number = (n: number) => (n < NUMBERS.length ? NUMBERS[n] : String(n));
+
+const POSITIONS: Record<string, string> = {
+  'top-left': 'top left',
+  top: 'top middle',
+  'top-center': 'top middle',
+  'top-right': 'top right',
+  left: 'middle left',
+  'center-left': 'middle left',
+  center: 'in the center',
+  middle: 'in the center',
+  right: 'middle right',
+  'center-right': 'middle right',
+  'bottom-left': 'bottom left',
+  bottom: 'bottom middle',
+  'bottom-center': 'bottom middle',
+  'bottom-right': 'bottom right',
+};
+
+const noun = (item: Garment) => NOUNS[toCategory(item.category)];
+
+export const en: Messages = {
+  speechLang: 'en-US',
+  buttonLabel: {
+    IDLE: 'aWEARe. Start',
+    ASK_OCCASION: 'Speak: say the occasion',
+    CAPTURE: 'Take photo',
+    ANALYZING: 'Please wait, analyzing clothes',
+    CONFIRM: 'Speak: yes or no',
+    RECOMMEND: 'Please wait, preparing a suggestion',
+    LOCATE: 'Next item',
+    DONE: 'Start over',
+  },
+  listening: 'Listening…',
+  help: {
+    IDLE: 'Tap the screen to start.',
+    ASK_OCCASION: 'Tap the screen and say the occasion, for example "work" or "night out".',
+    CAPTURE:
+      'Lay the clothes on a surface and hold the phone above them, screen facing you. Tap to take the photo, or press and hold for a command.',
+    ANALYZING: 'Analyzing the clothes, one moment.',
+    CONFIRM: 'Tap and say "yes" if the list is right, or "no" to take a new photo.',
+    RECOMMEND: 'Preparing the suggestion, one moment.',
+    LOCATE: 'Tap for the next item. Press and hold and say "repeat" or "end".',
+    DONE: 'Tap the screen to start over.',
+  },
+  commands: {
+    end: ['end', 'quit', 'exit', 'goodbye', 'finish'],
+    repeat: ['repeat', 'again', 'say again', 'say that again', 'what'],
+    help: ['help', 'what do i do'],
+    yes: ['yes', 'yeah', 'yep', 'correct', 'right', 'ok', 'okay'],
+    no: ['no', 'nope', 'wrong'],
+    next: ['next', 'found it', 'got it', 'continue', 'go on'],
+    shoot: ['shoot', 'photo', 'take photo', 'take a photo', 'ready', 'go'],
+  },
+
+  askOccasion: 'What is the occasion? Tap the screen and tell me.',
+  occasionAck: (occasion) => `Okay: ${occasion}.`,
+  captureInstructions: 'Lay the clothes on a surface, hold the phone above them and tap the screen.',
+  tooDark: 'It is too dark. Turn on a light and tap again.',
+  noCamera: 'I cannot access the camera. Check the browser permissions.',
+  captureError: 'The photo failed. Tap again.',
+  analyzing: 'Analyzing the clothes…',
+  stillWorking: 'Still working, one moment.',
+  noClothes: 'I do not see any clothes. Lay them under the phone and tap again.',
+  inventorySummary: (items) => {
+    const total = `${number(items.length)} ${items.length === 1 ? 'item' : 'items'}`;
+    const groups = groupByCategory(items).map(({ category, count }) => {
+      const n = NOUNS[category];
+      return `${number(count)} ${count === 1 ? n.one : n.many}`;
+    });
+    return `I see ${total}: ${joinList(groups, 'and')}.`;
+  },
+  frameIssue: (issue) => `Note: ${issue}.`,
+  confirmQuestion: 'Is that right? Tap and say yes or no.',
+  yesOrNo: 'I did not understand. Tap and say yes or no.',
+  thinking: 'Great. Thinking about what you could wear…',
+  recommendation: (items) =>
+    `I suggest: ${joinList(
+      items.map((item) => `the ${item.color} ${noun(item).bare}`),
+      'and',
+    )}.`,
+  locatePrompt: 'Tap the screen and I will tell you where each one is.',
+  locateItem: (item) => {
+    const position = POSITIONS[item.position.label] ?? item.position.label;
+    const cue = item.tactile_cue ? `, with ${item.tactile_cue}` : '';
+    return `${capitalize(`the ${item.color} ${noun(item).bare}`)}, ${position}${cue}.`;
+  },
+  allDone: 'That is everything. Have a great day!',
+  noOutfit: 'I could not find a matching outfit with these clothes. Tap to try again.',
+  analyzeError: 'Something went wrong with the analysis. Tap for a new photo.',
+  recommendError: 'Something went wrong with the suggestion. Tap and say "yes" to try again.',
+  didntHear: 'I did not hear you. Tap and say it again.',
+  didntUnderstand: 'I did not understand. Say "help" for instructions.',
+  micDenied: 'I need access to the microphone. Check the browser permissions.',
+  sttUnsupported: 'This browser cannot recognize speech. Please use Chrome.',
+  listenError: 'I could not listen. Check the connection and tap again.',
+  goodbye: 'Goodbye! I kept nothing from this session.',
+  timeout: 'The session timed out and everything was cleared.',
+};

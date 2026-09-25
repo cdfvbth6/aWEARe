@@ -1,0 +1,198 @@
+import { describe, expect, it } from 'vitest';
+import { el } from '../i18n/el';
+import { initialState, isBusy, transition, type Effect, type FlowEvent, type FlowState } from './flow';
+import { DEMO_INVENTORY, DEMO_RECOMMENDATION } from './testData';
+
+/** Runs events in order and returns the final state plus the effects of the last event. */
+function run(events: FlowEvent[], from: FlowState = initialState('el')) {
+  let state = from;
+  let effects: Effect[] = [];
+  for (const event of events) ({ state, effects } = transition(state, event));
+  return { state, effects };
+}
+
+const spoken = (effects: Effect[]) =>
+  effects.flatMap((effect) => (effect.type === 'speak' ? effect.texts : []));
+const find = <T extends Effect['type']>(effects: Effect[], type: T) =>
+  effects.find((effect): effect is Extract<Effect, { type: T }> => effect.type === type);
+
+const TAP: FlowEvent = { type: 'TAP' };
+const heard = (...alternatives: string[]): FlowEvent => ({ type: 'HEARD', alternatives });
+
+const toCapture: FlowEvent[] = [TAP, TAP, heard('βραδινή έξοδος')];
+const toAnalyzing: FlowEvent[] = [...toCapture, TAP, { type: 'CAPTURED', imageB64: 'img' }];
+const toConfirm: FlowEvent[] = [...toAnalyzing, { type: 'ANALYZED', requestId: 1, inventory: DEMO_INVENTORY }];
+const toLocate: FlowEvent[] = [
+  ...toConfirm,
+  TAP,
+  heard('ναι'),
+  { type: 'RECOMMENDED', requestId: 2, recommendation: DEMO_RECOMMENDATION },
+];
+
+describe('happy path', () => {
+  it('first tap asks for the occasion', () => {
+    const { state, effects } = run([TAP]);
+    expect(state.phase).toBe('ASK_OCCASION');
+    expect(spoken(effects)).toEqual([el.askOccasion]);
+  });
+
+  it('a tap in ASK_OCCASION opens the mic and stops TTS first', () => {
+    const { state, effects } = run([TAP, TAP]);
+    expect(state.listening).toBe(true);
+    expect(effects.map((e) => e.type)).toEqual(['stopSpeech', 'listen']);
+  });
+
+  it('the heard occasion moves to CAPTURE and is echoed back', () => {
+    const { state, effects } = run(toCapture);
+    expect(state.phase).toBe('CAPTURE');
+    expect(state.occasion).toBe('βραδινή έξοδος');
+    expect(spoken(effects)[0]).toContain('βραδινή έξοδος');
+  });
+
+  it('a tap in CAPTURE takes the photo; the image goes to analyze but is never stored', () => {
+    const afterTap = run([...toCapture, TAP]);
+    expect(find(afterTap.effects, 'capture')).toBeDefined();
+    expect(isBusy(afterTap.state)).toBe(true);
+
+    const { state, effects } = run(toAnalyzing);
+    expect(state.phase).toBe('ANALYZING');
+    expect(find(effects, 'analyze')).toMatchObject({ imageB64: 'img', requestId: 1 });
+    expect(JSON.stringify(state)).not.toContain('img');
+    expect(spoken(effects)).toEqual([el.analyzing]);
+  });
+
+  it('reads the grouped inventory and asks for confirmation', () => {
+    const { state, effects } = run(toConfirm);
+    expect(state.phase).toBe('CONFIRM');
+    expect(spoken(effects)).toEqual([
+      'Βλέπω πέντε ρούχα: δύο πουκάμισα, ένα τζιν, μία ζακέτα και ένα ζευγάρι παπούτσια.',
+      el.confirmQuestion,
+    ]);
+  });
+
+  it('"ναι" asks for a recommendation with the occasion and inventory', () => {
+    const { state, effects } = run([...toConfirm, TAP, heard('ναι')]);
+    expect(state.phase).toBe('RECOMMEND');
+    expect(find(effects, 'recommend')).toMatchObject({
+      requestId: 2,
+      occasion: 'βραδινή έξοδος',
+      inventory: DEMO_INVENTORY,
+    });
+  });
+
+  it('speaks the outfit with its rationale, then guides item by item', () => {
+    const { state, effects } = run(toLocate);
+    expect(state.phase).toBe('LOCATE');
+    expect(spoken(effects)).toEqual([
+      `Σου προτείνω: πουκάμισο γαλάζιο, τζιν σκούρο μπλε και παπούτσια λευκά. ${DEMO_RECOMMENDATION.rationale}`,
+      el.locatePrompt,
+    ]);
+
+    const first = run([TAP], state);
+    expect(spoken(first.effects)).toEqual(['Το πουκάμισο, γαλάζιο, πάνω δεξιά, με κουμπάκια στον γιακά.']);
+  });
+
+  it('after the last item says goodbye and wipes the session', () => {
+    const { state, effects } = run([...toLocate, TAP, TAP, TAP, TAP]);
+    expect(state.phase).toBe('DONE');
+    expect(spoken(effects)).toEqual([el.allDone]);
+    expect(state.inventory).toBeNull();
+    expect(state.occasion).toBeNull();
+    expect(state.recommendation).toBeNull();
+  });
+});
+
+describe('global commands', () => {
+  it('"επανάλαβε" repeats the last prompt without changing phase', () => {
+    const { state, effects } = run([...toConfirm, TAP, heard('επανάλαβε')]);
+    expect(state.phase).toBe('CONFIRM');
+    expect(spoken(effects)).toEqual(spoken(run(toConfirm).effects));
+  });
+
+  it('"επανάλαβε" is not overwritten by error messages', () => {
+    const { effects } = run([...toConfirm, TAP, heard('ίσως'), TAP, heard('επανάλαβε')]);
+    expect(spoken(effects)).toEqual(spoken(run(toConfirm).effects));
+  });
+
+  it('"βοήθεια" speaks the help for the current phase', () => {
+    const { effects } = run([TAP, TAP, heard('βοήθεια')]);
+    expect(spoken(effects)).toEqual([el.help.ASK_OCCASION]);
+  });
+
+  it('"τέλος" wipes everything, even mid-analysis', () => {
+    const { state, effects } = run([...toAnalyzing, { type: 'LONG_PRESS' }, heard('τέλος')]);
+    expect(state.phase).toBe('DONE');
+    expect(state.occasion).toBeNull();
+    expect(spoken(effects)).toEqual([el.goodbye]);
+  });
+
+  it('long press opens the mic for commands in CAPTURE, and "τράβα" takes the photo', () => {
+    const { effects } = run([...toCapture, { type: 'LONG_PRESS' }, heard('τράβα')]);
+    expect(find(effects, 'capture')).toBeDefined();
+  });
+});
+
+describe('errors and stale results', () => {
+  it('"όχι" goes back to CAPTURE and drops the inventory', () => {
+    const { state } = run([...toConfirm, TAP, heard('όχι')]);
+    expect(state.phase).toBe('CAPTURE');
+    expect(state.inventory).toBeNull();
+  });
+
+  it('too dark: stays in CAPTURE and says why', () => {
+    const { state, effects } = run([...toCapture, TAP, { type: 'CAPTURE_FAILED', reason: 'too_dark' }]);
+    expect(state.phase).toBe('CAPTURE');
+    expect(state.capturing).toBe(false);
+    expect(spoken(effects)).toEqual([el.tooDark]);
+  });
+
+  it('ignores an analysis that arrives after the user ended the session', () => {
+    const ended = run([...toAnalyzing, { type: 'LONG_PRESS' }, heard('τέλος'), TAP, TAP, heard('δουλειά'), TAP]);
+    const late = transition(ended.state, { type: 'ANALYZED', requestId: 1, inventory: DEMO_INVENTORY });
+    expect(late.state).toBe(ended.state);
+    expect(late.effects).toEqual([]);
+  });
+
+  it('no clothes: back to CAPTURE', () => {
+    const empty = { items: [], count: 0, frame_issues: [] };
+    const { state } = run([...toAnalyzing, { type: 'ANALYZED', requestId: 1, inventory: empty }]);
+    expect(state.phase).toBe('CAPTURE');
+  });
+
+  it('mentions the first frame issue', () => {
+    const inventory = { ...DEMO_INVENTORY, frame_issues: ['ένα ρούχο κόβεται δεξιά', 'θολή εικόνα'] };
+    const { effects } = run([...toAnalyzing, { type: 'ANALYZED', requestId: 1, inventory }]);
+    expect(spoken(effects)).toContain('Προσοχή: ένα ρούχο κόβεται δεξιά.');
+    expect(spoken(effects).join(' ')).not.toContain('θολή');
+  });
+
+  it('drops outfit ids that are not in the inventory', () => {
+    const recommendation = { ...DEMO_RECOMMENDATION, outfit: ['g2', 'g99'] };
+    const { state } = run([
+      ...toConfirm,
+      TAP,
+      heard('ναι'),
+      { type: 'RECOMMENDED', requestId: 2, recommendation },
+    ]);
+    expect(state.recommendation?.outfit).toEqual(['g2']);
+  });
+
+  it('recommend failure returns to CONFIRM so "ναι" retries', () => {
+    const { state } = run([...toConfirm, TAP, heard('ναι'), { type: 'RECOMMEND_FAILED', requestId: 2 }]);
+    expect(state.phase).toBe('CONFIRM');
+    expect(state.inventory).toEqual(DEMO_INVENTORY);
+  });
+
+  it('no speech: explains and stays put', () => {
+    const { state, effects } = run([TAP, TAP, { type: 'LISTEN_FAILED', reason: 'no-speech' }]);
+    expect(state.phase).toBe('ASK_OCCASION');
+    expect(state.listening).toBe(false);
+    expect(spoken(effects)).toEqual([el.didntHear]);
+  });
+
+  it('idle timeout wipes the session', () => {
+    const { state } = run([...toConfirm, { type: 'IDLE_TIMEOUT' }]);
+    expect(state.phase).toBe('IDLE');
+    expect(state.inventory).toBeNull();
+  });
+});

@@ -15,13 +15,13 @@ Read it before you start a task. Update it in the same PR as your change.
 ## Status board (updated 2026-09-25)
 | Role | Area | Current task | Branch | State |
 |---|---|---|---|---|
-| A | Voice & UX | Step 0: tap-to-talk, STT/TTS, flow, "επανάλαβε" | `a/voice-flow` | Code done, 36 tests pass, works in desktop Chrome with stubs. Waiting for the scaffold PR, then a phone test with TalkBack |
+| A | Voice & UX | Step 0: tap-to-talk, STT/TTS, flow, "επανάλαβε" | `main` | In main. 36 tests pass, works in desktop Chrome with stubs. Next: phone test with TalkBack |
 | B | Camera & CV | Step 0: capture, brightness check, JPEG | `b-camera` | Branch created, no commits yet |
 | C | AI & stylist | Step 0: analyze prompt, stylist rules | none | Not started |
-| D | Backend | Step 0: scaffold, contract, MOCK mode, deploy | `d/web-scaffold` | Web scaffold drafted by A, needs D's review. `api/` and the contract not started |
+| D | Backend | Step 0: scaffold, contract, MOCK mode, deploy | `main` | Web scaffold (drafted by A) is in main without D's review. `api/` and the contract not started |
 
 ## Next up (in order, each one unblocks others)
-1. D: review and merge `d/web-scaffold`.
+1. D: review the web scaffold now in `main` (`web/`: package.json, vite.config.ts, tsconfig.json) and fix anything in a follow-up PR.
 2. D: Pydantic contract, `contracts/fixtures/` and the `MOCK=1` api. Then A replaces the voice stubs with the api client.
 3. B: `capture()` in `web/src/camera/`, returning `CaptureResult` from `web/src/voice/deps.ts`.
 4. A: HTTPS tunnel and a phone test with TalkBack.
@@ -70,3 +70,4 @@ volunteer network. Needs accounts + DB, so it must be a separate opt-in product.
 - 2026-09-25 · A · `a/voice-flow` · TTS, one-shot STT, WebAudio earcons, full-screen voice button. Camera and api are stubbed behind `VoiceDeps` until B and D land.
 - 2026-09-25 · A · `a/voice-flow` · Replaced dash-line dividers in flow.ts comments (no double dashes rule).
 - 2026-09-25 · docs · `docs/progress` · Added PROGRESS.md and moved the Roadmap and open questions here from CLAUDE.md. New CLAUDE.md rules: single source of truth, no bloat, log every change here, no double dashes.
+- 2026-09-25 · A · `main` · Squash-merged `docs/progress`, `d/web-scaffold` and `a/voice-flow` into main at the team's request, before D's review of the scaffold.
