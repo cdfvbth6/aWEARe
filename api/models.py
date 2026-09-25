@@ -1,4 +1,4 @@
-"""API contract v0.5: the single source of truth for request and response shapes.
+"""API contract v0.6: the single source of truth for request and response shapes.
 
 Change it only in its own PR, and in that PR regenerate web/src/api/schema.ts (npm run gen:api)
 and update api/fixtures/.
@@ -72,6 +72,27 @@ class FrameIssue(StrEnum):
     BLURRY = "blurry"
 
 
+class Condition(StrEnum):
+    """What else the model sees on a garment besides stains. Told when the user picks the garment up."""
+
+    WRINKLED = "wrinkled"
+    INSIDE_OUT = "inside_out"
+
+
+def _known(allowed: type[StrEnum]) -> BeforeValidator:
+    def drop_unknown(value: object) -> object:
+        # An unexpected code from the model must not fail the whole answer.
+        if isinstance(value, list):
+            return [code for code in value if code in {*allowed}]
+        return value
+
+    return BeforeValidator(drop_unknown)
+
+
+FrameIssues = Annotated[list[FrameIssue], _known(FrameIssue)]
+Conditions = Annotated[list[Condition], _known(Condition)]
+
+
 class ErrorCode(StrEnum):
     BAD_REQUEST = "bad_request"
     BAD_IMAGE = "bad_image"
@@ -114,6 +135,7 @@ class GarmentBase(BaseModel):
     formality: Literal[1, 2, 3, 4, 5] = Field(description="1 home/gym … 5 formal")
     tactile_cue: str = Field(description='what the hand can feel, e.g. "κουμπάκια στον γιακά"')
     zone: Zone
+    condition: Conditions = Field(description="only what is clearly visible; empty when unsure")
     cleaning_tip: str | None = None
 
     @field_validator("category", "pattern", mode="before")
@@ -132,16 +154,6 @@ class DetectedGarment(GarmentBase):
 
 class Garment(DetectedGarment):
     id: str = Field(description='"g1", "g2"… assigned by the backend in reading order')
-
-
-def _drop_unknown_issues(value: object) -> object:
-    # An unexpected code from the model must not fail the whole answer.
-    if isinstance(value, list):
-        return [issue for issue in value if issue in {*FrameIssue}]
-    return value
-
-
-FrameIssues = Annotated[list[FrameIssue], BeforeValidator(_drop_unknown_issues)]
 
 
 class Inventory(BaseModel):

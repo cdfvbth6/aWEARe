@@ -41,6 +41,13 @@ describe('locateItem', () => {
     const item = garment('g1', 'skirt', 'μαύρη', { zone: 'mid-left' });
     expect(el.locateItem(item)).toBe('Η φούστα, μαύρη, αριστερά στη μέση.');
   });
+
+  it('adds the condition as a second, hedged sentence', () => {
+    const wrinkled = garment('g2', 'skirt', 'μαύρη', { zone: 'mid-left', condition: ['wrinkled'] });
+    expect(el.locateItem(wrinkled)).toBe('Η φούστα, μαύρη, αριστερά στη μέση. Ίσως θέλει σιδέρωμα.');
+    const both = garment('g2', 'shirt', 'white', { zone: 'center', condition: ['wrinkled', 'inside_out'] });
+    expect(en.locateItem(both)).toBe('The white shirt, in the center. It may need ironing and it seems to be inside out.');
+  });
 });
 
 describe('every api code has a phrase in both languages', () => {

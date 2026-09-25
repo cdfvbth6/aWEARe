@@ -16,6 +16,7 @@ export type LiveView = Schemas['LiveView'];
 export type Weather = Schemas['Weather'];
 export type Category = Schemas['Category'];
 export type Zone = Schemas['Zone'];
+export type Condition = Schemas['Condition'];
 export type FrameIssue = Schemas['FrameIssue'];
 /** Server error codes, plus the two failures that never reach the server. */
 export type FailureCode = Schemas['ErrorCode'] | 'network';

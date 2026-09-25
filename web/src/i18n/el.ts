@@ -1,4 +1,4 @@
-import type { Category, Garment, Zone } from '../api/client';
+import type { Category, Condition, Garment, Zone } from '../api/client';
 import { capitalize, groupByCategory, joinList } from './format';
 import type { Messages } from './types';
 
@@ -53,6 +53,12 @@ const ZONES: Record<Zone, string> = {
 // wording against the demo phone's Chrome.
 const ALLOW_STEPS =
   'Στο Chrome, πάτα το εικονίδιο αριστερά από τη διεύθυνση, επίτρεψε κάμερα και μικρόφωνο στις «Άδειες» και πάτα ξανά την οθόνη.';
+
+// Said when the user picks the garment up. "ίσως", "μάλλον": the model can be wrong. Worded to fit any gender.
+const CONDITIONS: Record<Condition, string> = {
+  wrinkled: 'ίσως θέλει σιδέρωμα',
+  inside_out: 'μάλλον είναι από την ανάποδη',
+};
 
 const noun = (item: Garment) => NOUNS[item.category];
 
@@ -155,10 +161,20 @@ export const el: Messages = {
       items.map((item) => `${noun(item).bare} ${item.color}`),
       'και',
     )}.`,
-  locatePrompt: 'Πάτα την οθόνη για να σου πω πού είναι το καθένα.',
+  locatePrompt: 'Πάτα την οθόνη για να σου πω πού είναι το καθένα. Κράτα το κινητό από πάνω τους και θα οδηγώ το χέρι σου.',
   locateItem: (item) => {
     const cue = item.tactile_cue ? `, με ${item.tactile_cue}` : '';
-    return `${capitalize(noun(item).the)}, ${item.color}, ${ZONES[item.zone]}${cue}.`;
+    const where = `${capitalize(noun(item).the)}, ${item.color}, ${ZONES[item.zone]}${cue}.`;
+    const condition = item.condition.map((code) => CONDITIONS[code]);
+    return condition.length ? `${where} ${capitalize(joinList(condition, 'και'))}.` : where;
+  },
+  guideHints: {
+    left: 'Πιο αριστερά.',
+    right: 'Πιο δεξιά.',
+    up: 'Πιο πάνω.',
+    down: 'Πιο κάτω.',
+    noHand: 'Δεν βλέπω το χέρι σου. Άπλωσέ το κάτω από το κινητό.',
+    found: 'Εκεί είναι. Πάτα για το επόμενο.',
   },
   allDone: 'Αυτά ήταν όλα. Καλή σου μέρα!',
   noOutfit: 'Δεν βρήκα κατάλληλο σύνολο με αυτά τα ρούχα. Πάτα για να ξαναδοκιμάσουμε.',

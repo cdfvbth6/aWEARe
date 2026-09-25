@@ -1,6 +1,6 @@
 // The app flow as a pure transition function: (state, event) → (state, effects).
 // useVoiceFlow runs the effects (speech, mic, camera, api), so everything here is testable without a browser.
-import type { CareLabel, FailureCode } from '../api/client';
+import type { CareLabel, FailureCode, Zone } from '../api/client';
 import { strings, type Lang } from '../i18n';
 import { matchCommand } from './commands';
 import { DEFAULT_RATE, stepRate } from './rate';
@@ -12,6 +12,7 @@ import type {
   Command,
   Earcon,
   Garment,
+  GuideHint,
   Inventory,
   ListenFailure,
   Phase,
@@ -43,6 +44,8 @@ export type FlowState = {
   access: Access;
   /** The browser is asking (or about to ask) for access: its dialog must not be talked over. */
   requestingAccess: boolean;
+  /** LOCATE: the camera is guiding the user's hand to the current item. */
+  guiding: boolean;
 };
 
 export type FlowEvent =
@@ -61,7 +64,8 @@ export type FlowEvent =
   | { type: 'LABEL_FAILED'; requestId: number; code: FailureCode }
   | { type: 'IDLE_TIMEOUT' }
   | { type: 'ACCESS_STATE'; access: Exclude<Access, 'unknown'> }
-  | { type: 'ACCESS_RESULT'; granted: boolean };
+  | { type: 'ACCESS_RESULT'; granted: boolean }
+  | { type: 'GUIDE_HINT'; hint: GuideHint };
 
 export type Effect =
   | { type: 'speak'; texts: string[] }
@@ -76,6 +80,8 @@ export type Effect =
 
   /** Runs once the speech queue is empty, so TalkBack can read the browser's dialog undisturbed. */
   | { type: 'requestAccess' }
+  /** Runs once the speech queue is empty, so the directions never talk over the item's location. */
+  | { type: 'guide'; zone: Zone }
   | { type: 'analyze'; requestId: number; framesB64: string[]; lang: Lang }
   | { type: 'recommend'; requestId: number; occasion: string; place: string | null; inventory: Inventory; lang: Lang };
 
@@ -112,6 +118,7 @@ export function initialState(
     labelReturn: null,
     access: keep.access,
     requestingAccess: false,
+    guiding: false,
   };
 }
 
@@ -161,7 +168,8 @@ function startLabel(state: FlowState): Transition {
   // The browser's permission dialog belongs to the access step, never to the middle of a close-up.
   if (state.access !== 'granted') return start(state);
   const labelReturn = state.labelReturn ?? { phase: state.phase, lastSpoken: state.lastSpoken };
-  return prompt({ ...state, phase: 'LABEL', labelReturn }, [s.labelInstructions]);
+  // Hand guidance holds the camera: it stops, so the close-up can open it.
+  return prompt({ ...state, phase: 'LABEL', labelReturn, guiding: false }, [s.labelInstructions]);
 }
 
 /** Back to where "ετικέτα" was said, with what was said there for "επανάλαβε". */
@@ -195,7 +203,9 @@ function nextItem(state: FlowState, ...before: Effect[]): Transition {
   const items = outfitItems(state);
   const index = state.locateIndex + 1;
   if (index >= items.length) return finish(state, s.allDone, ...before);
-  return prompt({ ...state, locateIndex: index }, [s.locateItem(items[index])], ...before);
+  const item = items[index];
+  const { state: next, effects } = prompt({ ...state, locateIndex: index, guiding: true }, [s.locateItem(item)], ...before);
+  return { state: next, effects: [...effects, { type: 'guide', zone: item.zone }] };
 }
 
 function askRecommendation(state: FlowState): Transition {
@@ -315,10 +325,10 @@ function onHeard(state: FlowState, alternatives: string[]): Transition {
     case 'help':
       return note(state, [s.help[state.phase]]);
     case 'stop':
-      // Silence; if the camera was filming it turns off too (useVoiceFlow aborts it when capturing ends).
+      // Silence; a filming or guiding camera turns off too (useVoiceFlow aborts it when the flag drops).
       return state.capturing
         ? note({ ...state, capturing: false }, [s.captureStopped], STOP_SPEECH)
-        : stay(state, STOP_SPEECH);
+        : stay({ ...state, guiding: false }, STOP_SPEECH);
     case 'slower':
     case 'faster': {
       const rate = stepRate(state.rate, command === 'faster' ? 1 : -1);
@@ -507,6 +517,11 @@ export function transition(state: FlowState, event: FlowEvent): Transition {
       if (state.phase === 'ACCESS' && !state.requestingAccess && event.access === 'granted') return askOccasion(next);
       return stay(next);
     }
+    case 'GUIDE_HINT':
+      // Directions are not what "επανάλαβε" repeats; "found" ends the guidance for this item.
+      if (!state.guiding) return stay(state);
+      if (event.hint === 'found') return note({ ...state, guiding: false }, [s.guideHints.found], earcon('done'));
+      return note(state, [s.guideHints[event.hint]]);
     case 'ACCESS_RESULT':
       if (!state.requestingAccess) return stay(state);
       if (event.granted) return askOccasion({ ...state, access: 'granted', requestingAccess: false });

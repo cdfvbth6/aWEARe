@@ -44,10 +44,10 @@ so keep it short: history goes to CHANGELOG.md.
 **Step 2: Real-time & reliability**
 - [ ] Live detection + framing hints: the "perfect photo" (B). Started early with a fast LLM on `b/live-mode`. Ultralytics YOLOE / YOLO-World, frames over
   WebSocket; brings back `bbox`, filled by the detector, never by the LLM
-- [ ] Wrinkled → "θέλει σιδέρωμα"; inside-out via seams (C). Brings back `Garment.condition`
+- [ ] Wrinkled → "θέλει σιδέρωμα"; inside-out via seams (C). Brings back `Garment.condition`. In main, not tested on real photos
 - [ ] Own dataset (Roboflow, our flat-lay photos) + fine-tune (B)
 - [ ] Low confidence → offer a volunteer video call via Jitsi Meet iframe API (D, A)
-- [ ] Hand guidance to the chosen item: MediaPipe HandLandmarker, VIDEO mode, on-device (B)
+- [ ] Hand guidance to the chosen item: MediaPipe HandLandmarker, VIDEO mode, on-device (B). In main (zone level), not tested on a phone
 
 **Step 3: Memory & native app (after the hackathon):** favorites, a note per garment, Capacitor app.
 Opt-in and on-device only (IndexedDB or SQLite + image embeddings): store embeddings + text, never images;

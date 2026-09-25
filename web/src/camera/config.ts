@@ -64,3 +64,23 @@ export const LIVE_MAX_FAILURES = 2;
 /** Live frames only need to show the framing: small and fast. Under MAX_LIVE_IMAGE_B64_CHARS in api/models.py. */
 export const LIVE_LONG_EDGE = 640;
 export const LIVE_JPEG_QUALITY = 0.7;
+
+/**
+ * Hand guidance in LOCATE. MediaPipe's hand model is a static file loaded from Google when LOCATE first
+ * guides a hand, not committed here (scripts/guard_paths.py keeps model weights out of the repo); it runs
+ * on the device and no frame leaves the phone.
+ */
+export const HAND_MODEL_URL =
+  'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+/** One hand detection this often (about 10 per second). */
+export const GUIDE_DETECT_INTERVAL_MS = 100;
+/** A moving hand needs quicker words than a camera being framed. [PROVISIONAL] */
+export const GUIDE_HINT_INTERVAL_MS = 1200;
+export const GUIDE_REPEAT_MS = 2500;
+/** No "I do not see your hand" while the camera starts and the hand comes into view. */
+export const NO_HAND_GRACE_MS = 3000;
+export const NO_HAND_REPEAT_MS = 6000;
+/** The fingertip must rest on the garment's zone this long to count as found. */
+export const FOUND_HOLD_MS = 600;
+/** Without a hand on the garment by then, the camera turns off; the spoken location still stands. */
+export const GUIDE_TIMEOUT_MS = 60_000;

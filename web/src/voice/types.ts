@@ -35,6 +35,8 @@ export type ListenFailure = 'no-speech' | 'not-allowed' | 'unsupported' | 'netwo
 /** Camera and microphone permission together; 'unknown' until the browser has said. */
 export type Access = 'unknown' | 'prompt' | 'granted' | 'denied';
 export type CaptureFailure = 'too_dark' | 'no_camera' | 'error';
+/** LOCATE: which way to move the hand to reach the garment, or 'found' once the fingertip rests on it. */
+export type GuideHint = 'left' | 'right' | 'up' | 'down' | 'noHand' | 'found';
 /** What the phone's own checks ask the user to fix while filming. */
 export type DeviceIssue = 'dark' | 'tilted' | 'shaky';
 /**

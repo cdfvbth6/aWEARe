@@ -34,9 +34,15 @@ export function pickHint(issue: GuidanceIssue | null, view: LiveView | null, spo
   return null;
 }
 
-/** Never two hints within HINT_INTERVAL_MS, and the same one again only after HINT_REPEAT_MS. */
-export function shouldSpeak(last: LastHint, hint: CaptureHint, now: number): boolean {
+/** Never two hints within `interval`, and the same one (same key) again only after `repeat`. */
+export function shouldSpeak(
+  last: LastHint,
+  key: string,
+  now: number,
+  interval = HINT_INTERVAL_MS,
+  repeat = HINT_REPEAT_MS,
+): boolean {
   if (!last) return true;
   const since = now - last.at;
-  return since >= HINT_INTERVAL_MS && (hintKey(hint) !== last.key || since >= HINT_REPEAT_MS);
+  return since >= interval && (key !== last.key || since >= repeat);
 }

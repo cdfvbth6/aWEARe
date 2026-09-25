@@ -7,8 +7,9 @@ import type {
   Inventory,
   Recommendation,
   RecommendRequest,
+  Zone,
 } from '../api/client';
-import type { Access, CaptureFailure, CaptureHint } from './types';
+import type { Access, CaptureFailure, CaptureHint, GuideHint } from './types';
 
 /** Frames of the same view from the live video, sharpest first: it sets the zones. JPEG base64, no prefix. */
 export type CaptureResult = { ok: true; framesB64: string[] } | { ok: false; reason: CaptureFailure };
@@ -25,6 +26,13 @@ export type CloseUpOptions = {
   signal: AbortSignal;
 };
 
+export type GuideOptions = {
+  /** Which way to move the hand, already rate limited; 'found' is the last one. */
+  onHint(hint: GuideHint): void;
+  /** Aborted when the flow moves on (next item, "τέλος"): the camera turns off at once. */
+  signal: AbortSignal;
+};
+
 export type VoiceDeps = {
   /** Reports the camera and microphone permission now and on every change; returns an unsubscribe. */
   watchAccess(onChange: (access: Exclude<Access, 'unknown'>) => void): () => void;
@@ -33,6 +41,9 @@ export type VoiceDeps = {
   capture(options: CaptureOptions): Promise<CaptureResult>;
   /** Care label: close-up frames, no guidance. */
   captureCloseUp(options: CloseUpOptions): Promise<CaptureResult>;
+
+  /** Guides the user's hand to `zone` with the rear camera, on the device. Rejects if it cannot start. */
+  guide(zone: Zone, options: GuideOptions): Promise<void>;
   analyze(request: AnalyzeRequest): Promise<Inventory>;
   recommend(request: RecommendRequest): Promise<Recommendation>;
   readLabel(request: CareLabelRequest): Promise<CareLabel>;

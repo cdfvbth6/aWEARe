@@ -8,6 +8,7 @@
       "formality": 3,
       "tactile_cue": "κουμπάκια στον γιακά",
       "zone": "top-left",
+      "condition": [],
       "stain": { "level": "likely", "location": "δεξί μανίκι", "kind": "καφές" },
       "cleaning_tip": "Ξέπλυνε με κρύο νερό πριν το πλύσιμο."
     },
@@ -19,6 +20,7 @@
       "formality": 3,
       "tactile_cue": "κουμπάκια στον γιακά",
       "zone": "top-right",
+      "condition": ["wrinkled"],
       "stain": { "level": "none" }
     },
     {
@@ -29,6 +31,7 @@
       "formality": 3,
       "tactile_cue": "φερμουάρ",
       "zone": "center",
+      "condition": [],
       "stain": { "level": "none" }
     },
     {
@@ -39,6 +42,7 @@
       "formality": 2,
       "tactile_cue": "χοντρό ύφασμα με ραφές",
       "zone": "bottom-left",
+      "condition": [],
       "stain": { "level": "none" }
     },
     {
@@ -49,6 +53,7 @@
       "formality": 2,
       "tactile_cue": "κορδόνια",
       "zone": "bottom-right",
+      "condition": [],
       "stain": { "level": "none" }
     }
   ],
