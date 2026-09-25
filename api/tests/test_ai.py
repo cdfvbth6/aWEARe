@@ -51,6 +51,7 @@ def replies(monkeypatch, seen):
         return output.model_validate(reply)
 
     monkeypatch.setattr(llm, "_call", fake)
+    monkeypatch.setattr(llm, "_sleep", lambda seconds: None)
     return queue
 
 
@@ -371,3 +372,20 @@ def test_stain_bad_image_never_reaches_the_model(client, replies, seen):
     response = client.post("/api/stain", json={"image_b64": "not base64!", "garment": STAINED})
     assert response.json()["code"] == "bad_image"
     assert seen == []
+
+
+def test_the_first_attempt_leaves_time_for_the_fallback_after_a_short_wait(monkeypatch):
+    timeouts, waits = [], []
+
+    def busy(system, prompt, output, model, effort, images, timeout):
+        timeouts.append(round(timeout))
+        raise AiError(ErrorCode.UPSTREAM_UNAVAILABLE)
+
+    monkeypatch.setattr(llm, "_call", busy)
+    monkeypatch.setattr(llm, "_sleep", waits.append)
+    with pytest.raises(AiError):
+        llm.complete(system="s", prompt="p", output=LlmProposal, effort="low")
+    assert timeouts[0] == round(llm.DEADLINE_S - llm.FALLBACK_RESERVE_S)
+    assert timeouts[1] >= llm.MIN_RETRY_S
+    assert waits == [llm.BACKOFF_S]
+
