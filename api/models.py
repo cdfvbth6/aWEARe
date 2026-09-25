@@ -1,4 +1,4 @@
-"""API contract v0.4: the single source of truth for request and response shapes.
+"""API contract v0.5: the single source of truth for request and response shapes.
 
 Change it only in its own PR, and in that PR regenerate web/src/api/schema.ts (npm run gen:api)
 and update api/fixtures/.
@@ -159,10 +159,22 @@ def assign_ids(detected: list[DetectedGarment]) -> list[Garment]:
     return [Garment(id=f"g{n}", **g.model_dump(exclude={"id"})) for n, g in enumerate(ordered, start=1)]
 
 
+class Weather(BaseModel):
+    """The rest of today where the user will be, from Open-Meteo. Whole degrees Celsius."""
+
+    place: str = Field(description='the place the forecast is for, named in the request lang, e.g. "Θεσσαλονίκη"')
+    now_c: int
+    min_c: int
+    max_c: int
+    evening_c: int = Field(description="around 19:00 to 22:00, or now if the evening has passed")
+    rain_prob: int = Field(ge=0, le=100, description="highest chance of rain for the rest of the day, in %")
+
+
 class Recommendation(BaseModel):
     outfit: list[str] = Field(description="garment ids from the inventory")
     rationale: str
     warnings: list[str]
+    weather: Weather | None = Field(default=None, description="set when a place was given and its forecast was found")
 
 
 class FramesRequest(BaseModel):
@@ -251,6 +263,9 @@ class RecommendRequest(BaseModel):
     occasion: str = Field(min_length=1, max_length=200)
     inventory: Inventory
     lang: Lang = "el"
+    place: str | None = Field(
+        default=None, max_length=100, description="where the user will be today, as they said it, for the weather"
+    )
 
 
 class Health(BaseModel):

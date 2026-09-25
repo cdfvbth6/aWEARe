@@ -257,6 +257,11 @@ export interface components {
              * @enum {string}
              */
             lang: "el" | "en";
+            /**
+             * Place
+             * @description where the user will be today, as they said it, for the weather
+             */
+            place?: string | null;
         };
         /** Recommendation */
         Recommendation: {
@@ -269,6 +274,8 @@ export interface components {
             rationale: string;
             /** Warnings */
             warnings: string[];
+            /** @description set when a place was given and its forecast was found */
+            weather?: components["schemas"]["Weather"] | null;
         };
         /** Stain */
         Stain: {
@@ -284,6 +291,33 @@ export interface components {
          * @enum {string}
          */
         StainLevel: "none" | "possible" | "likely";
+        /**
+         * Weather
+         * @description The rest of today where the user will be, from Open-Meteo. Whole degrees Celsius.
+         */
+        Weather: {
+            /**
+             * Place
+             * @description the place the forecast is for, named in the request lang, e.g. "Θεσσαλονίκη"
+             */
+            place: string;
+            /** Now C */
+            now_c: number;
+            /** Min C */
+            min_c: number;
+            /** Max C */
+            max_c: number;
+            /**
+             * Evening C
+             * @description around 19:00 to 22:00, or now if the evening has passed
+             */
+            evening_c: number;
+            /**
+             * Rain Prob
+             * @description highest chance of rain for the rest of the day, in %
+             */
+            rain_prob: number;
+        };
         /**
          * Zone
          * @description Where the garment lies on the surface, read row by row. No coordinates: vision models are bad at them.

@@ -72,3 +72,38 @@ def test_rules_outfit_without_the_model():
 
 def test_rules_outfit_on_an_empty_inventory():
     assert rules_outfit(Inventory(items=[], frame_issues=[]), "el", DEFAULT_RANGE).outfit == []
+
+
+def weather(evening: int = 20, low: int = 18, rain: int = 0):
+    from models import Weather
+
+    return Weather(place="Αθήνα", now_c=22, min_c=low, max_c=26, evening_c=evening, rain_prob=rain)
+
+
+def test_cool_evening_adds_the_free_jacket_and_says_why():
+    from ai.stylist import weather_rules
+    from models import Recommendation
+
+    base = Recommendation(outfit=["g2", "g4", "g5"], rationale="Ταιριάζει.", warnings=[])
+    result = weather_rules(base, INVENTORY, weather(evening=15), "el", (2, 4))
+    assert result.outfit == ["g2", "g4", "g5", "g3"]
+    assert "15 βαθμούς" in result.warnings[0]
+    assert result.weather is not None and result.weather.place == "Αθήνα"
+
+
+def test_warm_day_keeps_the_outfit_and_rain_means_umbrella():
+    from ai.stylist import weather_rules
+    from models import Recommendation
+
+    base = Recommendation(outfit=["g2", "g4", "g5"], rationale="Ταιριάζει.", warnings=[])
+    result = weather_rules(base, INVENTORY, weather(rain=70), "el", (2, 4))
+    assert result.outfit == ["g2", "g4", "g5"]
+    assert result.warnings == ["Πιθανότητα βροχής 70 τοις εκατό: πάρε και ομπρέλα."]
+
+
+def test_no_weather_changes_nothing():
+    from ai.stylist import weather_rules
+    from models import Recommendation
+
+    base = Recommendation(outfit=["g2"], rationale="", warnings=[])
+    assert weather_rules(base, INVENTORY, None, "el", (2, 4)) == base

@@ -2,7 +2,7 @@
 
 import unicodedata
 
-from models import Category, Garment, Inventory, Lang, Recommendation, StainLevel
+from models import Category, Garment, Inventory, Lang, Recommendation, StainLevel, Weather
 
 FormalityRange = tuple[int, int]
 
@@ -15,6 +15,10 @@ OCCASIONS: list[tuple[tuple[str, ...], FormalityRange]] = [
     (("γυμναστ", "τρεξ", "προπονησ", "αθλησ", "gym", "run", "workout", "sport"), (1, 2)),
 ]
 DEFAULT_RANGE: FormalityRange = (2, 4)
+
+# Weather rules [PROVISIONAL]: at or below this the evening needs a jacket; from this chance of rain, an umbrella.
+COOL_EVENING_C = 17
+RAIN_WARNING_PROB = 50
 
 STAIN_RANK = {StainLevel.NONE: 0, StainLevel.POSSIBLE: 1, StainLevel.LIKELY: 2}
 TOPS = {Category.SHIRT, Category.TSHIRT}
@@ -109,3 +113,35 @@ def rules_outfit(inventory: Inventory, lang: Lang, allowed: FormalityRange) -> R
         if wanted and candidates:
             outfit.append(_best(candidates, allowed))
     return _finish(outfit, RULES_RATIONALE[lang], lang)
+
+
+def weather_rules(
+    result: Recommendation, inventory: Inventory, weather: Weather | None, lang: Lang, allowed: FormalityRange
+) -> Recommendation:
+    """Dresses for the whole day: a jacket for a cool evening when one is free, an umbrella for likely rain.
+    Attaches the forecast so the voice can say it."""
+    if weather is None:
+        return result
+    by_id = {g.id: g for g in inventory.items}
+    outfit = [by_id[i] for i in result.outfit if i in by_id]
+    warnings = list(result.warnings)
+
+    coldest = min(weather.evening_c, weather.min_c)
+    jackets = [g for g in inventory.items if g.category == Category.JACKET and g not in outfit]
+    if coldest <= COOL_EVENING_C and jackets and not any(g.category == Category.JACKET for g in outfit):
+        jacket = _best(jackets, allowed)
+        outfit.append(jacket)
+        warnings.append(
+            f"Θα πέσει στους {coldest} βαθμούς, γι' αυτό πρόσθεσα και τη ζακέτα χρώματος {jacket.color}."
+            if lang == "el"
+            else f"It will drop to {coldest} degrees, so I added the {jacket.color} jacket."
+        )
+        if jacket.stain.level != StainLevel.NONE:
+            warnings.append(stain_warning(jacket, lang))
+    if weather.rain_prob >= RAIN_WARNING_PROB:
+        warnings.append(
+            f"Πιθανότητα βροχής {weather.rain_prob} τοις εκατό: πάρε και ομπρέλα."
+            if lang == "el"
+            else f"{weather.rain_prob} percent chance of rain: take an umbrella."
+        )
+    return Recommendation(outfit=[g.id for g in outfit], rationale=result.rationale, warnings=warnings, weather=weather)
