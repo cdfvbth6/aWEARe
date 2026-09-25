@@ -111,7 +111,9 @@ The whole flow, in the order the user meets it. Not yet ticked in the Roadmap un
 - [ ] Live detection + framing hints: the "perfect photo" (B). Started early with a fast LLM on `b/live-mode`. Ultralytics YOLOE / YOLO-World, frames over
   WebSocket; brings back `bbox`, filled by the detector, never by the LLM
 - [ ] Wrinkled → "θέλει σιδέρωμα"; inside-out via seams (C). Brings back `Garment.condition`. In main, not tested on real photos
-- [ ] Own dataset (Roboflow, our flat-lay photos) + fine-tune (B)
+- [ ] Own dataset (Roboflow, our flat-lay photos) + fine-tune (B). Started: `ml/stain_detector.ipynb` trains a
+  MediaPipe stain detector in Colab on the CC0 Fabric Stain Dataset (plus our close-ups when we have them); the app
+  tries it before the model in stain pointing once `stain_detector.tflite` is hosted. Next: run it, host the file
 - [ ] Low confidence → offer a volunteer video call via Jitsi Meet iframe API (D, A). In main as a shared meet.jit.si link (the iframe ends after 5 min), offered on "θέλω άνθρωπο" or the second miss ("όχι" to the list, or no clothes seen); not tested on a phone
 - [ ] Hand guidance to the chosen item: MediaPipe HandLandmarker, VIDEO mode, on-device (B). In main (zone level), not tested on a phone
 

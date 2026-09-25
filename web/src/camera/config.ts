@@ -100,3 +100,15 @@ export const STAIN_MOVED_REPEAT_MS = 4000;
 /** Proximity beep: every BEEP_FAR_MS when the fingertip is far, quickening to BEEP_NEAR_MS next to the stain. */
 export const BEEP_FAR_MS = 900;
 export const BEEP_NEAR_MS = 120;
+
+/**
+ * Our own stain detector (MediaPipe Model Maker, trained by ml/stain_detector.ipynb), tried on the close-up
+ * before the model is asked. The file is served from web/public/models/ once the team decides to host it there;
+ * until then the request fails and stain pointing asks the model as before. [PROVISIONAL]
+ */
+export const STAIN_MODEL_URL = '/models/stain_detector.tflite';
+/** A detection below this is ignored and the model is asked instead. Tune with ai.eval_stain. [PROVISIONAL] */
+export const STAIN_MIN_SCORE = 0.5;
+/** A detected stain is widened to at least this share of the frame, so a fingertip can rest on it. */
+export const STAIN_MIN_TARGET = 0.08;
+
