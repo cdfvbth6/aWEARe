@@ -1,4 +1,5 @@
 import { api } from './api/client';
+import { requestAccess, watchAccess } from './camera/access';
 import { capture } from './camera/video';
 import { langFromUrl } from './i18n';
 import type { VoiceDeps } from './voice/deps';
@@ -8,6 +9,8 @@ import { VoiceScreen } from './voice/VoiceScreen';
 const look = (frameB64: string) => api.live({ image_b64: frameB64 });
 
 const deps: VoiceDeps = {
+  watchAccess,
+  requestAccess,
   capture: (options) => capture(options, look),
   analyze: api.analyze,
   recommend: api.recommend,

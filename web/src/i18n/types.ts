@@ -11,6 +11,10 @@ export type Messages = {
   /** Spoken phrases the user can say; matched after normalize() in voice/commands.ts. */
   commands: Record<Command, string[]>;
 
+  /** Before the browser's permission dialog, which TalkBack then reads. */
+  accessPrompt: string;
+  /** Camera and microphone refused: how to allow them. */
+  accessDenied: string;
   askOccasion: string;
   occasionAck: (occasion: string) => string;
   captureInstructions: string;

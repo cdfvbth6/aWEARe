@@ -1,7 +1,12 @@
 # Voice & UX (A)
 
 ## App flow (`flow.ts`: pure transition function; `useVoiceFlow.ts` runs its effects)
-IDLE → ASK_OCCASION → CAPTURE → ANALYZING → CONFIRM → RECOMMEND → LOCATE → DONE
+IDLE → (ACCESS) → ASK_OCCASION → CAPTURE → ANALYZING → CONFIRM → RECOMMEND → LOCATE → DONE
+- ACCESS, only when the browser has not granted camera and microphone yet: say what is coming
+  (`accessPrompt`), wait until our speech ends, then let the browser ask once for both (`requestAccess`).
+  While its dialog is up we stay silent on purpose (no working ticks), so TalkBack reads it: the one
+  exception to "never silent for more than 2 s". Refused: `accessDenied` says how to allow it, a tap asks
+  again, and allowing it in the site settings carries on by itself (`watchAccess`). Already granted: skipped.
 - Tap = the action of the current step (speak, film, next item). Press and hold = speak a command.
 - CAPTURE: a tap films. The camera's live hints (a fix on the phone, a framing problem or the garment
   count from the live view, "recording") are spoken while filming and never change what "επανάλαβε" repeats. Leaving CAPTURE in any way turns the camera off. If too

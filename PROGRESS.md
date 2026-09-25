@@ -20,15 +20,16 @@ so keep it short: history goes to CHANGELOG.md.
 
 ## Next up (in order, each one unblocks others)
 1. C: first real run: set `ANTHROPIC_API_KEY`, run the api without `MOCK`, then take 15 to 30 photos of our own clothes with `labels.json` and run `python -m ai.eval`.
-2. B: test `b/live-mode` on the phone, with `MOCK=1` and then with a real key (`npm run dev:phone`, and `web/src/camera/dev/` to calibrate `config.ts`). Then the PRs:
-   `d/contract-frames`, `d/live-endpoint`, then `b/video-scan` and `b/live-mode`.
+2. B and A: test `a/access-voice` (it carries `b/live-mode` and `b/rear-camera`) on the phone with TalkBack:
+   the permission dialog is read, then filming, with `MOCK=1` and then with a real key (`npm run dev:phone`, and `web/src/camera/dev/` to calibrate `config.ts`). Then the PRs:
+   `d/contract-frames`, `d/live-endpoint`, then `b/video-scan`, `b/live-mode`, `b/rear-camera`, `a/access-voice`.
 3. D: paused until the team lifts it (CLAUDE.md > Deploy). Vercel deploy: create the two projects from CLAUDE.md > Deploy (api first, `MOCK=1`), then point `web/vercel.json` at the api URL if it is not `aweare-api.vercel.app`.
 4. A: phone test with TalkBack now, without deploy: api with `MOCK=1`, then `npm run dev:phone` and open the Network URL on a phone on the same Wi-Fi.
 
 ## Roadmap (current: Step 0)
 **Step 0: Core loop (demo must-have)**
 - [ ] Scaffold, Pydantic contract + fixtures, MOCK mode, HTTPS deploy (D)
-- [ ] Tap-to-talk, STT/TTS, flow state machine, "επανάλαβε" (A)
+- [ ] Tap-to-talk, STT/TTS, flow state machine, "επανάλαβε" (A). Spoken permission step on `a/access-voice`
 - [ ] Capture, brightness check, JPEG compression (B)
 - [ ] Analyze prompt (type, color, pattern, count, stains + tip); stylist with the duplicate rule (C)
 - [ ] End-to-end on a phone, eyes-free, mocks off (all)

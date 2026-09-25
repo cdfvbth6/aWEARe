@@ -4,6 +4,9 @@
   the guided scan (`scan.ts`), speaks what to fix through `onHint` (rate limits in `hints.ts`), takes the
   frames once the view is good or after `SCAN_TIMEOUT_MS`, and turns the camera off as soon as the signal
   aborts. A too dark frame returns `{ ok: false, reason: 'too_dark' }` without sending.
+- Permission (`access.ts`): `watchAccess` reads camera and microphone through the Permissions API, and
+  `requestAccess` opens both at once (one browser dialog) and closes them at once. The voice flow decides
+  when, so no dialog ever pops up in the middle of filming.
 - Live view (`live.ts`, wired in `App.tsx`): a 640 px frame to `/api/live` every 2.5 s, never two at once.
   Its framing problems and garment count become hints (`pickHint` in `hints.ts`: phone fixes first, then
   framing, then the count when it changes), and the automatic shot waits for a fresh clean view. After

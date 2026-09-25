@@ -69,19 +69,20 @@ export async function startCamera(video: HTMLVideoElement): Promise<StartResult>
 /**
  * The rear camera's stream. `exact` first: an `ideal` facing mode is only weighed against the resolution,
  * and some phones then open the selfie camera. Only a device without a rear camera (a laptop) gets the
- * second, `ideal` request; a refused permission is never asked twice.
+ * second, `ideal` request; a refused permission is never asked twice. `audio` adds the microphone, so
+ * one browser dialog asks for both.
  */
-export async function openRearStream(): Promise<MediaStream> {
+export async function openRearStream(audio = false): Promise<MediaStream> {
   const size = { width: { ideal: VIDEO_IDEAL_WIDTH }, height: { ideal: VIDEO_IDEAL_HEIGHT } };
   try {
     return await navigator.mediaDevices.getUserMedia({
-      audio: false,
+      audio,
       video: { ...size, facingMode: { exact: 'environment' } },
     });
   } catch (err) {
     if (!noRearCamera(err)) throw err;
   }
-  return navigator.mediaDevices.getUserMedia({ audio: false, video: { ...size, facingMode: { ideal: 'environment' } } });
+  return navigator.mediaDevices.getUserMedia({ audio, video: { ...size, facingMode: { ideal: 'environment' } } });
 }
 
 /** getUserMedia found no camera matching `exact: 'environment'`. */
@@ -91,7 +92,7 @@ function noRearCamera(err: unknown): boolean {
 }
 
 /** The DOMException name of a getUserMedia error, or '' for anything else. */
-function errorName(err: unknown): string {
+export function errorName(err: unknown): string {
   return typeof err === 'object' && err !== null && 'name' in err ? String(err.name) : '';
 }
 

@@ -126,3 +126,5 @@ updated if shapes changed.
 - 2026-09-25: contract v0.3, live mode: `/api/live` gets one small frame every few seconds and a fast model
   (`claude-haiku-4-5`) returns the garment count and frame issues. The capture waits for a clean frame, and
   goes on without it if live fails. [PROVISIONAL]
+- 2026-09-25: camera and microphone are asked for once, at the start, announced by voice first; no browser
+  dialog in the middle of the flow. The phone always opens the rear camera.

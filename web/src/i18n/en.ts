@@ -31,12 +31,18 @@ const ZONES: Record<Zone, string> = {
   'bottom-right': 'bottom right',
 };
 
+// How to allow camera and microphone in Chrome for Android, for a TalkBack user. [PROVISIONAL] check the
+// wording against the demo phone's Chrome.
+const ALLOW_STEPS =
+  'In Chrome, tap the icon left of the address, allow camera and microphone under Permissions, then tap the screen again.';
+
 const noun = (item: Garment) => NOUNS[item.category];
 
 export const en: Messages = {
   speechLang: 'en-US',
   buttonLabel: {
     IDLE: 'aWEARe. Start',
+    ACCESS: 'Camera and microphone access',
     ASK_OCCASION: 'Speak: say the occasion',
     CAPTURE: 'Record video',
     ANALYZING: 'Please wait, analyzing clothes',
@@ -48,6 +54,7 @@ export const en: Messages = {
   listening: 'Listening…',
   help: {
     IDLE: 'Tap the screen to start.',
+    ACCESS: 'I need access to the camera and microphone. Tap the screen and your phone will ask again.',
     ASK_OCCASION: 'Tap the screen and say the occasion, for example "work" or "night out".',
     CAPTURE:
       'Lay the clothes on a surface and hold the phone above them, screen facing you. Tap to record and hold the phone still until I say I am done. Press and hold for a command.',
@@ -67,11 +74,13 @@ export const en: Messages = {
     shoot: ['shoot', 'photo', 'take photo', 'take a photo', 'ready', 'go'],
   },
 
+  accessPrompt: 'First I need access to the camera and microphone. Your phone will ask right after this: choose allow.',
+  accessDenied: `I have no access to the camera and microphone. ${ALLOW_STEPS}`,
   askOccasion: 'What is the occasion? Tap the screen and tell me.',
   occasionAck: (occasion) => `Okay: ${occasion}.`,
   captureInstructions: 'Lay the clothes on a surface, hold the phone still above them and tap the screen.',
   tooDark: 'It is too dark. Turn on a light and tap again.',
-  noCamera: 'I cannot access the camera. Check the browser permissions.',
+  noCamera: `I cannot access the camera. ${ALLOW_STEPS}`,
   captureError: 'Recording failed. Tap again.',
   captureHints: {
     dark: 'It is dark. Turn on a light.',
@@ -131,7 +140,7 @@ export const en: Messages = {
   retryRecommend: 'Tap and say "yes" to try again.',
   didntHear: 'I did not hear you. Tap and say it again.',
   didntUnderstand: 'I did not understand. Say "help" for instructions.',
-  micDenied: 'I need access to the microphone. Check the browser permissions.',
+  micDenied: `I cannot access the microphone. ${ALLOW_STEPS}`,
   sttUnsupported: 'This browser cannot recognize speech. Please use Chrome.',
   listenError: 'I could not listen. Check the connection and tap again.',
   goodbye: 'Goodbye! I kept nothing from this session.',

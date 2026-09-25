@@ -4,6 +4,7 @@ export type { Garment, Inventory, Recommendation } from '../api/client';
 
 export type Phase =
   | 'IDLE'
+  | 'ACCESS'
   | 'ASK_OCCASION'
   | 'CAPTURE'
   | 'ANALYZING'
@@ -15,6 +16,8 @@ export type Phase =
 export type Earcon = 'listening' | 'working' | 'done' | 'error';
 export type Command = 'end' | 'repeat' | 'help' | 'yes' | 'no' | 'next' | 'shoot';
 export type ListenFailure = 'no-speech' | 'not-allowed' | 'unsupported' | 'network' | 'aborted' | 'error';
+/** Camera and microphone permission together; 'unknown' until the browser has said. */
+export type Access = 'unknown' | 'prompt' | 'granted' | 'denied';
 export type CaptureFailure = 'too_dark' | 'no_camera' | 'error';
 /** What the phone's own checks ask the user to fix while filming. */
 export type DeviceIssue = 'dark' | 'tilted' | 'shaky';
