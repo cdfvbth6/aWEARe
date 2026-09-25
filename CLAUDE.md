@@ -67,6 +67,7 @@ api/                  FastAPI, Python 3.11+
   ai/                 LLM adapter, prompts/, stylist rules, eval.py   → C
   shop/               partner catalog and offer rules (Step 4, B2B)   → D
 scripts/              check.py, check_file.py, guard_paths.py         → D
+ml/                   stain detector training notebook (Colab)        → B, C
 ```
 With 3 people: C also owns D's backend, B owns deploy.
 
@@ -173,3 +174,6 @@ updated if shapes changed.
   contract v0.15 `wear`: the kinds of occasion a garment suits, from the model. Sleepwear, or wear home alone,
   stays home whatever the model chose (a rule in code); formality 1 alone did not tell (the first eval kept
   3 in 10 everyday garments home). The kind of occasion then ranks what the rules pick, never overrules.
+- 2026-09-25: stains, Step 2 first (no own photos yet, and no fine-tuning of Sonnet or new OpenAI users): our own
+  MediaPipe detector, trained in Colab (`ml/stain_detector.ipynb`) on the CC0 Fabric Stain Dataset, tried on the
+  close-up before the model is asked. Combining it with a better Sonnet prompt (Step 1) comes later. [PROVISIONAL]
