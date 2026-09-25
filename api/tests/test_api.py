@@ -44,13 +44,6 @@ def test_recommend_returns_fixture(client: TestClient):
     assert response.json()["outfit"] == ["g2", "g4", "g5"]
 
 
-def test_without_mock_answers_typed_503():
-    client = TestClient(create_app(mock=False, origins=[]))
-    response = client.post("/api/analyze", json={"image_b64": SECRET})
-    assert response.status_code == 503
-    assert response.json() == {"code": "upstream_unavailable", "retryable": True}
-
-
 def test_oversized_body_is_bad_image_without_reading_it(client: TestClient):
     response = client.post(
         "/api/analyze",

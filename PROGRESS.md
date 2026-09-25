@@ -15,11 +15,11 @@ so keep it short: history goes to CHANGELOG.md.
 |---|---|---|---|---|
 | A | Voice & UX | Step 0: tap-to-talk, STT/TTS, flow, "επανάλαβε" | `main` | In main, talks to the `MOCK=1` api. Next: phone test with TalkBack |
 | B | Camera | Step 0: capture, brightness check, JPEG | `b-camera` | Branch created, no commits yet. Start from `web/src/camera/CLAUDE.md` |
-| C (same person as A and D, for now) | AI & stylist | Step 0: analyze prompt, stylist rules | `c/ai-core` | In progress |
+| C (same person as A and D, for now) | AI & stylist | Step 0: analyze prompt, stylist rules | `main` | Analyze, recommend and stylist rules in main, tested with a fake model (48 api tests); `eval.py` ready. Next: a real run with an API key and our own photos |
 | D (same person as A) | Backend | Step 0: scaffold, contract, MOCK mode, deploy | `main` | Contract v0.1, typed errors, check script and hooks in main. Left: HTTPS deploy |
 
 ## Next up (in order, each one unblocks others)
-1. C: `api/ai/llm.py`, analyze prompt, `stylist.py`, called from `analyze()` and `recommend()` in `api/main.py` when `MOCK` is off.
+1. C: first real run: set `ANTHROPIC_API_KEY`, run the api without `MOCK`, then take 15 to 30 photos of our own clothes with `labels.json` and run `python -m ai.eval`.
 2. B: `capture()` in `web/src/camera/`, then swap `stubCapture` in `web/src/App.tsx`.
 3. D: HTTPS deploy (Vercel for web with `VITE_API_URL`, Render or Railway for api with `MOCK=1` and `ALLOWED_ORIGINS`).
 4. A: phone test with TalkBack on the deployed URL.
@@ -56,7 +56,8 @@ volunteer network (Supabase). Needs accounts + DB, so it must be a separate opt-
 from the user's own clothes must never be influenced by sponsored content.
 
 ## Open questions
-- Demo language (el-GR vs en-US) · LLM provider · YOLOE vs LLM-only counting · MediaPipe scope.
+- Demo language (el-GR vs en-US) · YOLOE vs LLM-only counting · MediaPipe scope.
+- C: stain thresholds (0.35 / 0.7) and effort (analyze medium, recommend low) are guesses until `eval.py` has run on our photos.
 - Handwritten notes: "wrinkled / needs ironing" and "inside-out / seams" were read with some doubt, and
   "Μαζί όλα και…" was unreadable. Clarify and fix the Roadmap.
 - A: a tap takes the photo in CAPTURE and moves to the next item in LOCATE, so voice commands there need
