@@ -126,9 +126,10 @@ def test_upstream_timeout_is_a_typed_504(client, replies):
     assert response.json() == {"code": "timeout", "retryable": True}
 
 
-def test_unavailable_upstream_is_retried_once(client, replies):
+def test_unavailable_upstream_is_retried_once_on_the_fallback_model(client, replies, seen):
     replies += [AiError(ErrorCode.UPSTREAM_UNAVAILABLE), {"garments": [], "frame_issues": []}]
     assert client.post("/api/analyze", json={"images_b64": [JPEG]}).json() == {"items": [], "frame_issues": []}
+    assert [call["model"] for call in seen] == [llm.MODEL, llm.FALLBACK_MODEL]
 
 
 def test_recommend_applies_the_stylist_rules_to_the_proposal(client, replies):
@@ -267,6 +268,14 @@ def test_gemini_gets_frames_first_the_json_schema_and_the_thinking_level(monkeyp
     assert config.system_instruction == "system"
     assert config.response_json_schema == LlmProposal.model_json_schema()
     assert config.thinking_config.thinking_level == types.ThinkingLevel.LOW
+
+
+def test_gemini_is_told_a_deadline_it_accepts_while_we_wait_less(monkeypatch):
+    models = FakeModels()
+    gemini_call(monkeypatch, models)  # 5 s left
+    http = models.sent["config"].http_options
+    assert http.timeout == 5000
+    assert http.headers == {"X-Server-Timeout": "10"}
 
 
 def test_gemini_live_calls_leave_thinking_to_the_model(monkeypatch):
