@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { el } from '../i18n/el';
 import { initialState, isBusy, transition, type Effect, type FlowEvent, type FlowState } from './flow';
-import { DEMO_INVENTORY, DEMO_RECOMMENDATION } from './testData';
+import { DEMO_CARE_PLAN, DEMO_INVENTORY, DEMO_RECOMMENDATION } from './testData';
 import type { Inventory } from './types';
 
 /** Runs events in order and returns the final state plus the effects of the last event. */
@@ -118,13 +118,12 @@ describe('happy path', () => {
     ]);
   });
 
-  it('after the last item says goodbye and wipes the session', () => {
+  it('after the last item goes on to how to wash the clothes', () => {
     const { state, effects } = run([...toLocate, TAP, TAP, TAP, TAP]);
-    expect(state.phase).toBe('DONE');
-    expect(spoken(effects)).toEqual([el.allDone]);
-    expect(state.inventory).toBeNull();
-    expect(state.occasion).toBeNull();
-    expect(state.recommendation).toBeNull();
+    expect(state.phase).toBe('CARE');
+    expect(spoken(effects)).toEqual([el.careAfterOutfit]);
+    expect(find(effects, 'care')).toMatchObject({ inventory: DEMO_INVENTORY, lang: 'el' });
+    expect(isBusy(state)).toBe(true);
   });
 });
 
@@ -431,12 +430,68 @@ describe('stain pointing', () => {
     const clean = { ...DEMO_INVENTORY, items: DEMO_INVENTORY.items.filter((item) => item.stain.level === 'none') };
     const noStain = run([...toAnalyzing, { type: 'ANALYZED', requestId: 1, inventory: clean }]).state;
     expect(spoken(ask(noStain, 'λεκές').effects)).toEqual([el.stainNone]);
-    expect(spoken(ask(run(toCapture).state, 'λεκές').effects)).toEqual([el.stainNeedsList]);
+    expect(spoken(ask(run(toCapture).state, 'λεκές').effects)).toEqual([el.needsInventory]);
   });
 
   it('ignores a late event from a session that was stopped', () => {
     const toGarment = ask(confirming(), 'λεκές').state;
     const back = ask(toGarment, 'όχι').state;
     expect(run([{ type: 'STAIN_LOCATED', kind: null, tip: null }], back).effects).toEqual([]);
+  });
+});
+
+describe('care', () => {
+  const toCareLoading = [...toLocate, TAP, TAP, TAP, TAP];
+  const cared = () => {
+    const loading = run(toCareLoading).state;
+    return run([{ type: 'CARED', requestId: loading.pendingRequest!, plan: DEMO_CARE_PLAN }], loading);
+  };
+  const ask = (state: FlowState, ...words: string[]) => run([{ type: 'LONG_PRESS' }, heard(...words)], state);
+
+  it('first says the label has the last word, then the first garment, stain and all, and guides the hand', () => {
+    const { state, effects } = cared();
+    const [g1] = DEMO_INVENTORY.items; // the stained shirt
+    const care = DEMO_CARE_PLAN.garments[0];
+    expect(spoken(effects)).toEqual([el.careLabelNote, el.careItem(g1, care), el.careStain(care), el.careFindStain]);
+    expect(find(effects, 'guide')).toEqual({ type: 'guide', zone: g1.zone });
+    expect(state.care).toMatchObject({ step: 'item', index: 0 });
+  });
+
+  it('a tap moves to the next garment, and after the last one come the loads, then goodbye', () => {
+    let { state } = cared();
+    for (let i = 1; i < DEMO_CARE_PLAN.garments.length; i++) {
+      const next = run([TAP], state);
+      expect(spoken(next.effects)[0]).toBe(el.careItem(DEMO_INVENTORY.items[i], DEMO_CARE_PLAN.garments[i]));
+      state = next.state;
+    }
+    const loads = run([TAP], state);
+    expect(spoken(loads.effects)).toEqual(el.careLoads(DEMO_CARE_PLAN, DEMO_INVENTORY.items));
+    const done = run([TAP], loads.state);
+    expect(done.state.phase).toBe('DONE');
+    expect(spoken(done.effects)).toEqual([el.allDone]);
+    expect(done.state.inventory).toBeNull();
+    expect(done.state.care).toBeNull();
+  });
+
+  it('"βρες τον λεκέ" in CARE finds the stain of the garment being talked about, then comes back', () => {
+    const { state } = cared(); // on g1, the stained shirt
+    const stain = ask(state, 'βρες τον λεκέ');
+    expect(stain.state.stain).toMatchObject({ garment: { id: 'g1' }, returnTo: 'CARE' });
+    const back = ask(stain.state, 'όχι');
+    expect(back.state.phase).toBe('CARE');
+    expect(back.state.care).toMatchObject({ step: 'item', index: 0 });
+  });
+
+  it('"πλύσιμο" starts it from any step with an inventory', () => {
+    const { state, effects } = ask(run(toConfirm).state, 'πλύσιμο');
+    expect(state.phase).toBe('CARE');
+    expect(spoken(effects)).toEqual([el.careIntro]);
+  });
+
+  it('a failed plan says so, and a tap asks again', () => {
+    const loading = run(toCareLoading).state;
+    const failed = run([{ type: 'CARE_FAILED', requestId: loading.pendingRequest!, code: 'timeout' }], loading);
+    expect(spoken(failed.effects)).toEqual([`${el.failures.timeout} ${el.careRetry}`]);
+    expect(find(run([TAP], failed.state).effects, 'care')).toBeDefined();
   });
 });

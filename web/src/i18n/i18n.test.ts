@@ -66,3 +66,41 @@ describe('langFromUrl', () => {
     expect(langFromUrl('')).toBe('el');
   });
 });
+
+describe('care', () => {
+  const care = {
+    id: 'g1', machine_washable: true, wash_group: 'light', temperature_c: 40, detergent: 'color', iron: 'medium',
+    scrub_stain: false, stain_care: 'Βάλε λίγο υγρό πιάτων.',
+  } as const;
+
+  it('fits the pronoun to the garment and says temperatures in words', () => {
+    const shirt = garment('g1', 'shirt', 'γαλάζιο', { zone: 'top-right' });
+    expect(el.careItem(shirt, care)).toBe(
+      'Το πουκάμισο, γαλάζιο, είναι πάνω δεξιά. Βάλ\' το στο πλυντήριο στους σαράντα με απορρυπαντικό για χρωματιστά, ' +
+        'μαζί με τα ανοιχτόχρωμα, και θέλει ένα σιδέρωμα σε μέτρια θερμοκρασία.',
+    );
+    expect(el.careItem(garment('g2', 'tshirt', 'λευκή'), care)).toContain("Βάλ' τη στο πλυντήριο");
+    expect(el.careItem(garment('g5', 'shoes', 'λευκά'), { ...care, machine_washable: false })).toContain(
+      'Δεν τα βάζουμε στο πλυντήριο',
+    );
+  });
+
+  it('says whether to rub the stain after how to treat it', () => {
+    expect(el.careStain(care)).toBe('Βάλε λίγο υγρό πιάτων. Μην τον τρίψεις: πίεσέ τον απαλά με ένα πανί.');
+    expect(el.careStain({ ...care, scrub_stain: true })).toContain('Μπορείς να τον τρίψεις απαλά.');
+  });
+
+  it('warns never to mix whites with darks only when both are there', () => {
+    const items = DEMO_INVENTORY.items;
+    const warning = 'Και να θυμάσαι: τα λευκά ποτέ μαζί με σκούρα ή χρωματιστά, γιατί ξεβάφουν.';
+    const mixed = {
+      garments: [],
+      loads: [
+        { group: 'white', temperature_c: 40, garment_ids: ['g5'] },
+        { group: 'dark', temperature_c: 30, garment_ids: ['g4'] },
+      ],
+    } as const;
+    expect(el.careLoads(mixed as never, items)).toContain(warning);
+    expect(el.careLoads({ garments: [], loads: [mixed.loads[1]] } as never, items)).not.toContain(warning);
+  });
+});

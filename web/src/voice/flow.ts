@@ -1,6 +1,6 @@
 // The app flow as a pure transition function: (state, event) → (state, effects).
 // useVoiceFlow runs the effects (speech, mic, camera, api), so everything here is testable without a browser.
-import type { FailureCode, Zone } from '../api/client';
+import type { CarePlan, FailureCode, GarmentCare, Zone } from '../api/client';
 import { strings, type Lang } from '../i18n';
 import { matchCommand } from './commands';
 import type {
@@ -46,6 +46,15 @@ export type FlowState = {
   rejections: number;
   /** STAIN: pointing at one garment's stain, then back where the user was. Null outside STAIN. */
   stain: StainState | null;
+  /** CARE: how to wash each garment, one at a time, then the machine loads. Kept while STAIN interrupts it. */
+  care: CareState | null;
+};
+
+export type CareState = {
+  /** Waiting for the plan, on garment `index`, telling the loads, or the plan failed (a tap asks again). */
+  step: 'loading' | 'item' | 'loads' | 'failed';
+  plan: CarePlan | null;
+  index: number;
 };
 
 export type StainState = {
@@ -81,6 +90,8 @@ export type FlowEvent =
   | { type: 'STAIN_LOCATED'; kind: string | null; tip: string | null }
   | { type: 'STAIN_HINT'; hint: GuideHint | 'moved' }
   | { type: 'STAIN_ENDED'; outcome: StainOutcome }
+  | { type: 'CARED'; requestId: number; plan: CarePlan }
+  | { type: 'CARE_FAILED'; requestId: number; code: FailureCode }
   | { type: 'CALL_SHARED' }
   | { type: 'CALL_SHARE_FAILED'; reason: 'cancelled' | 'unsupported' };
 
@@ -102,12 +113,13 @@ export type Effect =
   /** Runs once the speech queue is empty. */
   | { type: 'joinCall' }
   | { type: 'analyze'; requestId: number; framesB64: string[]; lang: Lang }
-  | { type: 'recommend'; requestId: number; occasion: string; inventory: Inventory; lang: Lang };
+  | { type: 'recommend'; requestId: number; occasion: string; inventory: Inventory; lang: Lang }
+  | { type: 'care'; requestId: number; inventory: Inventory; lang: Lang };
 
 export type Transition = { state: FlowState; effects: Effect[] };
 
 // "call" before "help": "βοήθεια από άνθρωπο" asks for a person.
-const GLOBAL_COMMANDS: readonly Command[] = ['end', 'call', 'stain', 'repeat', 'help'];
+const GLOBAL_COMMANDS: readonly Command[] = ['end', 'call', 'stain', 'care', 'repeat', 'help'];
 const PHASE_COMMANDS: Partial<Record<Phase, readonly Command[]>> = {
   CAPTURE: ['shoot'],
   CONFIRM: ['no', 'yes'],
@@ -137,6 +149,7 @@ export function initialState(lang: Lang, seq = 0, access: Access = 'unknown'): F
     callStep: 'offer',
     rejections: 0,
     stain: null,
+    care: null,
   };
 }
 
@@ -184,7 +197,8 @@ function nextItem(state: FlowState, ...before: Effect[]): Transition {
   const s = strings(state.lang);
   const items = outfitItems(state);
   const index = state.locateIndex + 1;
-  if (index >= items.length) return finish(state, s.allDone, ...before);
+  // Dressed: carry on with how to wash every garment ("τέλος" stops it).
+  if (index >= items.length) return startCare({ ...state, guiding: false }, s.careAfterOutfit, ...before);
   const item = items[index];
   const { state: next, effects } = prompt({ ...state, locateIndex: index, guiding: true }, [s.locateItem(item)], ...before);
   return { state: next, effects: [...effects, { type: 'guide', zone: item.zone }] };
@@ -244,9 +258,14 @@ function startStain(state: FlowState): Transition {
   const s = strings(state.lang);
   if (isBusy(state)) return note(state, [s.stillWorking]);
   const items = state.inventory?.items;
-  if (!items) return note(state, [s.stainNeedsList], earcon('error'));
+  if (!items) return note(state, [s.needsInventory], earcon('error'));
   const stained = items.filter((item) => item.stain.level !== 'none');
-  const garment = stained.find((item) => item.stain.level === 'likely') ?? stained[0];
+  // In CARE, the garment being talked about; otherwise the likeliest stain.
+  const current = careGarment(state);
+  const garment =
+    current && current.stain.level !== 'none'
+      ? current
+      : (stained.find((item) => item.stain.level === 'likely') ?? stained[0]);
   if (!garment) return note(state, [s.stainNone]);
   const returnTo = state.stain?.returnTo ?? state.phase;
   const next: FlowState = {
@@ -308,6 +327,68 @@ function onStainEnded(state: FlowState, stain: StainState, outcome: StainOutcome
   return note(stainStep(state, stain, 'ready'), [messages[outcome]], earcon('error'));
 }
 
+/** CARE: ask for the plan. From the end of LOCATE, or "πλύσιμο" at any step with an inventory. */
+function startCare(state: FlowState, text: string, ...before: Effect[]): Transition {
+  const s = strings(state.lang);
+  if (isBusy(state)) return note(state, [s.stillWorking]);
+  if (!state.inventory) return note(state, [s.needsInventory], earcon('error'));
+  const requestId = state.seq + 1;
+  const next: FlowState = {
+    ...state,
+    phase: 'CARE',
+    capturing: false,
+    guiding: false,
+    stain: null,
+    care: { step: 'loading', plan: null, index: -1 },
+    seq: requestId,
+    pendingRequest: requestId,
+  };
+  const { state: after, effects } = prompt(next, [text], ...before, earcon('working'));
+  return { state: after, effects: [...effects, { type: 'care', requestId, inventory: state.inventory, lang: state.lang }] };
+}
+
+/** The garment CARE is on, if any. */
+function careGarment(state: FlowState): Garment | null {
+  const care = state.care;
+  const id = care?.step === 'item' ? care.plan?.garments[care.index]?.id : undefined;
+  return state.inventory?.items.find((item) => item.id === id) ?? null;
+}
+
+/** Garment `index` of the plan: how to wash it, the stain if any, and the hand guided to it. */
+function careItem(state: FlowState, plan: CarePlan, index: number, ...before: Effect[]): Transition {
+  const s = strings(state.lang);
+  const advice: GarmentCare | undefined = plan.garments[index];
+  const garment = state.inventory?.items.find((item) => item.id === advice?.id);
+  if (!advice || !garment) return careLoads({ ...state, guiding: false }, plan, ...before);
+  const texts = [s.careItem(garment, advice)];
+  if (advice.stain_care) texts.push(s.careStain(advice), s.careFindStain);
+  const next: FlowState = { ...state, guiding: true, care: { step: 'item', plan, index } };
+  const { state: after, effects } = prompt(next, texts, ...before);
+  return { state: after, effects: [...effects, { type: 'guide', zone: garment.zone }] };
+}
+
+/** After the last garment: which ones go in the machine together, and what never mixes. */
+function careLoads(state: FlowState, plan: CarePlan, ...before: Effect[]): Transition {
+  const s = strings(state.lang);
+  const items = state.inventory?.items ?? [];
+  const next: FlowState = { ...state, guiding: false, care: { step: 'loads', plan, index: plan.garments.length } };
+  return prompt(next, s.careLoads(plan, items), ...before, earcon('done'));
+}
+
+function onCareTap(state: FlowState, care: CareState): Transition {
+  const s = strings(state.lang);
+  switch (care.step) {
+    case 'loading':
+      return note(state, [s.stillWorking], STOP_SPEECH);
+    case 'failed':
+      return startCare(state, s.careIntro, STOP_SPEECH);
+    case 'item':
+      return care.plan ? careItem(state, care.plan, care.index + 1, STOP_SPEECH) : stay(state, STOP_SPEECH);
+    case 'loads':
+      return finish(state, s.allDone, STOP_SPEECH);
+  }
+}
+
 function hintText(lang: Lang, hint: CaptureHint): string {
   const s = strings(lang);
   switch (hint.kind) {
@@ -349,6 +430,8 @@ function onTap(state: FlowState): Transition {
       return nextItem(state, STOP_SPEECH);
     case 'STAIN':
       return state.stain ? onStainTap(state, state.stain) : stay(state, STOP_SPEECH);
+    case 'CARE':
+      return state.care ? onCareTap(state, state.care) : stay(state, STOP_SPEECH);
     case 'CALL':
       if (state.callStep === 'sharing') return stay(state, STOP_SPEECH);
       if (state.callStep === 'shared') {
@@ -383,6 +466,8 @@ function onHeard(state: FlowState, alternatives: string[]): Transition {
       return offerCall(state, s.callOffer);
     case 'stain':
       return startStain(state);
+    case 'care':
+      return state.phase === 'CARE' ? note(state, state.lastSpoken) : startCare(state, s.careIntro);
     case 'no': {
       if (state.phase === 'STAIN' && state.stain) return leaveStain(state, state.stain);
       const rejections = state.phase === 'CONFIRM' ? state.rejections + 1 : state.rejections;
@@ -564,6 +649,21 @@ export function transition(state: FlowState, event: FlowEvent): Transition {
     case 'STAIN_ENDED':
       if (!state.stain || !isPointingStain(state)) return stay(state);
       return onStainEnded(state, state.stain, event.outcome);
+    case 'CARED': {
+      if (!waitingFor('CARE', event.requestId)) return stay(state);
+      const next: FlowState = { ...state, pendingRequest: null };
+      if (event.plan.garments.length === 0) return finish(next, s.allDone);
+      const first = careItem(next, event.plan, 0);
+      // The care label has the last word: said once, before the first garment.
+      return { ...first, effects: [{ type: 'speak', texts: [s.careLabelNote] }, ...first.effects] };
+    }
+    case 'CARE_FAILED':
+      if (!waitingFor('CARE', event.requestId)) return stay(state);
+      return note(
+        { ...state, pendingRequest: null, care: { step: 'failed', plan: null, index: -1 } },
+        [`${s.failures[event.code]} ${s.careRetry}`],
+        earcon('error'),
+      );
     case 'CALL_SHARED':
       if (state.phase !== 'CALL' || state.callStep !== 'sharing') return stay(state);
       return prompt({ ...state, callStep: 'shared' }, [s.callShared], earcon('done'));
@@ -583,7 +683,11 @@ export function transition(state: FlowState, event: FlowEvent): Transition {
 
 /** Phases where the app is waiting on the backend and must keep making sound (golden rule 3). */
 export const isBusy = (state: FlowState) =>
-  state.capturing || state.phase === 'ANALYZING' || state.phase === 'RECOMMEND' || state.stain?.step === 'locating';
+  state.capturing ||
+  state.phase === 'ANALYZING' ||
+  state.phase === 'RECOMMEND' ||
+  state.stain?.step === 'locating' ||
+  state.care?.step === 'loading';
 
 /** A stain pointing camera session should be running: useVoiceFlow aborts it as soon as this turns false. */
 export const isPointingStain = (state: FlowState) =>

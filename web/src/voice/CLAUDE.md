@@ -1,7 +1,7 @@
 # Voice & UX (A)
 
 ## App flow (`flow.ts`: pure transition function; `useVoiceFlow.ts` runs its effects)
-IDLE → (ACCESS) → ASK_OCCASION → CAPTURE → ANALYZING → CONFIRM → RECOMMEND → LOCATE → DONE
+IDLE → (ACCESS) → ASK_OCCASION → CAPTURE → ANALYZING → CONFIRM → RECOMMEND → LOCATE → CARE → DONE
 - ACCESS, only when the browser has not granted camera and microphone yet: say what is coming
   (`accessPrompt`), wait until our speech ends, then let the browser ask once for both (`requestAccess`).
   While its dialog is up we stay silent on purpose (no working ticks), so TalkBack reads it: the one
@@ -16,6 +16,11 @@ IDLE → (ACCESS) → ASK_OCCASION → CAPTURE → ANALYZING → CONFIRM → REC
   A garment's condition follows as a hedged second sentence: "Ίσως θέλει σιδέρωμα."
   Each item also starts hand guidance (after the speech ends): directions until "Εκεί είναι", which
   ends it. Guidance is extra help: if it cannot start, the spoken location still stands.
+- CARE, after the last item of LOCATE, or on "πλύσιμο" at any step with an inventory: `/api/care`, then
+  "the care label has the last word" once, and every garment one at a time: where it is (hand guidance
+  to its zone), temperature, detergent, colour group and ironing; for a stain, how to treat it, whether to
+  rub it, and "βρες τον λεκέ" to point at it (STAIN comes back to CARE). After the last garment the loads,
+  and "never whites with darks or colours" when both are there. A tap moves on; "τέλος" stops.
 - STAIN, on "βρες τον λεκέ" whenever there is an inventory (not while the backend works): hand guidance to
   the stained garment's zone (a tap skips it), "κράτα το κινητό… και πάτα", a tap takes the close-up
   (`camera/stain.ts`), "Ψάχνω τον λεκέ…" with working ticks, then directions and a quickening `near`
@@ -39,4 +44,6 @@ IDLE → (ACCESS) → ASK_OCCASION → CAPTURE → ANALYZING → CONFIRM → REC
 - Numbers are spoken as words with the right gender: Greek TTS reads "3 μπλούζες" as "τρία μπλούζες".
 - Read counts grouped: "Βλέπω επτά ρούχα: τρεις μπλούζες, δύο παντελόνια και δύο ζακέτες."
 - Never comment on the user's body or appearance.
+- Tone: natural and warm, like a friend helping out, speaking to the user directly. Never gendered words for
+  the user ("Ντύθηκες, μπράβο!", not "Έτοιμος!"); garments get their own pronoun ("βάλ' το", "βάλ' τη").
 - Earcons are synthesized in `earcons.ts`; recorded ones would go in `web/public/sounds/`.

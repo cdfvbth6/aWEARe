@@ -1,4 +1,4 @@
-import type { Category, Condition, Garment, Zone } from '../api/client';
+import type { Category, Condition, Detergent, Garment, GarmentCare, Iron, WashGroup, Zone } from '../api/client';
 import { capitalize, groupByCategory, joinList } from './format';
 import type { Messages } from './types';
 
@@ -8,26 +8,28 @@ type Noun = {
   bare: string; // in a list: "πουκάμισο γαλάζιο"
   the: string; // with article: "το πουκάμισο"
   at: string; // "στο πουκάμισο"
+  it: 'το' | 'τη' | 'τα'; // "βάλ' το"
   gender: 'n' | 'f';
 };
 
 const NOUNS: Record<Category, Noun> = {
-  shirt: { one: 'πουκάμισο', many: 'πουκάμισα', bare: 'πουκάμισο', the: 'το πουκάμισο', at: 'στο πουκάμισο', gender: 'n' },
-  tshirt: { one: 'μπλούζα', many: 'μπλούζες', bare: 'μπλούζα', the: 'η μπλούζα', at: 'στη μπλούζα', gender: 'f' },
-  trousers: { one: 'παντελόνι', many: 'παντελόνια', bare: 'παντελόνι', the: 'το παντελόνι', at: 'στο παντελόνι', gender: 'n' },
-  jeans: { one: 'τζιν', many: 'τζιν', bare: 'τζιν', the: 'το τζιν', at: 'στο τζιν', gender: 'n' },
-  jacket: { one: 'ζακέτα', many: 'ζακέτες', bare: 'ζακέτα', the: 'η ζακέτα', at: 'στη ζακέτα', gender: 'f' },
-  dress: { one: 'φόρεμα', many: 'φορέματα', bare: 'φόρεμα', the: 'το φόρεμα', at: 'στο φόρεμα', gender: 'n' },
-  skirt: { one: 'φούστα', many: 'φούστες', bare: 'φούστα', the: 'η φούστα', at: 'στη φούστα', gender: 'f' },
+  shirt: { one: 'πουκάμισο', many: 'πουκάμισα', bare: 'πουκάμισο', the: 'το πουκάμισο', at: 'στο πουκάμισο', it: 'το', gender: 'n' },
+  tshirt: { one: 'μπλούζα', many: 'μπλούζες', bare: 'μπλούζα', the: 'η μπλούζα', at: 'στη μπλούζα', it: 'τη', gender: 'f' },
+  trousers: { one: 'παντελόνι', many: 'παντελόνια', bare: 'παντελόνι', the: 'το παντελόνι', at: 'στο παντελόνι', it: 'το', gender: 'n' },
+  jeans: { one: 'τζιν', many: 'τζιν', bare: 'τζιν', the: 'το τζιν', at: 'στο τζιν', it: 'το', gender: 'n' },
+  jacket: { one: 'ζακέτα', many: 'ζακέτες', bare: 'ζακέτα', the: 'η ζακέτα', at: 'στη ζακέτα', it: 'τη', gender: 'f' },
+  dress: { one: 'φόρεμα', many: 'φορέματα', bare: 'φόρεμα', the: 'το φόρεμα', at: 'στο φόρεμα', it: 'το', gender: 'n' },
+  skirt: { one: 'φούστα', many: 'φούστες', bare: 'φούστα', the: 'η φούστα', at: 'στη φούστα', it: 'τη', gender: 'f' },
   shoes: {
     one: 'ζευγάρι παπούτσια',
     many: 'ζευγάρια παπούτσια',
     bare: 'παπούτσια',
     the: 'τα παπούτσια',
     at: 'στα παπούτσια',
+    it: 'τα',
     gender: 'n',
   },
-  other: { one: 'άλλο ρούχο', many: 'άλλα ρούχα', bare: 'ρούχο', the: 'το ρούχο', at: 'στο ρούχο', gender: 'n' },
+  other: { one: 'άλλο ρούχο', many: 'άλλα ρούχα', bare: 'ρούχο', the: 'το ρούχο', at: 'στο ρούχο', it: 'το', gender: 'n' },
 };
 
 // Words, not digits: Greek TTS reads "3 μπλούζες" as "τρία μπλούζες".
@@ -64,6 +66,29 @@ const CONDITIONS: Record<Condition, string> = {
 
 const noun = (item: Garment) => NOUNS[item.category];
 
+// CARE. Temperatures as words, as for counts; everything worded to fit any gender of garment and of user.
+const DEGREES: Record<GarmentCare['temperature_c'], string> = { 20: 'είκοσι', 30: 'τριάντα', 40: 'σαράντα', 60: 'εξήντα' };
+const DETERGENT: Record<Detergent, string> = {
+  white: 'απορρυπαντικό για λευκά',
+  color: 'απορρυπαντικό για χρωματιστά',
+  dark: 'απορρυπαντικό για σκούρα',
+  delicate: 'ήπιο απορρυπαντικό για ευαίσθητα',
+  regular: 'το απορρυπαντικό που έχεις',
+};
+const GROUP: Record<WashGroup, { with: string; name: string }> = {
+  white: { with: 'τα λευκά', name: 'Τα λευκά' },
+  light: { with: 'τα ανοιχτόχρωμα', name: 'Τα ανοιχτόχρωμα' },
+  color: { with: 'τα χρωματιστά', name: 'Τα χρωματιστά' },
+  dark: { with: 'τα σκούρα', name: 'Τα σκούρα' },
+};
+const IRON: Record<Iron, string> = {
+  none: 'και δεν θέλει σιδέρωμα',
+  low: 'και θέλει ένα σιδέρωμα σε χαμηλή θερμοκρασία',
+  medium: 'και θέλει ένα σιδέρωμα σε μέτρια θερμοκρασία',
+  high: 'και θέλει ένα σιδέρωμα σε υψηλή θερμοκρασία',
+};
+const named = (item: Garment) => `${noun(item).bare} ${item.color}`;
+
 export const el: Messages = {
   speechLang: 'el-GR',
   buttonLabel: {
@@ -76,6 +101,7 @@ export const el: Messages = {
     RECOMMEND: 'Περίμενε, ετοιμάζω πρόταση',
     LOCATE: 'Επόμενο ρούχο',
     STAIN: 'Εύρεση λεκέ',
+    CARE: 'Επόμενο ρούχο για πλύσιμο',
     CALL: 'Βιντεοκλήση με άνθρωπο',
     DONE: 'Ξεκίνα από την αρχή',
   },
@@ -91,6 +117,7 @@ export const el: Messages = {
     RECOMMEND: 'Ετοιμάζω την πρόταση, περίμενε λίγο.',
     LOCATE: 'Πάτα για το επόμενο ρούχο. Κράτα πατημένο και πες «επανάλαβε» ή «τέλος».',
     STAIN: 'Πάτα για το επόμενο βήμα της εύρεσης του λεκέ. Κράτα πατημένο και πες «όχι» για να σταματήσουμε.',
+    CARE: 'Πάτα για το επόμενο ρούχο. Αν έχει λεκέ, κράτα πατημένο και πες «βρες τον λεκέ», και πες «τέλος» όποτε θες να σταματήσουμε.',
     CALL: 'Πάτα για να στείλεις σε κάποιον δικό σου σύνδεσμο για βιντεοκλήση. Κράτα πατημένο και πες «όχι» για να συνεχίσουμε χωρίς κλήση.',
     DONE: 'Πάτα την οθόνη για να ξεκινήσουμε από την αρχή.',
   },
@@ -102,6 +129,7 @@ export const el: Messages = {
     // Not "βιντεοκλήση": "ντύνομαι για βιντεοκλήση" is an occasion.
     call: ['εθελοντής', 'εθελοντή', 'άνθρωπο', 'άνθρωπος'],
     stain: ['λεκέ', 'λεκές', 'λεκέδες'],
+    care: ['πλύσιμο', 'πλυντήριο', 'φροντίδα'],
     yes: ['ναι', 'σωστά', 'εντάξει', 'μάλιστα', 'οκ', 'οκέι'],
     no: ['όχι', 'λάθος', 'όχι σωστά'],
     next: ['επόμενο', 'επόμενο ρούχο', 'το βρήκα', 'βρήκα', 'πάμε', 'συνέχισε'],
@@ -170,7 +198,7 @@ export const el: Messages = {
     noHand: 'Δεν βλέπω το χέρι σου. Άπλωσέ το κάτω από το κινητό.',
     found: 'Εκεί είναι. Πάτα για το επόμενο.',
   },
-  stainNeedsList: 'Πρώτα χρειάζομαι λήψη των ρούχων.',
+  needsInventory: 'Πρώτα χρειάζομαι λήψη των ρούχων.',
   stainNone: 'Δεν είδα λεκέ στα ρούχα.',
   stainIntro: (item) =>
     `Ο λεκές είναι ${noun(item).at}, ${item.color}${item.stain.location ? `: ${item.stain.location}` : ''}. Θα οδηγήσω το χέρι σου στο ρούχο.`,
@@ -182,6 +210,40 @@ export const el: Messages = {
   stainNotFound: 'Δεν βρίσκω τον λεκέ σε αυτή την εικόνα. Πάτα για να ξαναδοκιμάσω.',
   stainTimeout: 'Σταμάτησα την καθοδήγηση. Πάτα για να ξαναψάξω τον λεκέ.',
   stainError: 'Η εύρεση του λεκέ δεν πέτυχε. Πάτα για να ξαναδοκιμάσω.',
+  careAfterOutfit: 'Ντύθηκες, μπράβο! Αν θες, πάμε τώρα τα ρούχα ένα ένα για το πλύσιμο: ετοιμάζω τις οδηγίες.',
+  careIntro: 'Πάμε τα ρούχα ένα ένα για το πλύσιμο. Μια στιγμή να ετοιμάσω τις οδηγίες…',
+  careLabelNote: 'Μια μικρή σημείωση πριν ξεκινήσουμε: αν η ετικέτα κάποιου ρούχου λέει κάτι άλλο, κάνε ό,τι λέει η ετικέτα.',
+  careItem: (item, care) => {
+    const n = noun(item);
+    const where = `${capitalize(n.the)}, ${item.color}, είναι ${ZONES[item.zone]}.`;
+    if (!care.machine_washable) return `${where} Δεν ${n.it} βάζουμε στο πλυντήριο: καθάρισέ ${n.it} με ένα υγρό πανί.`;
+    const wash = `στους ${DEGREES[care.temperature_c]} με ${DETERGENT[care.detergent]}, μαζί με ${GROUP[care.wash_group].with}`;
+    return `${where} Βάλ' ${n.it} στο πλυντήριο ${wash}, ${IRON[care.iron]}.`;
+  },
+  careStain: (care) => {
+    const rub =
+      care.scrub_stain === null ? '' : care.scrub_stain ? ' Μπορείς να τον τρίψεις απαλά.' : ' Μην τον τρίψεις: πίεσέ τον απαλά με ένα πανί.';
+    return `${care.stain_care ?? ''}${rub}`;
+  },
+  careFindStain: 'Αν θες να σε οδηγήσω ως τον λεκέ, κράτα πατημένο και πες «βρες τον λεκέ».',
+  careLoads: (plan, items) => {
+    const names = (ids: string[]) =>
+      ids.flatMap((id) => items.filter((item) => item.id === id).map(named));
+    const texts = ['Και τώρα, πώς τα χωρίζεις στο πλυντήριο.'];
+    for (const load of plan.loads) {
+      texts.push(`${GROUP[load.group].name} μαζί, στους ${DEGREES[load.temperature_c]}: ${joinList(names(load.garment_ids), 'και')}.`);
+    }
+    const outside = names(plan.garments.filter((care) => !care.machine_washable).map((care) => care.id));
+    if (outside.length) texts.push(`Εκτός πλυντηρίου μένουν: ${joinList(outside, 'και')}.`);
+    const groups = new Set(plan.loads.map((load) => load.group));
+    const whites = groups.has('white') || groups.has('light');
+    if (whites && (groups.has('dark') || groups.has('color'))) {
+      texts.push('Και να θυμάσαι: τα λευκά ποτέ μαζί με σκούρα ή χρωματιστά, γιατί ξεβάφουν.');
+    }
+    texts.push('Πες «επανάλαβε» αν θες να τα ξανακούσεις, ή πάτα για να κλείσουμε.');
+    return texts;
+  },
+  careRetry: 'Πάτα για να ξαναδοκιμάσω, ή πες «τέλος».',
   callOffer:
     'Μπορώ να στείλω σε κάποιον δικό σου σύνδεσμο για βιντεοκλήση, να δει τα ρούχα μαζί σου. Πάτα για να διαλέξεις σε ποιον.',
   callOfferAfterRejections:

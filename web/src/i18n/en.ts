@@ -1,4 +1,4 @@
-import type { Category, Condition, Garment, Zone } from '../api/client';
+import type { Category, Condition, Detergent, Garment, Iron, WashGroup, Zone } from '../api/client';
 import { capitalize, groupByCategory, joinList } from './format';
 import type { Messages } from './types';
 
@@ -44,6 +44,28 @@ const CONDITIONS: Record<Condition, string> = {
 
 const noun = (item: Garment) => NOUNS[item.category];
 
+// CARE.
+const DETERGENT: Record<Detergent, string> = {
+  white: 'detergent for whites',
+  color: 'detergent for colours',
+  dark: 'detergent for darks',
+  delicate: 'a gentle detergent for delicates',
+  regular: 'your usual detergent',
+};
+const GROUP: Record<WashGroup, { with: string; name: string }> = {
+  white: { with: 'the whites', name: 'The whites' },
+  light: { with: 'the light colours', name: 'The light colours' },
+  color: { with: 'the colours', name: 'The colours' },
+  dark: { with: 'the darks', name: 'The darks' },
+};
+const IRON: Record<Iron, string> = {
+  none: 'and it needs no ironing',
+  low: 'and give it a quick iron on low',
+  medium: 'and give it an iron on medium',
+  high: 'and give it an iron on high',
+};
+const named = (item: Garment) => `the ${item.color} ${noun(item).bare}`;
+
 export const en: Messages = {
   speechLang: 'en-US',
   buttonLabel: {
@@ -56,6 +78,7 @@ export const en: Messages = {
     RECOMMEND: 'Please wait, preparing a suggestion',
     LOCATE: 'Next item',
     STAIN: 'Find the stain',
+    CARE: 'Next item to wash',
     CALL: 'Video call with a person',
     DONE: 'Start over',
   },
@@ -71,6 +94,7 @@ export const en: Messages = {
     RECOMMEND: 'Preparing the suggestion, one moment.',
     LOCATE: 'Tap for the next item. Press and hold and say "repeat" or "end".',
     STAIN: 'Tap for the next step of finding the stain. Press and hold and say "no" to stop.',
+    CARE: 'Tap for the next item. If it has a stain, press and hold and say "find the stain", and say "end" whenever you want to stop.',
     CALL: 'Tap to send a video call link to someone you know. Press and hold and say "no" to go on without a call.',
     DONE: 'Tap the screen to start over.',
   },
@@ -81,6 +105,7 @@ export const en: Messages = {
     // Not "video call": dressing for a video call is an occasion.
     call: ['volunteer', 'human', 'a person', 'someone to help'],
     stain: ['stain', 'stains'],
+    care: ['washing', 'laundry', 'care'],
     yes: ['yes', 'yeah', 'yep', 'correct', 'right', 'ok', 'okay'],
     no: ['no', 'nope', 'wrong'],
     next: ['next', 'found it', 'got it', 'continue', 'go on'],
@@ -146,7 +171,7 @@ export const en: Messages = {
     noHand: 'I do not see your hand. Reach under the phone.',
     found: 'That is it. Tap for the next one.',
   },
-  stainNeedsList: 'First I need to film the clothes.',
+  needsInventory: 'First I need to film the clothes.',
   stainNone: 'I did not see a stain on the clothes.',
   stainIntro: (item) =>
     `The stain is on the ${item.color} ${noun(item).bare}${item.stain.location ? `: ${item.stain.location}` : ''}. I will guide your hand to it.`,
@@ -158,6 +183,38 @@ export const en: Messages = {
   stainNotFound: 'I cannot find the stain in this image. Tap to try again.',
   stainTimeout: 'I stopped guiding. Tap to look for the stain again.',
   stainError: 'Finding the stain failed. Tap to try again.',
+  careAfterOutfit: 'You are dressed, well done! If you like, let us go through the clothes one by one for washing: getting the advice ready.',
+  careIntro: 'Let us go through the clothes one by one for washing. One moment while I get the advice ready…',
+  careLabelNote: 'A small note before we start: if a care label says something different, do what the label says.',
+  careItem: (item, care) => {
+    const where = `${capitalize(named(item))}, ${ZONES[item.zone]}.`;
+    if (!care.machine_washable) return `${where} It does not go in the washing machine: wipe it with a damp cloth.`;
+    return `${where} Wash it at ${care.temperature_c} degrees with ${DETERGENT[care.detergent]}, together with ${GROUP[care.wash_group].with}, ${IRON[care.iron]}.`;
+  },
+  careStain: (care) => {
+    const rub =
+      care.scrub_stain === null ? '' : care.scrub_stain ? ' You can rub it gently.' : ' Do not rub it: dab it gently with a cloth.';
+    return `${care.stain_care ?? ''}${rub}`;
+  },
+  careFindStain: 'If you want me to guide you to the stain, press and hold and say "find the stain".',
+  careLoads: (plan, items) => {
+    const names = (ids: string[]) =>
+      ids.flatMap((id) => items.filter((item) => item.id === id).map(named));
+    const texts = ['And now, how to split them for the washing machine.'];
+    for (const load of plan.loads) {
+      texts.push(`${GROUP[load.group].name} together, at ${load.temperature_c} degrees: ${joinList(names(load.garment_ids), 'and')}.`);
+    }
+    const outside = names(plan.garments.filter((care) => !care.machine_washable).map((care) => care.id));
+    if (outside.length) texts.push(`Not for the washing machine: ${joinList(outside, 'and')}.`);
+    const groups = new Set(plan.loads.map((load) => load.group));
+    const whites = groups.has('white') || groups.has('light');
+    if (whites && (groups.has('dark') || groups.has('color'))) {
+      texts.push('And remember: never whites together with darks or colours, the colours run.');
+    }
+    texts.push('Say "repeat" to hear it again, or tap to finish.');
+    return texts;
+  },
+  careRetry: 'Tap to try again, or say "end".',
   callOffer: 'I can send a video call link to someone you know, so they can look at the clothes with you. Tap to choose who.',
   callOfferAfterRejections:
     'The list was wrong twice: I can send a video call link to someone you know. Tap to choose who, or press and hold and say "no" to record again.',

@@ -1,6 +1,16 @@
 // What the voice flow needs from the other areas. App.tsx wires the real implementations:
 // capture → B (src/camera), analyze/recommend → D (src/api).
-import type { AnalyzeRequest, Garment, Inventory, Recommendation, RecommendRequest, StainSpot, Zone } from '../api/client';
+import type {
+  AnalyzeRequest,
+  CarePlan,
+  CareRequest,
+  Garment,
+  Inventory,
+  Recommendation,
+  RecommendRequest,
+  StainSpot,
+  Zone,
+} from '../api/client';
 import type { ShareResult } from '../call/call';
 import type { Lang } from '../i18n';
 import type { Access, CaptureFailure, CaptureHint, DeviceIssue, GuideHint, StainOutcome } from './types';
@@ -52,4 +62,5 @@ export type VoiceDeps = {
   joinCall(): void;
   analyze(request: AnalyzeRequest): Promise<Inventory>;
   recommend(request: RecommendRequest): Promise<Recommendation>;
+  care(request: CareRequest): Promise<CarePlan>;
 };

@@ -24,6 +24,7 @@ const deps: VoiceDeps = {
   joinCall: call.join,
   analyze: api.analyze,
   recommend: api.recommend,
+  care: api.care,
 };
 
 export default function App() {

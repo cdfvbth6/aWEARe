@@ -139,3 +139,6 @@ updated if shapes changed.
 - 2026-09-25: stain pointing is a priority. Claude locates the stain once as a cell of a numbered grid (a
   code, not coordinates), MediaPipe guides the fingertip on the device; our own stain detector (MediaPipe
   Model Maker) later. Steps in PROGRESS.md > Roadmap > Step 2.
+- 2026-09-25: after the outfit, the app walks through every garment for washing (CARE) and ends with the
+  machine loads. The model advises per garment; the laundry rules and the loads are code. The care label
+  always has the last word. Spoken text is warm and natural, like a friend, never gendered for the user.

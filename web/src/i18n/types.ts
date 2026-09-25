@@ -1,4 +1,4 @@
-import type { FailureCode, FrameIssue, Garment } from '../api/client';
+import type { CarePlan, FailureCode, FrameIssue, Garment, GarmentCare } from '../api/client';
 import type { Command, DeviceIssue, GuideHint, Phase } from '../voice/types';
 
 export type Messages = {
@@ -40,7 +40,7 @@ export type Messages = {
   guideHints: Record<GuideHint, string>;
   allDone: string;
   /** STAIN: "βρες τον λεκέ". Where it is, the close-up, the search, the pointing and the tip at the spot. */
-  stainNeedsList: string;
+  needsInventory: string;
   stainNone: string;
   stainIntro: (item: Garment) => string;
   stainCloseup: string;
@@ -52,6 +52,18 @@ export type Messages = {
   stainNotFound: string;
   stainTimeout: string;
   stainError: string;
+  /** CARE: how to wash each garment, then the loads. Built from the plan's codes, so numbers and genders are right. */
+  careAfterOutfit: string;
+  careIntro: string;
+  careLabelNote: string;
+  /** Where the garment is and how to wash it: at most two sentences. */
+  careItem: (item: Garment, care: GarmentCare) => string;
+  /** Only for a stained garment: the model's treatment, then whether to rub it. */
+  careStain: (care: GarmentCare) => string;
+  careFindStain: string;
+  /** One utterance per load, what stays out of the machine, and what never mixes. */
+  careLoads: (plan: CarePlan, items: Garment[]) => string[];
+  careRetry: string;
   /** CALL: a video call with someone the user chooses, offered on request or after two wrong lists. */
   callOffer: string;
   callOfferAfterRejections: string;
