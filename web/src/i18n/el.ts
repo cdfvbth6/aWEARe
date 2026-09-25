@@ -146,12 +146,20 @@ export const el: Messages = {
       items.map((item) => `${noun(item).bare} ${item.color}`),
       'και',
     )}.`,
-  locatePrompt: 'Πάτα την οθόνη για να σου πω πού είναι το καθένα.',
+  locatePrompt: 'Πάτα την οθόνη για να σου πω πού είναι το καθένα. Κράτα το κινητό από πάνω τους και θα οδηγώ το χέρι σου.',
   locateItem: (item) => {
     const cue = item.tactile_cue ? `, με ${item.tactile_cue}` : '';
     const where = `${capitalize(noun(item).the)}, ${item.color}, ${ZONES[item.zone]}${cue}.`;
     const condition = item.condition.map((code) => CONDITIONS[code]);
     return condition.length ? `${where} ${capitalize(joinList(condition, 'και'))}.` : where;
+  },
+  guideHints: {
+    left: 'Πιο αριστερά.',
+    right: 'Πιο δεξιά.',
+    up: 'Πιο πάνω.',
+    down: 'Πιο κάτω.',
+    noHand: 'Δεν βλέπω το χέρι σου. Άπλωσέ το κάτω από το κινητό.',
+    found: 'Εκεί είναι. Πάτα για το επόμενο.',
   },
   allDone: 'Αυτά ήταν όλα. Καλή σου μέρα!',
   noOutfit: 'Δεν βρήκα κατάλληλο σύνολο με αυτά τα ρούχα. Πάτα για να ξαναδοκιμάσουμε.',

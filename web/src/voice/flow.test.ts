@@ -295,3 +295,38 @@ describe('access', () => {
     expect(effects).toEqual([]);
   });
 });
+
+describe('hand guidance', () => {
+  const locating = () => run([...toLocate, TAP]);
+
+  it('each item found by voice also starts guiding the hand to its zone', () => {
+    const { state, effects } = locating();
+    expect(state.guiding).toBe(true);
+    expect(find(effects, 'guide')).toEqual({ type: 'guide', zone: 'top-right' });
+    // The next item guides to its own zone.
+    expect(find(run([TAP], state).effects, 'guide')).toMatchObject({ zone: DEMO_INVENTORY.items[3].zone });
+  });
+
+  it('speaks directions, and "found" ends the guidance', () => {
+    const { state } = locating();
+    const left = run([{ type: 'GUIDE_HINT', hint: 'left' }], state);
+    expect(spoken(left.effects)).toEqual([el.guideHints.left]);
+    expect(left.state.lastSpoken).toEqual(state.lastSpoken); // "επανάλαβε" still repeats the location
+    const found = run([{ type: 'GUIDE_HINT', hint: 'found' }], state);
+    expect(spoken(found.effects)).toEqual([el.guideHints.found]);
+    expect(found.state.guiding).toBe(false);
+  });
+
+  it('ignores directions once guidance ended', () => {
+    const { state } = locating();
+    const ended = run([{ type: 'GUIDE_HINT', hint: 'found' }, { type: 'GUIDE_HINT', hint: 'left' }], state);
+    expect(ended.effects).toEqual([]);
+  });
+
+  it('"τέλος" ends the guidance with the session', () => {
+    // In LOCATE a tap is "next item": commands are spoken with press and hold.
+    const { state } = run([{ type: 'LONG_PRESS' }, heard('τέλος')], locating().state);
+    expect(state.phase).toBe('DONE');
+    expect(state.guiding).toBe(false);
+  });
+});

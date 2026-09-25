@@ -124,12 +124,20 @@ export const en: Messages = {
       items.map((item) => `the ${item.color} ${noun(item).bare}`),
       'and',
     )}.`,
-  locatePrompt: 'Tap the screen and I will tell you where each one is.',
+  locatePrompt: 'Tap the screen and I will tell you where each one is. Hold the phone above them and I will guide your hand.',
   locateItem: (item) => {
     const cue = item.tactile_cue ? `, with ${item.tactile_cue}` : '';
     const where = `${capitalize(`the ${item.color} ${noun(item).bare}`)}, ${ZONES[item.zone]}${cue}.`;
     const condition = item.condition.map((code) => CONDITIONS[code]);
     return condition.length ? `${where} ${capitalize(joinList(condition, 'and'))}.` : where;
+  },
+  guideHints: {
+    left: 'Further left.',
+    right: 'Further right.',
+    up: 'Further up.',
+    down: 'Further down.',
+    noHand: 'I do not see your hand. Reach under the phone.',
+    found: 'That is it. Tap for the next one.',
   },
   allDone: 'That is everything. Have a great day!',
   noOutfit: 'I could not find a matching outfit with these clothes. Tap to try again.',

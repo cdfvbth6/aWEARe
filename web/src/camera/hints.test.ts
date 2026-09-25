@@ -39,19 +39,19 @@ describe('shouldSpeak', () => {
   const shaky = { kind: 'fix', issue: 'shaky' } as const;
 
   it('speaks the first hint at once', () => {
-    expect(shouldSpeak(null, tilted, 0)).toBe(true);
+    expect(shouldSpeak(null, hintKey(tilted), 0)).toBe(true);
   });
 
   it('never speaks two hints within the interval', () => {
     const last = { key: hintKey(tilted), at: 1000 };
-    expect(shouldSpeak(last, shaky, 1000 + HINT_INTERVAL_MS - 1)).toBe(false);
-    expect(shouldSpeak(last, shaky, 1000 + HINT_INTERVAL_MS)).toBe(true);
+    expect(shouldSpeak(last, hintKey(shaky), 1000 + HINT_INTERVAL_MS - 1)).toBe(false);
+    expect(shouldSpeak(last, hintKey(shaky), 1000 + HINT_INTERVAL_MS)).toBe(true);
   });
 
   it('repeats an unfixed problem, but less often', () => {
     const last = { key: hintKey(tilted), at: 0 };
-    expect(shouldSpeak(last, tilted, HINT_INTERVAL_MS)).toBe(false);
-    expect(shouldSpeak(last, tilted, HINT_REPEAT_MS)).toBe(true);
+    expect(shouldSpeak(last, hintKey(tilted), HINT_INTERVAL_MS)).toBe(false);
+    expect(shouldSpeak(last, hintKey(tilted), HINT_REPEAT_MS)).toBe(true);
   });
 
   it('treats a different count as a different hint', () => {

@@ -1,6 +1,6 @@
 // The app flow as a pure transition function: (state, event) → (state, effects).
 // useVoiceFlow runs the effects (speech, mic, camera, api), so everything here is testable without a browser.
-import type { FailureCode } from '../api/client';
+import type { FailureCode, Zone } from '../api/client';
 import { strings, type Lang } from '../i18n';
 import { matchCommand } from './commands';
 import type {
@@ -10,6 +10,7 @@ import type {
   Command,
   Earcon,
   Garment,
+  GuideHint,
   Inventory,
   ListenFailure,
   Phase,
@@ -35,6 +36,8 @@ export type FlowState = {
   access: Access;
   /** The browser is asking (or about to ask) for access: its dialog must not be talked over. */
   requestingAccess: boolean;
+  /** LOCATE: the camera is guiding the user's hand to the current item. */
+  guiding: boolean;
 };
 
 export type FlowEvent =
@@ -51,7 +54,8 @@ export type FlowEvent =
   | { type: 'RECOMMEND_FAILED'; requestId: number; code: FailureCode }
   | { type: 'IDLE_TIMEOUT' }
   | { type: 'ACCESS_STATE'; access: Exclude<Access, 'unknown'> }
-  | { type: 'ACCESS_RESULT'; granted: boolean };
+  | { type: 'ACCESS_RESULT'; granted: boolean }
+  | { type: 'GUIDE_HINT'; hint: GuideHint };
 
 export type Effect =
   | { type: 'speak'; texts: string[] }
@@ -62,6 +66,8 @@ export type Effect =
   | { type: 'capture' }
   /** Runs once the speech queue is empty, so TalkBack can read the browser's dialog undisturbed. */
   | { type: 'requestAccess' }
+  /** Runs once the speech queue is empty, so the directions never talk over the item's location. */
+  | { type: 'guide'; zone: Zone }
   | { type: 'analyze'; requestId: number; framesB64: string[]; lang: Lang }
   | { type: 'recommend'; requestId: number; occasion: string; inventory: Inventory; lang: Lang };
 
@@ -89,6 +95,7 @@ export function initialState(lang: Lang, seq = 0, access: Access = 'unknown'): F
     seq,
     access,
     requestingAccess: false,
+    guiding: false,
   };
 }
 
@@ -137,7 +144,9 @@ function nextItem(state: FlowState, ...before: Effect[]): Transition {
   const items = outfitItems(state);
   const index = state.locateIndex + 1;
   if (index >= items.length) return finish(state, s.allDone, ...before);
-  return prompt({ ...state, locateIndex: index }, [s.locateItem(items[index])], ...before);
+  const item = items[index];
+  const { state: next, effects } = prompt({ ...state, locateIndex: index, guiding: true }, [s.locateItem(item)], ...before);
+  return { state: next, effects: [...effects, { type: 'guide', zone: item.zone }] };
 }
 
 function askRecommendation(state: FlowState): Transition {
@@ -378,6 +387,11 @@ export function transition(state: FlowState, event: FlowEvent): Transition {
       if (state.phase === 'ACCESS' && !state.requestingAccess && event.access === 'granted') return askOccasion(next);
       return stay(next);
     }
+    case 'GUIDE_HINT':
+      // Directions are not what "επανάλαβε" repeats; "found" ends the guidance for this item.
+      if (!state.guiding) return stay(state);
+      if (event.hint === 'found') return note({ ...state, guiding: false }, [s.guideHints.found], earcon('done'));
+      return note(state, [s.guideHints[event.hint]]);
     case 'ACCESS_RESULT':
       if (!state.requestingAccess) return stay(state);
       if (event.granted) return askOccasion({ ...state, access: 'granted', requestingAccess: false });

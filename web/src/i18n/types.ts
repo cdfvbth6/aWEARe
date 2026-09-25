@@ -1,5 +1,5 @@
 import type { FailureCode, FrameIssue, Garment } from '../api/client';
-import type { Command, DeviceIssue, Phase } from '../voice/types';
+import type { Command, DeviceIssue, GuideHint, Phase } from '../voice/types';
 
 export type Messages = {
   /** BCP-47 tag for speechSynthesis and SpeechRecognition. */
@@ -36,6 +36,8 @@ export type Messages = {
   recommendation: (items: Garment[]) => string;
   locatePrompt: string;
   locateItem: (item: Garment) => string;
+  /** LOCATE: which way to move the hand, and what is said once the fingertip rests on the garment. */
+  guideHints: Record<GuideHint, string>;
   allDone: string;
   noOutfit: string;
   /** What went wrong, per api failure code; followed by retryAnalyze or retryRecommend. */

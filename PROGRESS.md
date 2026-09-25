@@ -47,7 +47,7 @@ so keep it short: history goes to CHANGELOG.md.
 - [ ] Wrinkled → "θέλει σιδέρωμα"; inside-out via seams (C). Brings back `Garment.condition`. Built on `c/garment-condition`, not tested on real photos
 - [ ] Own dataset (Roboflow, our flat-lay photos) + fine-tune (B)
 - [ ] Low confidence → offer a volunteer video call via Jitsi Meet iframe API (D, A)
-- [ ] Hand guidance to the chosen item: MediaPipe HandLandmarker, VIDEO mode, on-device (B)
+- [ ] Hand guidance to the chosen item: MediaPipe HandLandmarker, VIDEO mode, on-device (B). Built on `b/hand-guide` (zone level), not tested on a phone
 
 **Step 3: Memory & native app (after the hackathon):** favorites, a note per garment, Capacitor app.
 Opt-in and on-device only (IndexedDB or SQLite + image embeddings): store embeddings + text, never images;

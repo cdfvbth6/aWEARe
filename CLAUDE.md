@@ -128,3 +128,5 @@ updated if shapes changed.
   goes on without it if live fails. [PROVISIONAL]
 - 2026-09-25: camera and microphone are asked for once, at the start, announced by voice first; no browser
   dialog in the middle of the flow. The phone always opens the rear camera.
+- 2026-09-25: hand guidance in LOCATE with MediaPipe on the device, towards the item's zone. The hand model
+  is loaded from Google's URL, not committed (guard_paths keeps weights out). [PROVISIONAL]

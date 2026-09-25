@@ -1,5 +1,6 @@
 import { api } from './api/client';
 import { requestAccess, watchAccess } from './camera/access';
+import { guide } from './camera/hand';
 import { capture } from './camera/video';
 import { langFromUrl } from './i18n';
 import type { VoiceDeps } from './voice/deps';
@@ -12,6 +13,7 @@ const deps: VoiceDeps = {
   watchAccess,
   requestAccess,
   capture: (options) => capture(options, look),
+  guide,
   analyze: api.analyze,
   recommend: api.recommend,
 };
