@@ -1,0 +1,29 @@
+# Personal Claude notes (each teammate's role)
+CLAUDE.local.md
+.claude/settings.local.json
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Node / web
+node_modules/
+dist/
+.vite/
+
+# Python / api
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Model weights
+*.pt
+*.onnx
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
