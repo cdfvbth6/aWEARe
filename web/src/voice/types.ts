@@ -62,5 +62,5 @@ export type DeviceIssue = 'dark' | 'tilted' | 'shaky';
 export type CaptureHint =
   | { kind: 'fix'; issue: DeviceIssue }
   | { kind: 'frame'; issue: FrameIssue }
-  | { kind: 'count'; garments: number }
+  | { kind: 'count'; garments: number; before: number }
   | { kind: 'recording' };

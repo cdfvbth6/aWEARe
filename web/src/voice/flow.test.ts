@@ -81,7 +81,7 @@ describe('happy path', () => {
     const hints: [FlowEvent, string][] = [
       [{ type: 'CAPTURE_HINT', hint: { kind: 'fix', issue: 'tilted' } }, el.captureHints.tilted],
       [{ type: 'CAPTURE_HINT', hint: { kind: 'frame', issue: 'cut_off_left' } }, el.frameIssues.cut_off_left],
-      [{ type: 'CAPTURE_HINT', hint: { kind: 'count', garments: 3 } }, 'Βλέπω τρία ρούχα.'],
+      [{ type: 'CAPTURE_HINT', hint: { kind: 'count', garments: 3, before: 0 } }, 'Ρούχο ένα, ρούχο δύο, ρούχο τρία.'],
       [{ type: 'CAPTURE_HINT', hint: { kind: 'recording' } }, el.captureHints.recording],
     ];
     for (const [event, text] of hints) {
@@ -97,11 +97,12 @@ describe('happy path', () => {
     expect(effects).toEqual([]);
   });
 
-  it('reads the grouped inventory and asks for confirmation', () => {
+  it('reads the garments one by one with their numbers, never "I see five", and asks for confirmation', () => {
     const { state, effects } = run(toConfirm);
     expect(state.phase).toBe('CONFIRM');
     expect(spoken(effects)).toEqual([
-      'Βλέπω πέντε ρούχα: δύο πουκάμισα, μία ζακέτα, ένα τζιν και ένα ζευγάρι παπούτσια.',
+      el.inventoryIntro,
+      ...DEMO_INVENTORY.items.map((item, i) => el.inventoryItem(item, i + 1)),
       el.numberingNote,
       el.confirmQuestion,
     ]);
@@ -121,14 +122,14 @@ describe('happy path', () => {
     const { state, effects } = run(toLocate);
     expect(state.phase).toBe('LOCATE');
     expect(spoken(effects)).toEqual([
-      `Σου προτείνω: πουκάμισο γαλάζιο, τζιν σκούρο μπλε και παπούτσια λευκά. ${DEMO_RECOMMENDATION.rationale}`,
-      el.locatePrompt,
+      `Το ρούχο δύο, πουκάμισο γαλάζιο, ταιριάζει με το ρούχο τέσσερα, τζιν σκούρο μπλε και το ρούχο πέντε, παπούτσια λευκά. ${DEMO_RECOMMENDATION.rationale}`,
+      el.locatePrompt(2),
     ]);
 
     const first = run([TAP], state);
     // The demo's chosen shirt is the wrinkled twin without a stain: its condition is said when it is found.
     expect(spoken(first.effects)).toEqual([
-      'Το δεύτερο ρούχο: το πουκάμισο, γαλάζιο, πάνω δεξιά, με κουμπάκια στον γιακά. Ίσως θέλει σιδέρωμα.',
+      'Ρούχο δύο: το πουκάμισο, γαλάζιο, πάνω δεξιά, με κουμπάκια στον γιακά. Ίσως θέλει σιδέρωμα.',
     ]);
   });
 
@@ -533,7 +534,7 @@ describe('hand guidance', () => {
     expect(spoken(left.effects)).toEqual([el.guideHints.left]);
     expect(left.state.lastSpoken).toEqual(state.lastSpoken); // "επανάλαβε" still repeats the location
     const found = run([{ type: 'GUIDE_HINT', hint: 'found' }], state);
-    expect(spoken(found.effects)).toEqual([el.guideHints.found]);
+    expect(spoken(found.effects)).toEqual(['Εκεί είναι το ρούχο δύο, το πουκάμισο. Πάτα για το επόμενο.']);
     expect(found.state.guiding).toBe(false);
   });
 
@@ -884,9 +885,9 @@ describe('garment numbers and the session memory', () => {
     return run([{ type: 'CARED', requestId: loading.pendingRequest!, plan: DEMO_CARE_PLAN }], loading).state;
   };
 
-  it('"λίστα" reads the garments by category with their numbers', () => {
+  it('"λίστα" reads the garments one by one with their numbers', () => {
     const { effects } = ask(run(toConfirm).state, 'λίστα');
-    expect(spoken(effects)).toEqual(el.inventoryByNumber(items));
+    expect(spoken(effects)).toEqual(items.map((item, i) => el.inventoryItem(item, i + 1)));
   });
 
   it('a number in CONFIRM says that garment and guides the hand to it', () => {

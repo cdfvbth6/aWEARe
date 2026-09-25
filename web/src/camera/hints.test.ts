@@ -24,8 +24,8 @@ describe('pickHint', () => {
   });
 
   it('then the garment count, only when it changed', () => {
-    expect(pickHint(null, clean, null)).toEqual({ kind: 'count', garments: 3 });
-    expect(pickHint(null, clean, 2)).toEqual({ kind: 'count', garments: 3 });
+    expect(pickHint(null, clean, null)).toEqual({ kind: 'count', garments: 3, before: 0 });
+    expect(pickHint(null, clean, 2)).toEqual({ kind: 'count', garments: 3, before: 2 });
     expect(pickHint(null, clean, 3)).toBeNull();
   });
 
@@ -55,6 +55,6 @@ describe('shouldSpeak', () => {
   });
 
   it('treats a different count as a different hint', () => {
-    expect(hintKey({ kind: 'count', garments: 2 })).not.toBe(hintKey({ kind: 'count', garments: 3 }));
+    expect(hintKey({ kind: 'count', garments: 2, before: 0 })).not.toBe(hintKey({ kind: 'count', garments: 3, before: 0 }));
   });
 });

@@ -16,7 +16,8 @@
   and three downloads (raw JPEG, the same with the grid, label JSON) for `api/tests/fixtures/stains/`.
 - Live view (`live.ts`, wired in `App.tsx`): a 640 px frame to `/api/live` every 2.5 s, never two at once.
   Its framing problems and garment count become hints (`pickHint` in `hints.ts`: phone fixes first, then
-  framing, then the count when it changes), and the automatic shot waits for a fresh clean view. After
+  framing, then the count when it changes, with the count said before so the voice names only the new
+  garments: "ρούχο τρία"), and the automatic shot waits for a fresh clean view. After
   two failures in a row it stops holding the shot back, so a bad network never blocks the capture.
 - `captureCloseUp()` in `closeup.ts` is `VoiceDeps.captureCloseUp` for care labels: no guided scan, the light
   check and the sharpest frames from full-resolution photos where the browser offers them.

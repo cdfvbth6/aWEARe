@@ -585,7 +585,7 @@ function hintText(lang: Lang, hint: CaptureHint): string {
     case 'frame':
       return s.frameIssues[hint.issue];
     case 'count':
-      return s.liveCount(hint.garments);
+      return s.liveCount(hint.garments, hint.before);
     case 'recording':
       return s.captureHints.recording;
   }
@@ -700,7 +700,7 @@ function onHeard(state: FlowState, alternatives: string[]): Transition {
       return state.phase === 'CARE' ? note(state, state.lastSpoken) : startCare(state, s.careIntro);
     case 'list':
       if (!state.inventory) return note(state, [s.needsInventory], earcon('error'));
-      return prompt(state, s.inventoryByNumber(state.inventory.items));
+      return prompt(state, state.inventory.items.map((item, i) => s.inventoryItem(item, i + 1)));
     case 'where':
       if (!state.current && state.phase !== 'CARE' && state.phase !== 'LOCATE') return note(state, [s.nowhereYet]);
       return resume({ ...state, guiding: false });
@@ -814,8 +814,10 @@ function onAnalyzed(state: FlowState, inventory: Inventory): Transition {
     return prompt(missed, [s.noClothes], earcon('error'));
   }
 
+  // One by one, each with the number it keeps all session: no "I see three garments".
   const texts = [
-    s.inventorySummary(inventory.items),
+    s.inventoryIntro,
+    ...inventory.items.map((item, i) => s.inventoryItem(item, i + 1)),
     ...(state.frontOnly ? [s.frontOnlyNote] : []),
     s.numberingNote,
     ...inventory.frame_issues.slice(0, 1).map((issue) => s.frameIssues[issue]),
@@ -870,14 +872,15 @@ function onRecommended(state: FlowState, recommendation: Recommendation): Transi
   // No outfit: the rationale says why (for example, all the clothes are for home) before the usual line.
   if (items.length === 0) return finish(next, [recommendation.rationale, s.noOutfit].filter(Boolean).join(' '));
 
-  const summary = [s.recommendation(items), recommendation.rationale].filter(Boolean).join(' ');
+  const numbers = items.map((item) => numberOf(next, item.id));
+  const summary = [s.recommendation(items, numbers), recommendation.rationale].filter(Boolean).join(' ');
   // The day's weather first, when a place was given: the warnings after the outfit build on it.
   const weather = recommendation.weather
     ? [s.weatherSummary(recommendation.weather)]
     : state.place
       ? [s.weatherUnknown]
       : [];
-  const texts = [...weather, summary, ...recommendation.warnings, s.locatePrompt];
+  const texts = [...weather, summary, ...recommendation.warnings, s.locatePrompt(numbers[0])];
   const validated = { ...recommendation, outfit: items.map((item) => item.id) };
   const gaps = recommendation.gaps ?? [];
   const remember: Effect[] = state.profile && gaps.length ? [{ type: 'rememberGaps', gaps }] : [];
@@ -995,8 +998,10 @@ export function transition(state: FlowState, event: FlowEvent): Transition {
         return prompt(stainStep({ ...state, guiding: false }, state.stain, 'ready'), [closeup], earcon('done'));
       }
       if (event.hint === 'found') {
-        // "Πάτα για το επόμενο" only where a tap moves on to the next garment.
-        const text = state.phase === 'LOCATE' || state.phase === 'CARE' ? s.guideHints.found : s.guideHere;
+        // Named again where a tap moves on to the next garment, so the user knows which one is in hand.
+        const garment = state.inventory?.items.find((item) => item.id === state.current);
+        const walking = (state.phase === 'LOCATE' || state.phase === 'CARE') && garment;
+        const text = walking ? s.garmentFound(garment, numberOf(state, garment.id)) : s.guideHere;
         return note({ ...state, guiding: false }, [text], earcon('done'));
       }
       return note(state, [s.guideHints[event.hint]]);
