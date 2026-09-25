@@ -118,6 +118,8 @@ updated if shapes changed.
 - 2026-09-25: own TTS is the only speech channel; the on-screen transcript is not announced.
 - 2026-09-25: cross-area edits are allowed with the owner's agreement and recorded in CHANGELOG.md.
 - 2026-09-25: Vercel with two projects (web, api) and a `/api` proxy; Services is beta. Fixtures moved to `api/fixtures/` so the api project bundles them.
+- 2026-09-25: Step 0 closed by the team (phone test, API key, camera calibration, open questions). Stain tuning parked as Pending.
+- 2026-09-25: Step 1 UX: mood is said together with the occasion (no extra question); "ετικέτα" works from any step.
 - 2026-09-25: LLM provider Anthropic, model `claude-opus-5`, behind `api/ai/llm.py`. [PROVISIONAL]
 - 2026-09-25: video instead of a photo. Contract v0.2: analyze takes 1 to 4 frames of the same view from the
   live video (the model gets images, not video); zones from the first frame. Live spoken feedback while

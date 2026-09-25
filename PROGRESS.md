@@ -13,31 +13,34 @@ so keep it short: history goes to CHANGELOG.md.
 ## Status board (updated 2026-09-25)
 | Role | Area | Current task | Branch | State |
 |---|---|---|---|---|
-| A | Voice & UX | Step 0: tap-to-talk, STT/TTS, flow, "επανάλαβε" | `main` | In main, talks to the `MOCK=1` api. Next: phone test with TalkBack |
-| B | Camera | Step 0: capture, brightness check, JPEG | `main` | Video capture: the guided scan films with spoken hints (light, tilt, shake), then sends the 4 sharpest of 8 frames; the camera turns off when the flow leaves CAPTURE. Not tested on a phone yet |
-| C (same person as A and D, for now) | AI & stylist | Step 0: analyze prompt, stylist rules | `main` | Analyze, recommend and stylist rules in main, tested with a fake model (48 api tests); `eval.py` ready. Next: a real run with an API key and our own photos |
-| D (same person as A) | Backend | Step 0: scaffold, contract, MOCK mode, deploy | `d/contract-frames` | Contract v0.2 (analyze takes 1 to 4 video frames) on its branch, 53 api tests; `schema.ts` regenerated, `check.py` passes. Left: HTTPS deploy |
+| A | Voice & UX | Step 1: speech controls, voice search, mood | `a/step1-*` | Step 0 closed. Working on Step 1 |
+| B | Camera | Step 1: care-label close-up | none yet | Step 0 closed: video capture with spoken guidance in main |
+| C (same person as A and D, for now) | AI & stylist | Step 1: mood and care-label prompts | none yet | Step 0 closed except stains (see Pending) |
+| D (same person as A) | Backend | Step 1: `/api/care-label` | none yet | Step 0 closed: Vercel live, aweare.vercel.app + aweare-api.vercel.app |
 
 ## Next up (in order, each one unblocks others)
-1. C: first real run: set `ANTHROPIC_API_KEY`, run the api without `MOCK`, then take 15 to 30 photos of our own clothes with `labels.json` and run `python -m ai.eval`.
-2. B: test the video capture on the phone (aweare.vercel.app, or `npm run dev:phone`), and calibrate `config.ts` with `web/src/camera/dev/`.
-3. D: Vercel is live: aweare.vercel.app (web) and aweare-api.vercel.app (api, `MOCK=1`). Next: someone on the team adds `ANTHROPIC_API_KEY` in the aweare-api project and sets `MOCK` to `0`.
-4. A: phone test with TalkBack now, without deploy: api with `MOCK=1`, then `npm run dev:phone` and open the Network URL on a phone on the same Wi-Fi.
+1. A: voice search "βρες …" over the inventory, matched in the app (no model call).
+2. A, C: mood said together with the occasion ("δουλειά, κάτι άνετο"); the recommend prompt uses it.
+3. B, C, D: "ετικέτα" from any step: close-up of the care label → symbols and wash temperature as codes → spoken.
 
-## Roadmap (current: Step 0)
+## Pending
+- Stains (C): thresholds 0.35 / 0.7, effort, and `eval.py` on our own photos are parked until the team picks
+  it up again. Stain detection keeps working with the current guesses.
+
+## Roadmap (current: Step 1)
 **Step 0: Core loop (demo must-have)**
-- [ ] Scaffold, Pydantic contract + fixtures, MOCK mode, HTTPS deploy (D)
-- [ ] Tap-to-talk, STT/TTS, flow state machine, "επανάλαβε" (A)
-- [ ] Capture, brightness check, JPEG compression (B)
-- [ ] Analyze prompt (type, color, pattern, count, stains + tip); stylist with the duplicate rule (C)
-- [ ] End-to-end on a phone, eyes-free, mocks off (all)
+- [x] Scaffold, Pydantic contract + fixtures, MOCK mode, HTTPS deploy (D)
+- [x] Tap-to-talk, STT/TTS, flow state machine, "επανάλαβε" (A)
+- [x] Capture, brightness check, JPEG compression (B)
+- [x] Analyze prompt (type, color, pattern, count, stains + tip); stylist with the duplicate rule (C). Stain tuning: Pending
+- [x] End-to-end on a phone, eyes-free, mocks off (all)
 
 **Step 1: Context**
 - [ ] Weather + whole-day advice (D service, C prompt)
 - [ ] Mood in the recommendation (A input, C prompt)
 - [ ] Voice search "βρες μακρύ παντελόνι" → zone + tactile cue (A, C)
 - [ ] Care-label symbols + wash temperature (B close-up mode, C prompt)
-- [ ] "πιο αργά", "πιο γρήγορα", "σταμάτα", vibration (A)
+- [ ] "πιο αργά", "πιο γρήγορα", "σταμάτα", vibration (A). In main; tick after the phone test
 
 **Step 2: Real-time & reliability**
 - [ ] Live detection + framing hints: the "perfect photo" (B). Ultralytics YOLOE / YOLO-World, frames over
@@ -56,19 +59,5 @@ volunteer network (Supabase). Needs accounts + DB, so it must be a separate opt-
 from the user's own clothes must never be influenced by sponsored content.
 
 ## Open questions
-- B and A: guided scan. `startScan()` in `web/src/camera/scan.ts` guides while the phone is held over the
-  clothes (brightness, tilt, shake), shoots by itself after 1 s of good frames and sends the sharpest of 5.
-  The flow expects a tap and one `capture()`: agree whether auto-capture replaces the tap, and which codes the
-  live hints use (`FrameIssue` has `too_dark` and `blurry`, nothing for tilt).
-- Demo language (el-GR vs en-US) · YOLOE vs LLM-only counting · MediaPipe scope.
-- C: stain thresholds (0.35 / 0.7) and effort (analyze medium, recommend low) are guesses until `eval.py` has run on our photos.
 - Handwritten notes: "wrinkled / needs ironing" and "inside-out / seams" were read with some doubt, and
   "Μαζί όλα και…" was unreadable. Clarify and fix the Roadmap.
-- A: a tap takes the photo in CAPTURE and moves to the next item in LOCATE, so voice commands there need
-  press-and-hold. Check that TalkBack's double-tap-and-hold triggers it.
-- B and A: guided scan. `startScan()` in `web/src/camera/scan.ts` guides while the phone is held over the
-  clothes (brightness, tilt, shake), shoots by itself after 1 s of good frames and sends the sharpest of 5.
-  The flow expects a tap and one `capture()`: agree whether auto-capture replaces the tap, and which codes the
-  live hints use (`FrameIssue` has `too_dark` and `blurry`, nothing for tilt).
-- A: `stubCapture` in `web/src/voice/devStubs.ts` is unused now that `App.tsx` calls B's `capture()`. Delete
-  it, or keep it for testing without a camera.

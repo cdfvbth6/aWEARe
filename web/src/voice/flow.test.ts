@@ -221,3 +221,44 @@ describe('errors and stale results', () => {
     expect(state.inventory).toBeNull();
   });
 });
+
+describe('speech controls', () => {
+  const HOLD: FlowEvent = { type: 'LONG_PRESS' };
+
+  it('"πιο αργά" slows down, confirms, then repeats what was said', () => {
+    const { state, effects } = run([...toConfirm, HOLD, heard('πιο αργά')]);
+    expect(state.phase).toBe('CONFIRM');
+    expect(state.rate).toBeCloseTo(0.9);
+    const types = effects.map((e) => e.type);
+    expect(types.indexOf('setRate')).toBeLessThan(types.indexOf('speak')); // the confirmation already sounds slower
+    expect(spoken(effects)).toEqual([el.slower, ...spoken(run(toConfirm).effects)]);
+  });
+
+  it('stops at the limits and says so', () => {
+    const fastest = run([TAP, ...Array.from({ length: 4 }, () => [HOLD, heard('πιο γρήγορα')]).flat()]);
+    expect(fastest.state.rate).toBeCloseTo(1.7);
+    expect(spoken(fastest.effects)).toEqual([el.fastest]);
+    expect(find(fastest.effects, 'setRate')).toBeUndefined();
+  });
+
+  it('the rate survives "τέλος", the session does not', () => {
+    const { state } = run([TAP, HOLD, heard('πιο αργά'), HOLD, heard('τέλος')]);
+    expect(state.phase).toBe('DONE');
+    expect(state.rate).toBeCloseTo(0.9);
+    expect(state.occasion).toBeNull();
+  });
+
+  it('"σταμάτα" only silences, and keeps the phase', () => {
+    const { state, effects } = run([...toConfirm, HOLD, heard('σταμάτα')]);
+    expect(state.phase).toBe('CONFIRM');
+    expect(effects).toEqual([{ type: 'stopSpeech' }]);
+  });
+
+  it('"σταμάτα" while filming stops the camera and says how to restart', () => {
+    const { state, effects } = run([...toCapture, TAP, HOLD, heard('σταμάτα')]);
+    expect(state.capturing).toBe(false);
+    expect(spoken(effects)).toEqual([el.captureStopped]);
+    // Frames that still arrive from the aborted camera are ignored.
+    expect(transition(state, { type: 'CAPTURED', framesB64: ['late'] }).effects).toEqual([]);
+  });
+});

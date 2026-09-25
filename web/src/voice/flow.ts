@@ -3,6 +3,7 @@
 import type { FailureCode } from '../api/client';
 import { strings, type Lang } from '../i18n';
 import { matchCommand } from './commands';
+import { DEFAULT_RATE, stepRate } from './rate';
 import type {
   CaptureFailure,
   CaptureHint,
@@ -30,6 +31,8 @@ export type FlowState = {
   pendingRequest: number | null;
   /** Monotonic request counter; survives wipes so results from a wiped session never match. */
   seq: number;
+  /** Speech rate; survives wipes: a listening preference, not session data. */
+  rate: number;
 };
 
 export type FlowEvent =
@@ -49,6 +52,7 @@ export type FlowEvent =
 export type Effect =
   | { type: 'speak'; texts: string[] }
   | { type: 'stopSpeech' }
+  | { type: 'setRate'; rate: number }
   | { type: 'earcon'; name: Earcon }
   | { type: 'listen' }
   | { type: 'stopListening' }
@@ -58,14 +62,18 @@ export type Effect =
 
 export type Transition = { state: FlowState; effects: Effect[] };
 
-const GLOBAL_COMMANDS: readonly Command[] = ['end', 'repeat', 'help'];
+const GLOBAL_COMMANDS: readonly Command[] = ['end', 'repeat', 'help', 'stop', 'slower', 'faster'];
 const PHASE_COMMANDS: Partial<Record<Phase, readonly Command[]>> = {
   CAPTURE: ['shoot'],
   CONFIRM: ['no', 'yes'],
   LOCATE: ['next'],
 };
 
-export function initialState(lang: Lang, seq = 0): FlowState {
+/** A fresh session. `keep` carries what survives a wipe. */
+export function initialState(
+  lang: Lang,
+  keep: Pick<FlowState, 'seq' | 'rate'> = { seq: 0, rate: DEFAULT_RATE },
+): FlowState {
   return {
     phase: 'IDLE',
     lang,
@@ -77,7 +85,8 @@ export function initialState(lang: Lang, seq = 0): FlowState {
     locateIndex: -1,
     lastSpoken: [],
     pendingRequest: null,
-    seq,
+    seq: keep.seq,
+    rate: keep.rate,
   };
 }
 
@@ -99,7 +108,7 @@ function note(state: FlowState, texts: string[], ...before: Effect[]): Transitio
 
 /** Wipe the session (golden rule 2) and say goodbye. */
 function finish(state: FlowState, text: string, ...before: Effect[]): Transition {
-  const wiped: FlowState = { ...initialState(state.lang, state.seq), phase: 'DONE' };
+  const wiped: FlowState = { ...initialState(state.lang, state), phase: 'DONE' };
   return prompt(wiped, [text], ...before, { type: 'stopListening' }, earcon('done'));
 }
 
@@ -154,7 +163,7 @@ function onTap(state: FlowState): Transition {
   switch (state.phase) {
     case 'IDLE':
     case 'DONE':
-      return prompt({ ...initialState(state.lang, state.seq), phase: 'ASK_OCCASION' }, [s.askOccasion], STOP_SPEECH);
+      return prompt({ ...initialState(state.lang, state), phase: 'ASK_OCCASION' }, [s.askOccasion], STOP_SPEECH);
     case 'ASK_OCCASION':
     case 'CONFIRM':
       return listen(state, STOP_SPEECH);
@@ -185,6 +194,19 @@ function onHeard(state: FlowState, alternatives: string[]): Transition {
       return note(state, state.lastSpoken.length ? state.lastSpoken : [s.help[state.phase]]);
     case 'help':
       return note(state, [s.help[state.phase]]);
+    case 'stop':
+      // Silence; if the camera was filming it turns off too (useVoiceFlow aborts it when capturing ends).
+      return state.capturing
+        ? note({ ...state, capturing: false }, [s.captureStopped], STOP_SPEECH)
+        : stay(state, STOP_SPEECH);
+    case 'slower':
+    case 'faster': {
+      const rate = stepRate(state.rate, command === 'faster' ? 1 : -1);
+      if (rate === null) return note(state, [command === 'faster' ? s.fastest : s.slowest]);
+      // The new rate applies from this confirmation on; then what the user may have missed.
+      const confirm = command === 'faster' ? s.faster : s.slower;
+      return note({ ...state, rate }, [confirm, ...state.lastSpoken], { type: 'setRate', rate });
+    }
     case 'yes':
       return askRecommendation(state);
     case 'no':
@@ -320,7 +342,7 @@ export function transition(state: FlowState, event: FlowEvent): Transition {
 
     case 'IDLE_TIMEOUT':
       if (state.phase === 'IDLE') return stay(state);
-      return note(initialState(state.lang, state.seq), [s.timeout], STOP_SPEECH, { type: 'stopListening' });
+      return note(initialState(state.lang, state), [s.timeout], STOP_SPEECH, { type: 'stopListening' });
   }
 }
 

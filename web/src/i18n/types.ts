@@ -41,6 +41,11 @@ export type Messages = {
   micDenied: string;
   sttUnsupported: string;
   listenError: string;
+  slower: string;
+  faster: string;
+  slowest: string;
+  fastest: string;
+  captureStopped: string;
   goodbye: string;
   timeout: string;
 };

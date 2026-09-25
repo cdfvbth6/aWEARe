@@ -12,7 +12,7 @@ describe('normalize', () => {
 });
 
 describe('matchCommand', () => {
-  const all = ['end', 'repeat', 'help', 'no', 'yes', 'next', 'shoot'] as const;
+  const all = ['end', 'repeat', 'help', 'stop', 'slower', 'faster', 'no', 'yes', 'next', 'shoot'] as const;
 
   it('matches Greek commands regardless of accents', () => {
     expect(matchCommand(['επαναλαβε'], el.commands, all)).toBe('repeat');
@@ -50,5 +50,13 @@ describe('matchCommand', () => {
   it('works in English', () => {
     expect(matchCommand(['Yes please'], en.commands, all)).toBe('yes');
     expect(matchCommand(['say that again'], en.commands, all)).toBe('repeat');
+  });
+
+  it('speech controls in both languages', () => {
+    expect(matchCommand(['Πιο αργά!'], el.commands, all)).toBe('slower');
+    expect(matchCommand(['πιο γρήγορα'], el.commands, all)).toBe('faster');
+    expect(matchCommand(['σταμάτα'], el.commands, all)).toBe('stop');
+    expect(matchCommand(['slow down'], en.commands, all)).toBe('slower');
+    expect(matchCommand(['be quiet'], en.commands, all)).toBe('stop');
   });
 });

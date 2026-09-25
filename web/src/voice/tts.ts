@@ -1,22 +1,24 @@
 // speechSynthesis wrapper. Utterances queue natively; cancel() clears the queue.
+import { DEFAULT_RATE } from './rate';
+
 export type Speaker = {
   speak(text: string): void;
   cancel(): void;
+  /** Applies to utterances spoken from now on. */
+  setRate(rate: number): void;
 };
-
-/** Screen reader users usually listen faster than 1.0. */
-export const SPEECH_RATE = 1.1;
 
 // Chrome drops an utterance queued right after cancelling one that was playing; wait this long first.
 const AFTER_CANCEL_MS = 100;
 
 export function createSpeaker(lang: string): Speaker {
   const synth = typeof window !== 'undefined' ? window.speechSynthesis : undefined;
-  if (!synth) return { speak() {}, cancel() {} };
+  if (!synth) return { speak() {}, cancel() {}, setRate() {} };
 
   // Chrome can garbage-collect an utterance mid-speech unless something holds a reference.
   const alive = new Set<SpeechSynthesisUtterance>();
   let interruptedAt = 0;
+  let rate = DEFAULT_RATE;
 
   // getVoices() is often empty until voiceschanged fires. Without a matching voice the utterance still
   // carries `lang`, so the platform picks its default voice for it.
@@ -31,7 +33,7 @@ export function createSpeaker(lang: string): Speaker {
   const say = (text: string) => {
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = lang;
-    utterance.rate = SPEECH_RATE;
+    utterance.rate = rate;
     if (voice) utterance.voice = voice;
     alive.add(utterance);
     utterance.onend = utterance.onerror = () => alive.delete(utterance);
@@ -49,6 +51,9 @@ export function createSpeaker(lang: string): Speaker {
     cancel() {
       if (synth.speaking || synth.pending) interruptedAt = Date.now();
       synth.cancel();
+    },
+    setRate(next) {
+      rate = next;
     },
   };
 }
