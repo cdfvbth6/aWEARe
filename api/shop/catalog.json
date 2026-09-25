@@ -7,11 +7,11 @@
     "care": { "el": "Καθαριστήριο Φροντίδα", "en": "Care Dry Cleaners" }
   },
   "offers": [
-    { "partner": "loom", "name": { "el": "σακάκι", "en": "blazer" }, "color": { "el": "σκούρο μπλε", "en": "navy" }, "category": "jacket", "price_eur": 119, "fits": ["more_formal"] },
+    { "partner": "loom", "name": { "el": "σακάκι", "en": "blazer" }, "color": { "el": "σκούρο μπλε", "en": "navy" }, "category": "blazer", "price_eur": 119, "fits": ["more_formal"] },
     { "partner": "loom", "name": { "el": "επίσημο πουκάμισο", "en": "dress shirt" }, "color": { "el": "λευκό", "en": "white" }, "category": "shirt", "price_eur": 45, "fits": ["more_formal"] },
     { "partner": "loom", "name": { "el": "μάλλινο παντελόνι", "en": "wool trousers" }, "color": { "el": "γκρι", "en": "grey" }, "category": "trousers", "price_eur": 69, "fits": ["more_formal"] },
     { "partner": "loom", "name": { "el": "δερμάτινα παπούτσια", "en": "leather shoes" }, "color": { "el": "μαύρα", "en": "black" }, "category": "shoes", "price_eur": 95, "fits": ["more_formal"] },
-    { "partner": "loom", "name": { "el": "πλεκτή ζακέτα", "en": "knitted cardigan" }, "color": { "el": "μπεζ", "en": "beige" }, "category": "jacket", "price_eur": 59, "fits": ["warm_layer"] },
+    { "partner": "loom", "name": { "el": "πλεκτή ζακέτα", "en": "knitted cardigan" }, "color": { "el": "μπεζ", "en": "beige" }, "category": "cardigan", "price_eur": 59, "fits": ["warm_layer"] },
     { "partner": "loom", "name": { "el": "βαμβακερό μπλουζάκι", "en": "cotton t-shirt" }, "color": { "el": "λευκό", "en": "white" }, "category": "tshirt", "price_eur": 15, "fits": ["unstained"] },
     { "partner": "loom", "name": { "el": "πουκάμισο", "en": "shirt" }, "color": { "el": "γαλάζιο", "en": "light blue" }, "category": "shirt", "price_eur": 35, "fits": ["unstained"] },
     { "partner": "stride", "name": { "el": "αθλητικό μπλουζάκι", "en": "sports t-shirt" }, "color": { "el": "μαύρο", "en": "black" }, "category": "tshirt", "price_eur": 19, "fits": ["more_casual"] },

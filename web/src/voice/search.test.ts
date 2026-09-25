@@ -4,7 +4,7 @@ import { en } from '../i18n/en';
 import { findGarments, searchQuery } from './search';
 import { DEMO_INVENTORY, garment } from './testData';
 
-const items = DEMO_INVENTORY.items; // g1 + g2 light blue shirts, g3 black jacket, g4 dark blue jeans, g5 white shoes
+const items = DEMO_INVENTORY.items; // g1 + g2 light blue shirts, g3 black cardigan, g4 dark blue jeans, g5 white shoes
 const ids = (query: string, vocabulary = el.search) => findGarments(items, query, vocabulary).map((g) => g.id);
 
 describe('searchQuery', () => {
@@ -36,8 +36,14 @@ describe('findGarments', () => {
   });
 
   it('finds nothing for unknown words or an empty query', () => {
-    expect(ids('καπελο')).toEqual([]);
+    expect(ids('ομπρελα')).toEqual([]);
     expect(ids('')).toEqual([]);
+  });
+
+  it('a cardigan is not a jacket, and "πανωφόρι" is any layer', () => {
+    expect(ids('τη ζακετα')).toEqual(['g3']);
+    expect(ids('το μπουφαν')).toEqual([]);
+    expect(ids('το πανωφορι')).toEqual(['g3']);
   });
 
   it('works in English', () => {

@@ -258,9 +258,11 @@ export interface components {
         CareSymbol: "machine_wash" | "hand_wash" | "do_not_wash" | "bleach_ok" | "no_bleach" | "tumble_dry_low" | "tumble_dry_normal" | "do_not_tumble_dry" | "line_dry" | "dry_flat" | "iron_low" | "iron_medium" | "iron_high" | "do_not_iron" | "dry_clean" | "do_not_dry_clean";
         /**
          * Category
+         * @description What the garment is. The analyze prompt says what each one covers, the stylist rules (ai/stylist.py) where it
+         *     goes in an outfit, and web/src/i18n/ how it is said.
          * @enum {string}
          */
-        Category: "shirt" | "tshirt" | "trousers" | "jeans" | "jacket" | "dress" | "skirt" | "shoes" | "sleepwear" | "other";
+        Category: "shirt" | "tshirt" | "sweater" | "hoodie" | "cardigan" | "jacket" | "blazer" | "coat" | "vest" | "trousers" | "jeans" | "shorts" | "leggings" | "skirt" | "dress" | "jumpsuit" | "shoes" | "sleepwear" | "tie" | "belt" | "scarf" | "hat" | "bag" | "other";
         /**
          * ColorFamily
          * @description The colour's family, for matching an outfit in code. `color` keeps the everyday name that is spoken.
