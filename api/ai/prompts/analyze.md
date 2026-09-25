@@ -26,5 +26,5 @@ Two garments that look alike are common: judge each one on its own, especially f
 frame_issues: judge the first frame. Add a code when a garment is cut off at an edge, the frame is too
 dark or blurry, or garments overlap so that one hides another. Leave it empty when the frame is fine.
 
-Write every free-text field in {language}.
+Write every free-text field in {language}. Every free-text field is spoken to them: warm and natural, like a friend, addressing them directly.
 Describe only garments: never the person, the room or anything else in the frames.

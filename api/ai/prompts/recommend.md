@@ -15,4 +15,4 @@ elegant, cheerful, warm): follow that too, within the formality range.
   chose between two similar garments, that you took the one with no visible stain. Never promise that a
   garment has no stain: say that no stain is visible.
 
-Write the rationale in {language}. Do not comment on the person's body or appearance.
+Write the rationale in {language}. Every free-text field is spoken to them: warm and natural, like a friend, addressing them directly. Do not comment on the person's body or appearance.

@@ -16,10 +16,13 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from ai.analyze import analyze_frames
+from ai.care import plan_care
 from ai.care_label import read_care_label
+from ai.laundry import care_plan
 from ai.live import look
 from ai.llm import AiError
 from ai.recommend import recommend_outfit
+from ai.schemas import LlmCare
 from ai.stain import locate_stain
 from ai.stylist import day_rules, formality_range
 from logs import log_request
@@ -30,6 +33,8 @@ from models import (
     ApiError,
     CareLabel,
     CareLabelRequest,
+    CarePlan,
+    CareRequest,
     ErrorCode,
     Health,
     Inventory,
@@ -73,12 +78,15 @@ def error_response(status: int, code: ErrorCode) -> JSONResponse:
 
 
 class Fixtures(NamedTuple):
+    """What MOCK=1 answers, one file each in api/fixtures/."""
+
     inventory: Inventory
     recommendation: Recommendation
     care_label: CareLabel
     live_view: LiveView
     weather: Weather
     stain_spot: StainSpot
+    care: LlmCare  # per-garment advice; the laundry rules still run on it, as without MOCK
 
 
 def load_fixtures() -> Fixtures:
@@ -94,6 +102,7 @@ def load_fixtures() -> Fixtures:
         live_view=LiveView.model_validate_json(read("live")),
         weather=Weather.model_validate_json(read("weather")),
         stain_spot=StainSpot.model_validate_json(read("stain")),
+        care=LlmCare.model_validate_json(read("care")),
     )
 
 
@@ -179,6 +188,11 @@ def create_app(mock: bool | None = None, origins: list[str] | None = None) -> Fa
     def stain(request: StainRequest) -> StainSpot:
         """The grid cell of a stain on a close-up, so the web can guide the user's fingertip to it."""
         return fixtures.stain_spot if fixtures else locate_stain(request)
+
+    @app.post("/api/care", responses=ERROR_RESPONSES)
+    def care(request: CareRequest) -> CarePlan:
+        """How to wash each garment, and the machine loads: whites never go in with darks."""
+        return care_plan(request.inventory, fixtures.care.garments) if fixtures else plan_care(request)
 
     @app.post("/api/shop", responses=ERROR_RESPONSES)
     def shop(request: ShopRequest) -> ShopSuggestions:

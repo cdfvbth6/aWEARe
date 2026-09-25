@@ -8,7 +8,7 @@ import re
 from pydantic import BaseModel, Field
 
 from ai.llm import InvalidOutput
-from models import DetectedGarment, FrameIssue, GarmentBase, Lang, Stain, StainLevel
+from models import DetectedGarment, FrameIssue, GarmentBase, GarmentCare, Lang, Stain, StainLevel
 
 # Raw score → spoken level. The only definition of these thresholds [PROVISIONAL]: tune them with eval.py.
 STAIN_POSSIBLE_FROM = 0.35
@@ -24,6 +24,10 @@ class LlmGarment(GarmentBase):
 class LlmAnalysis(BaseModel):
     garments: list[LlmGarment]
     frame_issues: list[FrameIssue]
+
+
+class LlmCare(BaseModel):
+    garments: list[GarmentCare]
 
 
 class LlmProposal(BaseModel):

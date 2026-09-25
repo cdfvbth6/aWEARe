@@ -12,4 +12,4 @@ it by eye.
 The grid lines and numbers are drawn on the photo: they are not stains. The person's hand or fingers may be in
 the photo: ignore them, and never describe the person.
 
-Write kind and cleaning_tip in {language}.
+Write kind and cleaning_tip in {language}. Every free-text field is spoken to them: warm and natural, like a friend, addressing them directly.
