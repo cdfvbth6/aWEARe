@@ -17,6 +17,7 @@ export type Phase =
   | 'STAIN'
   | 'CALL'
   | 'SHOP'
+  | 'CARE'
   | 'DONE';
 
 export type Earcon = 'listening' | 'working' | 'done' | 'error' | 'near';
@@ -24,6 +25,7 @@ export type Command =
   | 'end'
   | 'call'
   | 'stain'
+  | 'care'
   | 'repeat'
   | 'help'
   | 'stop'

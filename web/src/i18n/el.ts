@@ -1,4 +1,4 @@
-import type { Category, Condition, GapKind, Garment, Zone } from '../api/client';
+import type { Category, Condition, Detergent, GapKind, Garment, Iron, WashGroup, Zone } from '../api/client';
 import { capitalize, euros as price, groupByCategory, joinList } from './format';
 import type { Messages } from './types';
 
@@ -65,6 +65,23 @@ const CONDITIONS: Record<Condition, string> = {
 const noun = (item: Garment) => NOUNS[item.category];
 const euros = (value: number) => price(value, ',');
 
+const named = (item: Garment) => `${noun(item).bare} ${item.color}`;
+const ORDINALS = ['πρώτο πλύσιμο', 'δεύτερο πλύσιμο', 'τρίτο πλύσιμο', 'τέταρτο πλύσιμο'];
+const WASH_GROUPS: Record<WashGroup, string> = {
+  white: 'τα λευκά',
+  light: 'τα ανοιχτόχρωμα',
+  color: 'τα χρωματιστά',
+  dark: 'τα σκούρα',
+};
+const DETERGENTS: Record<Detergent, string> = {
+  white: 'απορρυπαντικό για λευκά',
+  color: 'απορρυπαντικό για χρωματιστά',
+  dark: 'απορρυπαντικό για σκούρα',
+  delicate: 'απορρυπαντικό για ευαίσθητα',
+  regular: 'κανονικό απορρυπαντικό',
+};
+const IRON_LEVELS: Record<Exclude<Iron, 'none'>, string> = { low: 'χαμηλή', medium: 'μέτρια', high: 'υψηλή' };
+
 /** Why an offer is said: what was missing today. */
 const SHOP_REASONS: Record<GapKind, string> = {
   more_formal: 'για πιο επίσημες περιστάσεις',
@@ -92,6 +109,7 @@ export const el: Messages = {
     STAIN: 'Εύρεση λεκέ',
     CALL: 'Βιντεοκλήση με άνθρωπο',
     SHOP: 'Ιδέες αγορών',
+    CARE: 'Οδηγίες πλυσίματος',
     DONE: 'Ξεκίνα από την αρχή',
   },
   listening: 'Σε ακούω…',
@@ -111,6 +129,7 @@ export const el: Messages = {
     STAIN: 'Πάτα για το επόμενο βήμα της εύρεσης του λεκέ. Κράτα πατημένο και πες «όχι» για να σταματήσουμε.',
     CALL: 'Πάτα για να στείλεις σε κάποιον δικό σου σύνδεσμο για βιντεοκλήση. Κράτα πατημένο και πες «όχι» για να συνεχίσουμε χωρίς κλήση.',
     SHOP: 'Πάτα για την επόμενη ιδέα. Κράτα πατημένο και πες «όχι» ή «τέλος» για να τελειώσουμε.',
+    CARE: 'Πάτα για την επόμενη οδηγία πλυσίματος. Κράτα πατημένο και πες «πίσω» για να γυρίσουμε εκεί που ήμασταν.',
     DONE: 'Πάτα την οθόνη για να ξεκινήσουμε από την αρχή.',
   },
   commands: {
@@ -126,6 +145,7 @@ export const el: Messages = {
     skip: ['παράλειψη', 'προσπέρασε', 'δεν ξέρω', 'όχι', 'πουθενά'],
     // Not "βιντεοκλήση": "ντύνομαι για βιντεοκλήση" is an occasion.
     call: ['εθελοντής', 'εθελοντή', 'άνθρωπο', 'άνθρωπος'],
+    care: ['πώς τα πλένω', 'πώς να τα πλύνω', 'πλυντήριο', 'οδηγίες πλυσίματος'],
     shop: ['αγορές', 'τι να αγοράσω', 'ιδέες αγορών', 'ψώνια'],
     remember: ['θυμήσου με', 'θυμήσου', 'κράτα προφίλ', 'φτιάξε προφίλ'],
     forget: ['ξέχασέ με', 'σβήσε το προφίλ', 'σβήσε προφίλ'],
@@ -237,6 +257,17 @@ export const el: Messages = {
   profileOn:
     'Εντάξει: θα θυμάμαι μόνο σε αυτό το κινητό τι είδη ρούχων έχεις και τι σου λείπει, ποτέ φωτογραφίες. Πες «ξέχασέ με» για να τα σβήσω.',
   profileOff: 'Έσβησα ό,τι θυμόμουν για σένα από αυτό το κινητό.',
+  careLoading: 'Σκέφτομαι πώς να πλυθούν τα ρούχα…',
+  careLoads: (count) =>
+    count === 0
+      ? 'Κανένα από αυτά δεν μπαίνει στο πλυντήριο.'
+      : `${count === 1 ? 'Χρειάζεται ένα πλύσιμο' : `Χρειάζονται ${number(count, 'n')} πλυσίματα`}. Πάτα για το καθένα.`,
+  careLoad: (index, load, detergent, items) =>
+    `${capitalize(ORDINALS[index] ?? `${index + 1}ο`)}: ${WASH_GROUPS[load.group]} στους ${load.temperature_c} βαθμούς, με ${DETERGENTS[detergent]}. ${capitalize(joinList(items.map(named), 'και'))}.`,
+  careByHand: (items) => `Όχι στο πλυντήριο: ${joinList(items.map(named), 'και')}. Αυτά πλένονται στο χέρι ή σε ειδικό κατάστημα.`,
+  careStain: (item, advice, noRubbing) =>
+    `Για τον λεκέ ${noun(item).at}, ${item.color}: ${advice}${noRubbing ? ' Μην τον τρίψεις.' : ''}`,
+  careIron: (level, items) => `Σιδέρωμα σε ${IRON_LEVELS[level]} θερμοκρασία: ${joinList(items.map(named), 'και')}.`,
   allDone: 'Αυτά ήταν όλα. Καλή σου μέρα!',
   noOutfit: 'Δεν βρήκα κατάλληλο σύνολο με αυτά τα ρούχα. Πάτα για να ξαναδοκιμάσουμε.',
   failures: {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { el } from '../i18n/el';
-import { initialState, isBusy, transition, type Effect, type FlowEvent, type FlowState } from './flow';
+import type { CarePlan } from '../api/client';
+import { careLines, initialState, isBusy, transition, type Effect, type FlowEvent, type FlowState } from './flow';
 import { DEFAULT_RATE } from './rate';
 import { DEMO_INVENTORY, DEMO_RECOMMENDATION } from './testData';
 import type { Inventory, Recommendation } from './types';
@@ -804,5 +805,70 @@ describe('shopping ideas (Step 4) and the on-device profile', () => {
 
   it('with the profile on, the partners are offered even on a day with no gaps (recurring ones)', () => {
     expect(pastLastItem(locating(DEMO_RECOMMENDATION, true)).state.phase).toBe('SHOP');
+  });
+});
+
+describe('washing instructions ("πώς τα πλένω")', () => {
+  const HOLD: FlowEvent = { type: 'LONG_PRESS' };
+  const PLAN: CarePlan = {
+    garments: [
+      { id: 'g1', machine_washable: true, wash_group: 'light', temperature_c: 40, detergent: 'color', iron: 'medium', scrub_stain: false, stain_care: 'Κρύο νερό από την ανάποδη.' },
+      { id: 'g3', machine_washable: true, wash_group: 'dark', temperature_c: 30, detergent: 'dark', iron: 'none', scrub_stain: null, stain_care: null },
+      { id: 'g5', machine_washable: false, wash_group: 'white', temperature_c: 30, detergent: 'regular', iron: 'none', scrub_stain: null, stain_care: null },
+    ],
+    loads: [
+      { group: 'light', temperature_c: 40, garment_ids: ['g1'] },
+      { group: 'dark', temperature_c: 30, garment_ids: ['g3'] },
+    ],
+  };
+  const asked = () => run([HOLD, heard('πώς τα πλένω')], run(toConfirm).state);
+
+  it('needs the clothes first', () => {
+    expect(spoken(run([TAP, HOLD, heard('πλυντήριο')]).effects)).toEqual([el.stainNeedsList]);
+  });
+
+  it('asks the api with the inventory, then reads one step per tap and returns where it started', () => {
+    const { state, effects } = asked();
+    expect(state.phase).toBe('CARE');
+    expect(find(effects, 'care')).toEqual({ type: 'care', requestId: 2, inventory: DEMO_INVENTORY, lang: 'el' });
+    expect(isBusy(state)).toBe(true);
+    const lines = careLines(PLAN, DEMO_INVENTORY, 'el');
+    expect(lines).toEqual([
+      el.careLoads(2),
+      el.careLoad(0, PLAN.loads[0], 'color', [DEMO_INVENTORY.items[0]]),
+      el.careLoad(1, PLAN.loads[1], 'dark', [DEMO_INVENTORY.items[2]]),
+      el.careByHand([DEMO_INVENTORY.items[4]]),
+      el.careStain(DEMO_INVENTORY.items[0], 'Κρύο νερό από την ανάποδη.', true),
+      el.careIron('medium', [DEMO_INVENTORY.items[0]]),
+    ]);
+    let reading = run([{ type: 'CARED', requestId: 2, plan: PLAN }], state);
+    expect(spoken(reading.effects)).toEqual([lines[0]]);
+    for (const line of lines.slice(1)) {
+      reading = run([TAP], reading.state);
+      expect(spoken(reading.effects)).toEqual([line]);
+    }
+    const back = run([TAP], reading.state);
+    expect(back.state.phase).toBe('CONFIRM');
+    expect(back.state.care).toBeNull();
+  });
+
+  it('"πίσω" returns early, and a failure returns with its phrase', () => {
+    const reading = run([{ type: 'CARED', requestId: 2, plan: PLAN }], asked().state).state;
+    expect(run([HOLD, heard('πίσω')], reading).state.phase).toBe('CONFIRM');
+    const failed = run([{ type: 'CARE_FAILED', requestId: 2, code: 'timeout' }], asked().state);
+    expect(failed.state.phase).toBe('CONFIRM');
+    expect(spoken(failed.effects)[0]).toBe(el.failures.timeout);
+  });
+
+  it('leaving CARE while it loads never leaves the app busy', () => {
+    const called = run([HOLD, heard('θέλω άνθρωπο')], asked().state).state;
+    expect(called.phase).toBe('CALL');
+    expect(isBusy(called)).toBe(false);
+  });
+
+  it('the Greek reads naturally', () => {
+    expect(el.careLoad(0, PLAN.loads[0], 'color', [DEMO_INVENTORY.items[0]])).toBe(
+      'Πρώτο πλύσιμο: τα ανοιχτόχρωμα στους 40 βαθμούς, με απορρυπαντικό για χρωματιστά. Πουκάμισο γαλάζιο.',
+    );
   });
 });

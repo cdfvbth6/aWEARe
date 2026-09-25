@@ -33,6 +33,9 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → ANALYZING → C
   αγορών… ή πες «τέλος»"; also "αγορές" during LOCATE (not global: "ψώνια" is an occasion). A tap asks
   `/api/shop` with today's gaps and the profile's recurring ones, the disclosure is said before the first
   offer, a tap per offer, "όχι" ends. Partner offers never change the outfit.
+- CARE, on "πώς τα πλένω" / "πλυντήριο" whenever there is an inventory (not while busy): `/api/care`, then
+  one utterance per tap (`careLines`): how many washes, each load (group, temperature, detergent, garments),
+  what stays out of the machine, each stain's advice, ironing. The end or "πίσω" returns where it started.
 - Profile (`profile.ts`), opt-in: "θυμήσου με" keeps on the phone the most of each category seen and the days
   each gap was found; "ξέχασέ με" deletes it. Never images or words. Storage may fail: then it stays off.
 - DONE: wipe all session state. Same on "τέλος" and after 10 min idle [PROVISIONAL]. The speech rate survives.

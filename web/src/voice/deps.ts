@@ -4,6 +4,8 @@ import type {
   AnalyzeRequest,
   CareLabel,
   CareLabelRequest,
+  CarePlan,
+  CareRequest,
   Garment,
   Inventory,
   Recommendation,
@@ -76,6 +78,8 @@ export type VoiceDeps = {
   readLabel(request: CareLabelRequest): Promise<CareLabel>;
   /** Partner offers for gaps (Step 4); no model, no user data beyond the gap codes. */
   shop(request: ShopRequest): Promise<ShopSuggestions>;
+  /** How to wash the clothes seen, with machine loads built by code. */
+  care(request: CareRequest): Promise<CarePlan>;
   /** The opt-in, on-device profile (`profile.ts`). */
   profile: ProfileStore;
 };
