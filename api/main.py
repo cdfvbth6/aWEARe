@@ -14,6 +14,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from ai.analyze import analyze_photo
+from ai.llm import AiError
+from ai.recommend import recommend_outfit
 from logs import log_request
 from models import (
     MAX_IMAGE_B64_CHARS,
@@ -28,19 +31,22 @@ from models import (
     assign_ids,
 )
 
-FIXTURES = Path(__file__).resolve().parent.parent / "contracts" / "fixtures"
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
 DEFAULT_ORIGINS = "http://localhost:5173"
 # The image plus a little JSON around it; larger bodies are refused before they are read.
 MAX_BODY_BYTES = MAX_IMAGE_B64_CHARS + 64_000
 
 # Every failure status the api can return, all with an ApiError body.
-ERROR_RESPONSES = {status: {"model": ApiError} for status in (400, 413, 422, 500, 503, 504)}
+ERROR_RESPONSES = {status: {"model": ApiError} for status in (400, 413, 422, 500, 502, 503, 504)}
 
-
-class ApiException(Exception):
-    def __init__(self, status: int, code: ErrorCode):
-        self.status = status
-        self.code = code
+AI_ERROR_STATUS = {
+    ErrorCode.BAD_IMAGE: 422,
+    ErrorCode.IMAGE_TOO_DARK: 422,
+    ErrorCode.LLM_FAILED: 502,
+    ErrorCode.LLM_INVALID_JSON: 502,
+    ErrorCode.UPSTREAM_UNAVAILABLE: 503,
+    ErrorCode.TIMEOUT: 504,
+}
 
 
 def error_response(status: int, code: ErrorCode) -> JSONResponse:
@@ -88,9 +94,9 @@ def create_app(mock: bool | None = None, origins: list[str] | None = None) -> Fa
         allow_headers=["Content-Type"],
     )
 
-    @app.exception_handler(ApiException)
-    async def api_exception(_: Request, error: ApiException):
-        return error_response(error.status, error.code)
+    @app.exception_handler(AiError)
+    async def ai_error(_: Request, error: AiError):
+        return error_response(AI_ERROR_STATUS.get(error.code, 500), error.code)
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(_: Request, error: RequestValidationError):
@@ -102,23 +108,20 @@ def create_app(mock: bool | None = None, origins: list[str] | None = None) -> Fa
     async def http_error(_: Request, error: StarletteHTTPException):
         return error_response(error.status_code, ErrorCode.BAD_REQUEST)
 
-    def require_fixtures() -> tuple[Inventory, Recommendation]:
-        if fixtures is None:
-            raise ApiException(503, ErrorCode.UPSTREAM_UNAVAILABLE)
-        return fixtures
-
     @app.get("/api/health")
     def health() -> Health:
         return Health(mock=mock)
 
     @app.post("/api/analyze", response_model_exclude_none=True, responses=ERROR_RESPONSES)
     def analyze(request: AnalyzeRequest) -> Inventory:
-        inventory = require_fixtures()[0]
+        if fixtures is None:
+            return analyze_photo(request)
+        inventory = fixtures[0]
         return Inventory(items=assign_ids(inventory.items), frame_issues=inventory.frame_issues)
 
     @app.post("/api/recommend", response_model_exclude_none=True, responses=ERROR_RESPONSES)
     def recommend(request: RecommendRequest) -> Recommendation:
-        return require_fixtures()[1]
+        return fixtures[1] if fixtures else recommend_outfit(request)
 
     return app
 

@@ -1,6 +1,6 @@
 // Test data comes from the api fixtures, so tests and MOCK=1 always agree.
-import analyzeFixture from '../../../contracts/fixtures/analyze.json';
-import recommendFixture from '../../../contracts/fixtures/recommend.json';
+import analyzeFixture from '../../../api/fixtures/analyze.json';
+import recommendFixture from '../../../api/fixtures/recommend.json';
 import type { Garment, Inventory, Recommendation } from './types';
 
 export function garment(

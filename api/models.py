@@ -1,7 +1,7 @@
 """API contract v0.1: the single source of truth for request and response shapes.
 
 Change it only in its own PR, and in that PR regenerate web/src/api/schema.ts (npm run gen:api)
-and update contracts/fixtures/.
+and update api/fixtures/.
 """
 
 from enum import StrEnum
@@ -100,8 +100,8 @@ class Stain(BaseModel):
     kind: str | None = None
 
 
-class DetectedGarment(BaseModel):
-    """A garment as the vision model reports it. Any `id` it sends is ignored: the backend numbers garments."""
+class GarmentBase(BaseModel):
+    """Garment fields shared by the api and the vision model's output (api/ai/schemas.py)."""
 
     category: Category
     color: str = Field(description='in the request lang, e.g. "σκούρο μπλε"')
@@ -109,7 +109,6 @@ class DetectedGarment(BaseModel):
     formality: Literal[1, 2, 3, 4, 5] = Field(description="1 home/gym … 5 formal")
     tactile_cue: str = Field(description='what the hand can feel, e.g. "κουμπάκια στον γιακά"')
     zone: Zone
-    stain: Stain
     cleaning_tip: str | None = None
 
     @field_validator("category", "pattern", mode="before")
@@ -118,6 +117,12 @@ class DetectedGarment(BaseModel):
         # An unexpected label from the model must not fail the whole analysis.
         allowed = Category if info.field_name == "category" else Pattern
         return value if value in {*allowed} else "other"
+
+
+class DetectedGarment(GarmentBase):
+    """A garment before the backend numbers it. Any `id` the model sends is ignored."""
+
+    stain: Stain
 
 
 class Garment(DetectedGarment):

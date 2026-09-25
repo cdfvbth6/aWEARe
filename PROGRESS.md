@@ -14,16 +14,15 @@ so keep it short: history goes to CHANGELOG.md.
 | Role | Area | Current task | Branch | State |
 |---|---|---|---|---|
 | A | Voice & UX | Step 0: tap-to-talk, STT/TTS, flow, "επανάλαβε" | `main` | In main, talks to the `MOCK=1` api. Next: phone test with TalkBack |
-| B | Camera | Step 0: capture, brightness check, JPEG | `b-camera` | Uncommitted: `capture()` wired in `App.tsx` (light check, sharpest of 5 frames, 1280 px / 0.85 JPEG, the flow's codes). Also on the branch, not used by the flow yet: guided scan, `takePhoto()`, torch, dev page. Not tested on a phone |
-| C (same person as A and D, for now) | AI & stylist | Step 0: analyze prompt, stylist rules | `c/ai-core` | In progress |
+| B | Camera | Step 0: capture, brightness check, JPEG | `main` | `capture()` wired in `App.tsx`: light check, sharpest of 5 frames, 1280 px / 0.85 JPEG, the flow's failure codes. Guided scan, `takePhoto()`, torch and a dev page exist but the flow does not use them yet. Next: phone test |
+| C (same person as A and D, for now) | AI & stylist | Step 0: analyze prompt, stylist rules | `main` | Analyze, recommend and stylist rules in main, tested with a fake model (48 api tests); `eval.py` ready. Next: a real run with an API key and our own photos |
 | D (same person as A) | Backend | Step 0: scaffold, contract, MOCK mode, deploy | `main` | Contract v0.1, typed errors, check script and hooks in main. Left: HTTPS deploy |
 
 ## Next up (in order, each one unblocks others)
-1. C: `api/ai/llm.py`, analyze prompt, `stylist.py`, called from `analyze()` and `recommend()` in `api/main.py` when `MOCK` is off.
-2. B: test `capture()` on the phone (the app with `MOCK=1`, and `web/src/camera/dev/` to calibrate), then open
-   the PR from `b-camera`.
-3. D: HTTPS deploy (Vercel for web with `VITE_API_URL`, Render or Railway for api with `MOCK=1` and `ALLOWED_ORIGINS`).
-4. A: phone test with TalkBack on the deployed URL.
+1. C: first real run: set `ANTHROPIC_API_KEY`, run the api without `MOCK`, then take 15 to 30 photos of our own clothes with `labels.json` and run `python -m ai.eval`.
+2. B: test `capture()` on the phone (the app, and `web/src/camera/dev/` to calibrate the [PROVISIONAL] constants in `web/src/camera/config.ts`).
+3. D: Vercel deploy: create the two projects from CLAUDE.md > Deploy (api first, `MOCK=1`), then point `web/vercel.json` at the api URL if it is not `aweare-api.vercel.app`.
+4. A: phone test with TalkBack now, without deploy: api with `MOCK=1`, then `npm run dev:phone` and open the Network URL on a phone on the same Wi-Fi.
 
 ## Roadmap (current: Step 0)
 **Step 0: Core loop (demo must-have)**
@@ -57,14 +56,13 @@ volunteer network (Supabase). Needs accounts + DB, so it must be a separate opt-
 from the user's own clothes must never be influenced by sponsored content.
 
 ## Open questions
-- Demo language (el-GR vs en-US) · LLM provider · YOLOE vs LLM-only counting · MediaPipe scope.
-- Handwritten notes: "wrinkled / needs ironing" and "inside-out / seams" were read with some doubt, and
-  "Μαζί όλα και…" was unreadable. Clarify and fix the Roadmap.
-- A: a tap takes the photo in CAPTURE and moves to the next item in LOCATE, so voice commands there need
-  press-and-hold. Check that TalkBack's double-tap-and-hold triggers it.
 - B and A: guided scan. `startScan()` in `web/src/camera/scan.ts` guides while the phone is held over the
   clothes (brightness, tilt, shake), shoots by itself after 1 s of good frames and sends the sharpest of 5.
   The flow expects a tap and one `capture()`: agree whether auto-capture replaces the tap, and which codes the
   live hints use (`FrameIssue` has `too_dark` and `blurry`, nothing for tilt).
-- A: `stubCapture` in `web/src/voice/devStubs.ts` is unused now that `App.tsx` calls B's `capture()`. Delete
-  it, or keep it for testing without a camera.
+- Demo language (el-GR vs en-US) · YOLOE vs LLM-only counting · MediaPipe scope.
+- C: stain thresholds (0.35 / 0.7) and effort (analyze medium, recommend low) are guesses until `eval.py` has run on our photos.
+- Handwritten notes: "wrinkled / needs ironing" and "inside-out / seams" were read with some doubt, and
+  "Μαζί όλα και…" was unreadable. Clarify and fix the Roadmap.
+- A: a tap takes the photo in CAPTURE and moves to the next item in LOCATE, so voice commands there need
+  press-and-hold. Check that TalkBack's double-tap-and-hold triggers it.
