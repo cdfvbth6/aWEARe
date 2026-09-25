@@ -27,6 +27,7 @@ def log_request(
     _log.log(logging.ERROR if status >= 500 else logging.INFO, fields)
 
 
-def log_upstream(model: str, status: int, reason: str | None) -> None:
-    """A model provider's refusal: its HTTP status and status name (e.g. 429 RESOURCE_EXHAUSTED), never its message."""
-    _log.warning(f"upstream {model} {status} {reason or ''}".rstrip())
+def log_model_call(model: str, outcome: str, duration_ms: float) -> None:
+    """One attempt at a model: "ok", "invalid_output", or our error code plus the provider's HTTP status and
+    status name (e.g. "upstream_unavailable 503 UNAVAILABLE"). Never the provider's message."""
+    _log.info(f"model {model} {outcome} {duration_ms:.0f}ms")
