@@ -260,7 +260,7 @@ export interface components {
          * Category
          * @enum {string}
          */
-        Category: "shirt" | "tshirt" | "trousers" | "jeans" | "jacket" | "dress" | "skirt" | "shoes" | "other";
+        Category: "shirt" | "tshirt" | "trousers" | "jeans" | "jacket" | "dress" | "skirt" | "shoes" | "sleepwear" | "other";
         /**
          * ColorFamily
          * @description The colour's family, for matching an outfit in code. `color` keeps the everyday name that is spoken.
@@ -320,7 +320,7 @@ export interface components {
             fabric: components["schemas"]["Fabric"];
             /**
              * Formality
-             * @description 1 home/gym … 5 formal
+             * @description 1 only at home or in bed … 5 formal
              * @enum {integer}
              */
             formality: 1 | 2 | 3 | 4 | 5;
