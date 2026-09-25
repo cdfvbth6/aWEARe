@@ -4,7 +4,17 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from models import MAX_FRAMES, MAX_IMAGES_B64_CHARS, STAIN_GRID, DetectedGarment, Garment, Inventory, assign_ids
+from models import (
+    MAX_FRAMES,
+    MAX_IMAGES_B64_CHARS,
+    MAX_SCAN_FRAMES,
+    MAX_SEEN,
+    STAIN_GRID,
+    DetectedGarment,
+    Garment,
+    Inventory,
+    assign_ids,
+)
 
 CAMERA_CONFIG = Path(__file__).resolve().parents[2] / "web" / "src" / "camera" / "config.ts"
 
@@ -66,7 +76,11 @@ def test_the_camera_sends_what_analyze_accepts():
         return int(re.search(rf"export const {name} = ([\d_]+);", config).group(1))
 
     assert 1 <= constant("FRAMES_SENT") <= MAX_FRAMES
-    assert 2 * constant("MAX_UPLOAD_B64_CHARS") <= MAX_IMAGES_B64_CHARS  # front and back in one request
+    # Front, back and the scan frames in one request.
+    scan = constant("SCAN_FRAMES_SENT") * constant("SCAN_FRAME_MAX_B64_CHARS")
+    assert 2 * constant("MAX_UPLOAD_B64_CHARS") + scan <= MAX_IMAGES_B64_CHARS
+    assert 1 <= constant("SCAN_FRAMES_SENT") <= MAX_SCAN_FRAMES
+    assert constant("MAX_SEEN") == MAX_SEEN  # the web numbers garments within what the api takes
     assert constant("STAIN_GRID") == STAIN_GRID  # the web draws the grid the prompt describes
 
 

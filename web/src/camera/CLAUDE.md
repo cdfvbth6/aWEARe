@@ -15,9 +15,13 @@
 - Stain dataset page (`dev/stain.html`): a close-up of our own clothes, a box dragged around each stain,
   and three downloads (raw JPEG, the same with the grid, label JSON) for `api/tests/fixtures/stains/`.
 - Live view (`live.ts`, wired in `App.tsx`): a 640 px frame to `/api/live` every 2.5 s, never two at once.
-  Its framing problems and garment count become hints (`pickHint` in `hints.ts`: phone fixes first, then
-  framing, then the count when it changes, with the count said before so the voice names only the new
-  garments: "ρούχο τρία"), and the automatic shot waits for a fresh clean view. After
+  Its framing problems become hints (`pickHint` in `hints.ts`: phone fixes first, then framing, then once
+  "no garment yet"), and the automatic shot waits for a fresh clean view. Scan memory (`memory.ts`, in
+  RAM only): each garment the live view sees is numbered once, in the order it came into view, and kept even
+  after it leaves the frame; the model matches it to the ones named before (`seen`). New ones are named at
+  once, never rate limited ("Ρούχο τρία, τζιν σκούρο μπλε."), and the live frames that brought them are
+  kept until the shot: up to `SCAN_FRAMES_SENT`, those showing the most garments the shot does not, go with
+  the analysis. After
   two failures in a row it stops holding the shot back, so a bad network never blocks the capture.
 - `captureCloseUp()` in `closeup.ts` is `VoiceDeps.captureCloseUp` for care labels: no guided scan, the light
   check and the sharpest frames from full-resolution photos where the browser offers them.

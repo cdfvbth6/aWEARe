@@ -5,14 +5,15 @@ import { requestAccess, watchAccess } from './camera/access';
 import { CameraPreview } from './camera/CameraPreview';
 import { guide } from './camera/hand';
 import { pointStain } from './camera/stain';
-import { capture } from './camera/video';
+import { capture, type LookWithMemory } from './camera/video';
 import { langFromUrl } from './i18n';
 import type { VoiceDeps } from './voice/deps';
 import { createProfile } from './voice/profile';
 import { VoiceScreen } from './voice/VoiceScreen';
 
-// The camera films with the live view on: a fast model checks the framing before the frames are sent.
-const look = (frameB64: string) => api.live({ image_b64: frameB64 });
+// The camera films with the live view on: a fast model names the garments as they come into view and checks
+// the framing before the frames are sent.
+const look: LookWithMemory = (frameB64, seen, lang) => api.live({ image_b64: frameB64, seen, lang });
 
 const call = createCall();
 

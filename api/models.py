@@ -1,4 +1,4 @@
-"""API contract v0.16: the single source of truth for request and response shapes.
+"""API contract v0.17: the single source of truth for request and response shapes.
 
 Change it only in its own PR, and in that PR regenerate web/src/api/schema.ts (npm run gen:api)
 and update api/fixtures/.
@@ -7,7 +7,7 @@ and update api/fixtures/.
 from enum import StrEnum
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, BeforeValidator, Field, ValidationInfo, field_validator
+from pydantic import BaseModel, BeforeValidator, Field, ValidationInfo, computed_field, field_validator
 
 Lang = Literal["el", "en"]
 
@@ -18,6 +18,10 @@ MAX_FRAMES = 4
 MAX_IMAGES_B64_CHARS = 4_000_000
 # One small frame of the live video (/api/live), sent every few seconds while the user films.
 MAX_LIVE_IMAGE_B64_CHARS = 400_000
+# Live frames sent again with the analysis: where garments came into view that the shot may miss.
+MAX_SCAN_FRAMES = 2
+# Garments remembered in a session while the user films, numbered as they heard them.
+MAX_SEEN = 30
 # One close-up of a garment (/api/stain), sharp enough to show a faint stain.
 MAX_CLOSEUP_B64_CHARS = 1_500_000
 # The close-up carries a numbered STAIN_GRID by STAIN_GRID grid, cells 1.. row by row from the top left, drawn by
@@ -256,10 +260,17 @@ class Inventory(BaseModel):
 ZONE_ORDER = list(Zone)
 
 
-def assign_ids(detected: list[DetectedGarment]) -> list[Garment]:
-    """Number garments g1..gn in reading order (zone row by row, then category), so the same photo
-    always gets the same ids and /api/recommend can refer to them."""
-    ordered = sorted(detected, key=lambda g: (ZONE_ORDER.index(g.zone), g.category.value))
+def assign_ids(detected: list[DetectedGarment], seen_as: list[int | None] | None = None) -> list[Garment]:
+    """Number garments g1..gn: first the ones named to the user while filming, by their number (`seen_as`, so
+    "ρούχο τρία" stays the third), then the rest in reading order (zone row by row, then category), so the same
+    photo always gets the same ids and /api/recommend can refer to them."""
+    numbers = seen_as or [None] * len(detected)
+
+    def key(pair: tuple[DetectedGarment, int | None]) -> tuple:
+        garment, number = pair
+        return (0, number) if number else (1, ZONE_ORDER.index(garment.zone), garment.category.value)
+
+    ordered = [garment for garment, _ in sorted(zip(detected, numbers, strict=True), key=key)]
     return [Garment(id=f"g{n}", **g.model_dump(exclude={"id"})) for n, g in enumerate(ordered, start=1)]
 
 
@@ -349,8 +360,35 @@ class FramesRequest(BaseModel):
         return frames
 
 
+class SeenGarment(BaseModel):
+    """A garment named to the user while they filmed, by the number they heard ("ρούχο τρία"). Session memory, kept
+    by the web only: it goes back with every live frame and with the analysis, so the numbers never change."""
+
+    number: int = Field(ge=1, le=MAX_SEEN)
+    category: Category
+    color: str = Field(max_length=60, description='in the request lang, e.g. "σκούρο μπλε"')
+
+
 class AnalyzeRequest(FramesRequest):
-    """Frames of the clothes; zones refer to the first frame."""
+    """Frames of the clothes; zones refer to the first frame. With `seen`, the garments named while filming keep
+    their numbers: they come first in the inventory, in that order."""
+
+    scan_images_b64: list[str] = Field(
+        default_factory=list,
+        max_length=MAX_SCAN_FRAMES,
+        description="small live frames where garments came into view, for the ones the shot may miss",
+    )
+    seen: list[SeenGarment] = Field(default_factory=list, max_length=MAX_SEEN)
+
+    @field_validator("scan_images_b64")
+    @classmethod
+    def scan_fits(cls, frames: list[str], info: ValidationInfo) -> list[str]:
+        # Each as small as a live frame, and all the frames of the request under one limit.
+        earlier = [*info.data.get("images_b64", []), *info.data.get("back_images_b64", [])]
+        too_big = any(not frame or len(frame) > MAX_LIVE_IMAGE_B64_CHARS for frame in frames)
+        if too_big or sum(map(len, [*earlier, *frames])) > MAX_IMAGES_B64_CHARS:
+            raise ValueError("scan frames empty or too large")
+        return frames
 
 
 class CareLabelRequest(FramesRequest):
@@ -407,13 +445,29 @@ class LiveRequest(BaseModel):
         max_length=MAX_LIVE_IMAGE_B64_CHARS,
         description="one small JPEG frame of the live video, base64 without a data: prefix",
     )
+    seen: list[SeenGarment] = Field(default_factory=list, max_length=MAX_SEEN)
+    lang: Lang = "el"
+
+
+class LiveGarment(BaseModel):
+    """One garment in a live frame: what it is, in a few words, and which one named before it is."""
+
+    category: Category
+    color: str = Field(description='in the request lang, e.g. "σκούρο μπλε"')
+    seen_as: int | None = Field(default=None, description="the number of the garment named before; null when new")
 
 
 class LiveView(BaseModel):
-    """What a fast model sees in one frame while the user films: framing only, no garment details."""
+    """What a fast model sees in one frame while the user films: the framing, and each garment matched to the ones
+    named before. No stains, no details: those come with the analysis."""
 
-    garment_count: int = Field(ge=0, le=30)
+    garments: list[LiveGarment] = Field(max_length=MAX_SEEN)
     frame_issues: FrameIssues
+
+    @computed_field
+    @property
+    def garment_count(self) -> int:
+        return len(self.garments)
 
 
 class StainRequest(BaseModel):

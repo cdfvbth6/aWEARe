@@ -1,4 +1,4 @@
-import type { FrameIssue } from '../api/client';
+import type { FrameIssue, SeenGarment } from '../api/client';
 
 export type { Garment, Inventory, Recommendation } from '../api/client';
 
@@ -62,5 +62,7 @@ export type DeviceIssue = 'dark' | 'tilted' | 'shaky';
 export type CaptureHint =
   | { kind: 'fix'; issue: DeviceIssue }
   | { kind: 'frame'; issue: FrameIssue }
-  | { kind: 'count'; garments: number; before: number }
+  | { kind: 'empty' }
+  /** Garments that just came into view, numbered after the ones remembered. */
+  | { kind: 'garments'; garments: SeenGarment[] }
   | { kind: 'recording' };

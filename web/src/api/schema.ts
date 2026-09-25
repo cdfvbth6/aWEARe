@@ -164,7 +164,8 @@ export interface components {
         AiStatus: "ok" | "no_key" | "malformed_key" | "invalid_key" | "no_credits" | "no_access" | "model_not_found" | "busy" | "bad_request" | "unreachable";
         /**
          * AnalyzeRequest
-         * @description Frames of the clothes; zones refer to the first frame.
+         * @description Frames of the clothes; zones refer to the first frame. With `seen`, the garments named while filming keep
+         *     their numbers: they come first in the inventory, in that order.
          */
         AnalyzeRequest: {
             /**
@@ -183,6 +184,13 @@ export interface components {
              * @enum {string}
              */
             lang: "el" | "en";
+            /**
+             * Scan Images B64
+             * @description small live frames where garments came into view, for the ones the shot may miss
+             */
+            scan_images_b64?: string[];
+            /** Seen */
+            seen?: components["schemas"]["SeenGarment"][];
         };
         /**
          * ApiError
@@ -420,6 +428,23 @@ export interface components {
          * @enum {string}
          */
         Iron: "none" | "low" | "medium" | "high";
+        /**
+         * LiveGarment
+         * @description One garment in a live frame: what it is, in a few words, and which one named before it is.
+         */
+        LiveGarment: {
+            category: components["schemas"]["Category"];
+            /**
+             * Color
+             * @description in the request lang, e.g. "σκούρο μπλε"
+             */
+            color: string;
+            /**
+             * Seen As
+             * @description the number of the garment named before; null when new
+             */
+            seen_as?: number | null;
+        };
         /** LiveRequest */
         LiveRequest: {
             /**
@@ -427,16 +452,27 @@ export interface components {
              * @description one small JPEG frame of the live video, base64 without a data: prefix
              */
             image_b64: string;
+            /** Seen */
+            seen?: components["schemas"]["SeenGarment"][];
+            /**
+             * Lang
+             * @default el
+             * @enum {string}
+             */
+            lang: "el" | "en";
         };
         /**
          * LiveView
-         * @description What a fast model sees in one frame while the user films: framing only, no garment details.
+         * @description What a fast model sees in one frame while the user films: the framing, and each garment matched to the ones
+         *     named before. No stains, no details: those come with the analysis.
          */
         LiveView: {
-            /** Garment Count */
-            garment_count: number;
+            /** Garments */
+            garments: components["schemas"]["LiveGarment"][];
             /** Frame Issues */
             frame_issues: components["schemas"]["FrameIssue"][];
+            /** Garment Count */
+            readonly garment_count: number;
         };
         /** Offer */
         Offer: {
@@ -501,6 +537,21 @@ export interface components {
              * @default []
              */
             gaps: components["schemas"]["Gap"][];
+        };
+        /**
+         * SeenGarment
+         * @description A garment named to the user while they filmed, by the number they heard ("ρούχο τρία"). Session memory, kept
+         *     by the web only: it goes back with every live frame and with the analysis, so the numbers never change.
+         */
+        SeenGarment: {
+            /** Number */
+            number: number;
+            category: components["schemas"]["Category"];
+            /**
+             * Color
+             * @description in the request lang, e.g. "σκούρο μπλε"
+             */
+            color: string;
         };
         /**
          * ShopRequest

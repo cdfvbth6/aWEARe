@@ -5,7 +5,7 @@ import binascii
 
 from ai import prompts
 from ai.llm import AiError, Image, complete
-from ai.schemas import LlmAnalysis, analysis_texts, require_language, to_detected
+from ai.schemas import LlmAnalysis, analysis_texts, known_numbers, require_language, seen_line, to_detected
 from models import AnalyzeRequest, ErrorCode, Inventory, assign_ids
 
 # Stain detection is the hard part; tune with eval.py against latency [PROVISIONAL].
@@ -28,16 +28,21 @@ def decode_image(image_b64: str) -> Image:
 def analyze_frames(request: AnalyzeRequest) -> Inventory:
     front = [decode_image(frame) for frame in request.images_b64]  # every frame, before the model is called
     back = [decode_image(frame) for frame in request.back_images_b64]
+    scan = [decode_image(frame) for frame in request.scan_images_b64]
     frames = f"Frames 1 to {len(front)}: the front of the clothes."
     if back:
         frames += f" Frames {len(front) + 1} to {len(front) + len(back)}: the same clothes turned over where they lay."
+    if scan:
+        first = len(front) + len(back) + 1
+        frames += f" Frames {first} to {first + len(scan) - 1}: small scan frames, taken while the phone moved."
     analysis = complete(
         system=prompts.load("analyze", request.lang),
-        prompt=f"{frames} List the garments.",
+        prompt=" ".join(filter(None, [frames, seen_line(request.seen), "List the garments."])),
         output=LlmAnalysis,
         effort=EFFORT,
-        images=[*front, *back],
+        images=[*front, *back, *scan],
         check=lambda result: require_language(request.lang, analysis_texts(result)),
     )
     detected = [to_detected(g, back_seen=bool(back)) for g in analysis.garments]
-    return Inventory(items=assign_ids(detected), frame_issues=analysis.frame_issues)
+    numbers = known_numbers([g.seen_as for g in analysis.garments], request.seen)
+    return Inventory(items=assign_ids(detected, numbers), frame_issues=analysis.frame_issues)

@@ -180,3 +180,7 @@ updated if shapes changed.
 - 2026-09-25: contract v0.15, more garment categories, since sweaters, shorts or coats were heard as a
   "μπλούζα", a "παντελόνι" or a "ζακέτα": knitwear, four layers ("jacket" is now μπουφάν, "cardigan" the
   ζακέτα), shorts, leggings, a jumpsuit and accessories. Accessories are never needed for an outfit. [PROVISIONAL]
+- 2026-09-26: scan memory, contract v0.17: while filming, the live view names each garment once, by the number
+  it keeps all session, and remembers it after it leaves the frame (web RAM only, category and colour words).
+  The analysis gets that memory and the few live frames showing garments the shot missed, and keeps the
+  numbers: "ρούχο δύο" of the camera is "ρούχο δύο" of the list. [PROVISIONAL]

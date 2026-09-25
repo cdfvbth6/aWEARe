@@ -27,6 +27,15 @@ export const BURST_INTERVAL_MS = 150;
  */
 export const FRAMES_SENT = 2;
 /**
+ * Scan memory (`memory.ts`): live frames sent again with the analysis, where garments came into view that the
+ * shot may miss, each at most SCAN_FRAME_MAX_B64_CHARS. At most MAX_SCAN_FRAMES in api/models.py, and with both
+ * sides under MAX_IMAGES_B64_CHARS (an api test checks). [PROVISIONAL]
+ */
+export const SCAN_FRAMES_SENT = 2;
+export const SCAN_FRAME_MAX_B64_CHARS = 100_000;
+/** Garments remembered in a session: MAX_SEEN in api/models.py (an api test checks). */
+export const MAX_SEEN = 30;
+/**
  * The least sharp frames of one side are dropped while its JPEGs together exceed this many base64 characters.
  * Both sides together stay below MAX_IMAGES_B64_CHARS in api/models.py (an api test checks).
  */

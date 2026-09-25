@@ -10,6 +10,7 @@ import type {
   Inventory,
   Recommendation,
   RecommendRequest,
+  SeenGarment,
   ShopRequest,
   ShopSuggestions,
   StainSpot,
@@ -20,14 +21,20 @@ import type { Lang } from '../i18n';
 import type { ProfileStore } from './profile';
 import type { Access, CaptureFailure, CaptureHint, DeviceIssue, GuideHint, StainOutcome } from './types';
 
-/** Frames of the same view from the live video, sharpest first: it sets the zones. JPEG base64, no prefix. */
-export type CaptureResult = { ok: true; framesB64: string[] } | { ok: false; reason: CaptureFailure };
+/**
+ * Frames of the same view from the live video, sharpest first: it sets the zones. JPEG base64, no prefix.
+ * `scanB64`: live frames showing garments the shot misses (the filmed capture only).
+ */
+export type CaptureResult = { ok: true; framesB64: string[]; scanB64?: string[] } | { ok: false; reason: CaptureFailure };
 
 export type CaptureOptions = {
   /** Live guidance while filming, already rate limited by the camera. */
   onHint(hint: CaptureHint): void;
   /** Aborted when the flow leaves the capture (e.g. "τέλος"): the camera turns off at once. */
   signal: AbortSignal;
+  /** The session's scan memory so far: new garments are numbered after it. */
+  seen: SeenGarment[];
+  lang: Lang;
 };
 
 export type CloseUpOptions = {

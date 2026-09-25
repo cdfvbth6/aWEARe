@@ -12,8 +12,9 @@ export function hintKey(hint: CaptureHint): string {
     case 'fix':
     case 'frame':
       return `${hint.kind}:${hint.issue}`;
-    case 'count':
-      return `count:${hint.garments}`;
+    case 'garments':
+      return `garments:${hint.garments.map((g) => g.number).join(',')}`;
+    case 'empty':
     case 'recording':
       return hint.kind;
   }
@@ -21,16 +22,16 @@ export function hintKey(hint: CaptureHint): string {
 
 /**
  * What to say now, most useful first: a fix the phone's own checks ask for, then a framing problem the live
- * view sees, then the live garment count when it differs from the one last spoken. Nothing while the camera
- * settles: its picture is not worth judging yet.
+ * view sees, then, once, that it sees no garment yet. New garments are named apart, as they come into view
+ * (`memory.ts`). Nothing while the camera settles: its picture is not worth judging yet.
  */
-export function pickHint(issue: GuidanceIssue | null, view: LiveView | null, spokenCount: number | null): CaptureHint | null {
+export function pickHint(issue: GuidanceIssue | null, view: LiveView | null, emptySpoken: boolean): CaptureHint | null {
   if (issue === 'settling') return null;
   if (issue) return { kind: 'fix', issue };
   if (!view) return null;
   const [frameIssue] = view.frame_issues;
   if (frameIssue) return { kind: 'frame', issue: frameIssue };
-  if (view.garment_count !== spokenCount) return { kind: 'count', garments: view.garment_count, before: spokenCount ?? 0 };
+  if (view.garments.length === 0 && !emptySpoken) return { kind: 'empty' };
   return null;
 }
 

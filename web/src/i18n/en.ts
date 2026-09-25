@@ -185,12 +185,9 @@ export const en: Messages = {
     shaky: 'Hold the phone steadier.',
     recording: 'Recording, keep still.',
   },
-  liveCount: (garments, before) => {
-    if (garments === 0) return 'I do not see any clothes yet.';
-    if (garments < before) return 'An item left the frame.';
-    const seen = Array.from({ length: garments - before }, (_, i) => garmentName(before + i + 1));
-    return `${capitalize(seen.join(', '))}.`;
-  },
+  liveEmpty: 'I do not see any clothes yet.',
+  liveGarments: (garments) =>
+    `${capitalize(joinList(garments.map((g) => `${garmentName(g.number)}, the ${g.color} ${NOUNS[g.category].bare}`), 'and'))}.`,
   analyzing: 'Analyzing the clothes…',
   stillWorking: 'Still working, one moment.',
   noClothes: 'I do not see any clothes. Lay them under the phone and tap again.',
