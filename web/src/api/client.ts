@@ -19,7 +19,6 @@ export type StainSpot = Schemas['StainSpot'];
 export type CareRequest = Schemas['CareRequest'];
 export type CarePlan = Schemas['CarePlan'];
 export type GarmentCare = Schemas['GarmentCare'];
-export type WashLoad = Schemas['WashLoad'];
 export type WashGroup = Schemas['WashGroup'];
 export type Detergent = Schemas['Detergent'];
 export type Iron = Schemas['Iron'];

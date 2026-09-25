@@ -105,6 +105,10 @@ The whole flow, in the order the user meets it. Not yet ticked in the Roadmap un
   Not tested on a phone or with a real key yet; the detector of our own is still to do.
   Data for both: the dataset page `web/src/camera/dev/stain.html` (`c/stain-dataset`) labels close-ups of
   our clothes; `python -m ai.eval_stain` measures step 1, `python -m ai.stain_dataset coco` exports them.
+- [ ] Care and laundry (C, A): after the outfit, every garment one by one with where it is, temperature,
+  detergent, colour group and ironing, stain treatment with whether to rub it and "βρες τον λεκέ", then the
+  machine loads (whites never with darks). Built on `c/care-plan` and `a/care-walkthrough`; not tested on a
+  phone or with a real key. When Step 1 reads the care label, the label must override the model's guess.
 - [ ] Live detection + framing hints: the "perfect photo" (B). Started early with a fast LLM on `b/live-mode`. Ultralytics YOLOE / YOLO-World, frames over
   WebSocket; brings back `bbox`, filled by the detector, never by the LLM
 - [ ] Wrinkled → "θέλει σιδέρωμα"; inside-out via seams (C). Brings back `Garment.condition`. In main, not tested on real photos

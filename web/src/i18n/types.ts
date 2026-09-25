@@ -1,6 +1,12 @@
-import type { CareSymbol, Detergent, FailureCode, FrameIssue, Garment, Iron, Offer, WashLoad, Weather } from '../api/client';
+import type { CarePlan, CareSymbol, FailureCode, FrameIssue, Garment, GarmentCare, Offer, Weather } from '../api/client';
 import type { SearchVocabulary } from '../voice/search';
 import type { Command, DeviceIssue, GuideHint, Phase } from '../voice/types';
+
+/**
+ * Words for garment numbers, entry i for number i + 1: ordinals ("τρίτο", "τρίτη"), and cardinals only after a
+ * prefix ("νούμερο τρία"). The first ordinal of each entry is the one spoken.
+ */
+export type NumberWords = { ordinals: string[][]; cardinals: string[][]; prefixes: string[] };
 
 export type Messages = {
   /** BCP-47 tag for speechSynthesis and SpeechRecognition. */
@@ -39,14 +45,26 @@ export type Messages = {
   thinking: string;
   recommendation: (items: Garment[]) => string;
   locatePrompt: string;
-  locateItem: (item: Garment) => string;
+  /** Garment number `n` (its place in the inventory, counted from the top left) and where it is. */
+  locateItem: (item: Garment, n: number) => string;
+  /** The session's numbering: said once with the inventory, then "λίστα" and a number work everywhere. */
+  numbers: NumberWords;
+  numberingNote: string;
+  /** "λίστα": one utterance per category with the garments' numbers, to sort them by. */
+  inventoryByNumber: (items: Garment[]) => string[];
+  noSuchGarment: (total: number) => string;
+  notInOutfit: string;
+  /** "πού ήμασταν" before any garment was talked about. */
+  nowhereYet: string;
+  /** The hand reached a garment asked for by number (outside LOCATE and CARE, where a tap moves on). */
+  guideHere: string;
   /** LOCATE: which way to move the hand, and what is said once the fingertip rests on the garment. */
   guideHints: Record<GuideHint, string>;
   allDone: string;
   /** STAIN: "βρες τον λεκέ". Where it is, the close-up, the search, the pointing and the tip at the spot. */
-  stainNeedsList: string;
+  needsInventory: string;
   stainNone: string;
-  stainIntro: (item: Garment) => string;
+  stainIntro: (item: Garment, n: number) => string;
   stainCloseup: string;
   stainSearching: string;
   stainPoint: string;
@@ -56,6 +74,18 @@ export type Messages = {
   stainNotFound: string;
   stainTimeout: string;
   stainError: string;
+  /** CARE: how to wash each garment, then the loads. Built from the plan's codes, so numbers and genders are right. */
+  careAfterOutfit: string;
+  careIntro: string;
+  careLabelNote: string;
+  /** Where the garment is and how to wash it: at most two sentences. */
+  careItem: (item: Garment, care: GarmentCare, n: number) => string;
+  /** Only for a stained garment: the model's treatment, then whether to rub it. */
+  careStain: (care: GarmentCare) => string;
+  careFindStain: string;
+  /** One utterance per load, what stays out of the machine, and what never mixes. */
+  careLoads: (plan: CarePlan, items: Garment[]) => string[];
+  careRetry: string;
   /** CALL: a video call with someone the user chooses, offered on request or after two wrong lists. */
   callOffer: string;
   callOfferAfterMisses: string;
@@ -77,13 +107,6 @@ export type Messages = {
   /** "θυμήσου με": what is kept, where, and how to delete it. */
   profileOn: string;
   profileOff: string;
-  /** "πώς τα πλένω": the care plan, one utterance per tap. */
-  careLoading: string;
-  careLoads(count: number): string;
-  careLoad(index: number, load: WashLoad, detergent: Detergent, items: Garment[]): string;
-  careByHand(items: Garment[]): string;
-  careStain(item: Garment, advice: string, noRubbing: boolean): string;
-  careIron(level: Exclude<Iron, 'none'>, items: Garment[]): string;
   noOutfit: string;
   /** What went wrong, per api failure code; followed by retryAnalyze or retryRecommend. */
   failures: Record<FailureCode, string>;

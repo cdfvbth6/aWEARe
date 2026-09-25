@@ -1,7 +1,7 @@
 # Voice & UX (A)
 
 ## App flow (`flow.ts`: pure transition function; `useVoiceFlow.ts` runs its effects)
-IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → ANALYZING → CONFIRM → RECOMMEND → LOCATE → DONE
+IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → ANALYZING → CONFIRM → RECOMMEND → LOCATE → CARE → (SHOP) → DONE
 - ASK_PLACE: "σε ποια πόλη θα είσαι σήμερα"; the words go to `/api/recommend` as `place` for the weather,
   "παράλειψη" skips it. The recommendation then starts with the day's weather (`weatherSummary`), or says it
   was not found.
@@ -14,11 +14,23 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → ANALYZING → C
 - CAPTURE: a tap films. The camera's live hints (a fix on the phone, a framing problem or the garment
   count from the live view, "recording") are spoken while filming and never change what "επανάλαβε" repeats. Leaving CAPTURE in any way turns the camera off. If too
   dark, speak a hint and don't send.
-- CONFIRM: read the inventory grouped by category; "ναι" continues, "όχι" re-captures.
+- CONFIRM: read the inventory grouped by category, then that the garments are numbered from the top left;
+  "ναι" continues, "όχι" re-captures.
+- Garment numbers: a garment's number is its place in the inventory (the backend's reading order), the same
+  all session. Every garment is said with it ("Το τρίτο ρούχο: …", loads "το πρώτο και το δεύτερο"). In
+  CONFIRM, LOCATE and CARE: "λίστα" reads them by category with their numbers; "το τρίτο", "νούμερο τρία"
+  or "3ο" goes to that garment (in LOCATE and CARE the walk carries on from it). A bare cardinal is not a
+  number ("βρες ένα τζιν"). The session remembers the garment the user is on (`current`): "πού ήμασταν"
+  and the end of a detour (STAIN) go back to it. Wiped with the session, like everything else.
 - LOCATE: per item, zone + tactile cue: "Το πουκάμισο, γαλάζιο, πάνω αριστερά, με κουμπάκια στον γιακά."
   A garment's condition follows as a hedged second sentence: "Ίσως θέλει σιδέρωμα."
   Each item also starts hand guidance (after the speech ends): directions until "Εκεί είναι", which
   ends it. Guidance is extra help: if it cannot start, the spoken location still stands.
+- CARE, after the last item of LOCATE, or on "πλύσιμο" at any step with an inventory: `/api/care`, then
+  "the care label has the last word" once, and every garment one at a time: where it is (hand guidance
+  to its zone), temperature, detergent, colour group and ironing; for a stain, how to treat it, whether to
+  rub it, and "βρες τον λεκέ" to point at it (STAIN comes back to CARE). After the last garment the loads,
+  and "never whites with darks or colours" when both are there. A tap moves on; "τέλος" stops.
 - STAIN, on "βρες τον λεκέ" whenever there is an inventory (not while the backend works): hand guidance to
   the stained garment's zone (a tap skips it), "κράτα το κινητό… και πάτα", a tap takes the close-up
   (`camera/stain.ts`), "Ψάχνω τον λεκέ…" with working ticks, then directions and a quickening `near`
@@ -29,19 +41,16 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → ANALYZING → C
   the share menu with a new call link (`src/call/`), a second tap wipes the session and opens the call.
   "όχι" goes back to CAPTURE. Not "βιντεοκλήση" as a command: it is also an occasion. The camera and the
   hand guidance stop on the way in.
-- SHOP (Step 4): after the last item, only if today has `gaps` (or the profile is on), "πάτα για ιδέες
+- SHOP (Step 4): after the care walk, only if today has `gaps` (or the profile is on), "πάτα για ιδέες
   αγορών… ή πες «τέλος»"; also "αγορές" during LOCATE (not global: "ψώνια" is an occasion). A tap asks
   `/api/shop` with today's gaps and the profile's recurring ones, the disclosure is said before the first
   offer, a tap per offer, "όχι" ends. Partner offers never change the outfit.
-- CARE, on "πώς τα πλένω" / "πλυντήριο" whenever there is an inventory (not while busy): `/api/care`, then
-  one utterance per tap (`careLines`): how many washes, each load (group, temperature, detergent, garments),
-  what stays out of the machine, each stain's advice, ironing. The end or "πίσω" returns where it started.
 - Profile (`profile.ts`), opt-in: "θυμήσου με" keeps on the phone the most of each category seen and the days
   each gap was found; "ξέχασέ με" deletes it. Never images or words. Storage may fail: then it stays off.
 - DONE: wipe all session state. Same on "τέλος" and after 10 min idle [PROVISIONAL]. The speech rate survives.
-- Commands in every state: "επανάλαβε", "βοήθεια", "τέλος", "θέλω άνθρωπο", "πιο αργά", "πιο γρήγορα"
-  (rate in `rate.ts`), "σταμάτα" (silence; stops filming too), "βρες …" / "πού είναι …" (`search.ts`,
-  matched in the app once the clothes were seen), "ετικέτα".
+- Commands in every state: "επανάλαβε", "βοήθεια", "τέλος", "θέλω άνθρωπο", "λίστα", "πού ήμασταν",
+  "πιο αργά", "πιο γρήγορα" (rate in `rate.ts`), "σταμάτα" (silence; stops filming too), "βρες …" /
+  "πού είναι …" (`search.ts`, matched in the app once the clothes were seen), "ετικέτα", "πλύσιμο".
 - "ετικέτα" (not while busy): LABEL (a tap takes a close-up, no guided scan) → READING_LABEL → the symbols
   are spoken and the flow returns to the step where it was said, with its "επανάλαβε". "πίσω" returns
   without reading.
@@ -60,4 +69,6 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → ANALYZING → C
 - Numbers are spoken as words with the right gender: Greek TTS reads "3 μπλούζες" as "τρία μπλούζες".
 - Read counts grouped: "Βλέπω επτά ρούχα: τρεις μπλούζες, δύο παντελόνια και δύο ζακέτες."
 - Never comment on the user's body or appearance.
+- Tone: natural and warm, like a friend helping out, speaking to the user directly. Never gendered words for
+  the user ("Ντύθηκες, μπράβο!", not "Έτοιμος!"); garments get their own pronoun ("βάλ' το", "βάλ' τη").
 - Earcons are synthesized in `earcons.ts`; recorded ones would go in `web/public/sounds/`.

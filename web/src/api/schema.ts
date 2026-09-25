@@ -246,6 +246,12 @@ export interface components {
          */
         Category: "shirt" | "tshirt" | "trousers" | "jeans" | "jacket" | "dress" | "skirt" | "shoes" | "other";
         /**
+         * ColorFamily
+         * @description The colour's family, for matching an outfit in code. `color` keeps the everyday name that is spoken.
+         * @enum {string}
+         */
+        ColorFamily: "black" | "white" | "grey" | "beige" | "brown" | "navy" | "blue" | "green" | "red" | "pink" | "purple" | "yellow" | "orange" | "multi";
+        /**
          * Condition
          * @description What else the model sees on a garment besides stains. Told when the user picks the garment up.
          * @enum {string}
@@ -261,6 +267,12 @@ export interface components {
          * @enum {string}
          */
         ErrorCode: "bad_request" | "bad_image" | "image_too_dark" | "llm_failed" | "llm_invalid_json" | "timeout" | "upstream_unavailable" | "internal";
+        /**
+         * Fabric
+         * @description What the garment is probably made of, which is also how it looks and feels: its texture.
+         * @enum {string}
+         */
+        Fabric: "cotton" | "denim" | "knit" | "wool" | "linen" | "silk" | "leather" | "synthetic" | "other";
         /**
          * FrameIssue
          * @enum {string}
@@ -286,7 +298,10 @@ export interface components {
              * @description in the request lang, e.g. "σκούρο μπλε"
              */
             color: string;
+            color_family: components["schemas"]["ColorFamily"];
             pattern: components["schemas"]["Pattern"];
+            /** @description also the texture: knit, denim, leather, shiny silk or satin */
+            fabric: components["schemas"]["Fabric"];
             /**
              * Formality
              * @description 1 home/gym … 5 formal

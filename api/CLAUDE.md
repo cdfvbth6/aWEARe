@@ -1,6 +1,6 @@
 # Backend & privacy (D)
 
-## Contract v0.10 (`models.py`, the only definition of every shape)
+## Contract v0.11 (`models.py`, the only definition of every shape)
 - `POST /api/analyze` `{images_b64, lang}` → `Inventory`. One to `MAX_FRAMES` frames of the same view from a
   short video; zones refer to the first. All frames together stay under `MAX_IMAGES_B64_CHARS`, below
   Vercel's 4.5 MB body limit.
@@ -25,6 +25,8 @@
   `lang`, e.g. "σκούρο μπλε", never "navy blue".
 - The backend numbers garments with `assign_ids()` in reading order; ids from the model are ignored.
 - `Garment.condition`: codes (`wrinkled`, `inside_out`), only what is clearly visible. Spoken in LOCATE.
+- `Garment.color_family` and `Garment.fabric` (also the texture) are codes for matching outfits in code;
+  `color` stays the everyday name that is spoken. An unknown colour family becomes `multi`, a strong one.
 - Step 2 fields still to come (bbox) are added in the PR that uses them.
 - Changing the contract: edit `models.py`, run the api, `npm run gen:api` in `web/`, update the fixtures and
   the i18n phrases, then `python scripts/check.py`. See `.claude/commands/contract.md`.
