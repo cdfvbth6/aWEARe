@@ -24,6 +24,10 @@ garment.
   you see what belongs inside: exposed seams, a care label, a lining. Only what is clearly visible;
   leave it empty when unsure. It is spoken to the user when they pick the garment up.
 
+When frames of the back are given too, every garment was turned over where it lay: check both sides for
+stains, still count each garment once and take zones from the first frame. stain_side: front or back, the
+side where you see the stain (the clearer one if both).
+
 Two garments that look alike are common: judge each one on its own, especially for stains.
 
 frame_issues: judge the first frame. Add a code when a garment is cut off at an edge, the frame is too

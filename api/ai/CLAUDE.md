@@ -9,7 +9,8 @@
   thinking, effort or fallback are sent, since Haiku 4.5 rejects them.
 - `schemas.py`: what the model returns (`LlmAnalysis`, `LlmProposal`), the stain thresholds (defined
   only here), and the Greek-only check for free text.
-- `analyze.py`: video frames → `Inventory`. Validates every base64 JPEG/PNG first (one bad frame is
+- `analyze.py`: video frames of the front, and optionally of the back (garments turned over in place) →
+  `Inventory`, one call for both sides; `to_detected` never lets a stain be on an unseen back. Validates every base64 JPEG/PNG first (one bad frame is
   `bad_image`, the model is never called), sends them in order, then numbers garments with `assign_ids()`.
   The prompt counts each garment once across frames, takes zones from the first frame, and tells a stain
   (same spot in every frame) from glare (moves between frames).

@@ -1,7 +1,9 @@
 # Backend & privacy (D)
 
-## Contract v0.7 (`models.py`, the only definition of every shape)
-- `POST /api/analyze` `{images_b64, lang}` → `Inventory`. One to `MAX_FRAMES` frames of the same view from a
+## Contract v0.8 (`models.py`, the only definition of every shape)
+- `POST /api/analyze` `{images_b64, back_images_b64, lang}` → `Inventory`. `back_images_b64` (optional) is the
+  same view with every garment turned over where it lay; `Stain.side` is then front or back, and without it
+  always front. Both sides share one size limit. One to `MAX_FRAMES` frames of the same view from a
   short video; zones refer to the first. All frames together stay under `MAX_IMAGES_B64_CHARS`, below
   Vercel's 4.5 MB body limit.
 - `POST /api/recommend` `{occasion, inventory, lang}` → `Recommendation`

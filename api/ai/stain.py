@@ -4,21 +4,25 @@ from ai import prompts
 from ai.analyze import decode_image
 from ai.llm import complete
 from ai.schemas import require_language
-from models import STAIN_GRID, StainRequest, StainSpot
+from models import STAIN_GRID, StainRequest, StainSide, StainSpot
 
 # Finding a faint stain is the hard part, as in analyze, but the user is holding the phone still and
 # waiting. [PROVISIONAL] tune against latency on the demo phone.
 EFFORT = "low"
+# Where the model should look: a stain on the back means the user has turned the garment over for the close-up.
+SIDE = {StainSide.FRONT: "front", StainSide.BACK: "back (the garment is turned over now)"}
 
 
 def locate_stain(request: StainRequest) -> StainSpot:
     garment = request.garment
     seen = ", ".join(filter(None, [garment.stain.location, garment.stain.kind])) or "no details"
+    side = SIDE[garment.stain.side or StainSide.FRONT]
     return complete(
         system=prompts.load("stain", request.lang, grid=STAIN_GRID, cells=STAIN_GRID * STAIN_GRID),
         prompt=(
             f"The garment: {garment.category.value}, {garment.color}. "
-            f"The earlier photo showed a {garment.stain.level.value} stain ({seen}). Find it on this close-up."
+            f"The earlier photos showed a {garment.stain.level.value} stain on its {side} ({seen}). "
+            "Find it on this close-up."
         ),
         output=StainSpot,
         effort=EFFORT,

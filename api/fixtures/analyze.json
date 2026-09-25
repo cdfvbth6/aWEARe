@@ -11,7 +11,7 @@
       "tactile_cue": "κουμπάκια στον γιακά",
       "zone": "top-left",
       "condition": [],
-      "stain": { "level": "likely", "location": "δεξί μανίκι", "kind": "καφές" },
+      "stain": { "level": "likely", "side": "front", "location": "δεξί μανίκι", "kind": "καφές" },
       "cleaning_tip": "Ξέπλυνε με κρύο νερό πριν το πλύσιμο."
     },
     {
