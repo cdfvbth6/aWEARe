@@ -118,9 +118,9 @@ export interface components {
              */
             tactile_cue: string;
             zone: components["schemas"]["Zone"];
-            stain: components["schemas"]["Stain"];
             /** Cleaning Tip */
             cleaning_tip?: string | null;
+            stain: components["schemas"]["Stain"];
             /**
              * Id
              * @description "g1", "g2"… assigned by the backend in reading order
@@ -281,6 +281,15 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
             /** @description Service Unavailable */
             503: {
                 headers: {
@@ -352,6 +361,15 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };
