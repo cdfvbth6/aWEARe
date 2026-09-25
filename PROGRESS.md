@@ -19,9 +19,8 @@ so keep it short: history goes to CHANGELOG.md.
 | D (same person as A) | Backend | Step 1: `/api/care-label` | none yet | Step 0 closed: Vercel live, aweare.vercel.app + aweare-api.vercel.app |
 
 ## Next up (in order, each one unblocks others)
-1. A: voice search "βρες …" over the inventory, matched in the app (no model call).
-2. A, C: mood said together with the occasion ("δουλειά, κάτι άνετο"); the recommend prompt uses it.
-3. B, C, D: "ετικέτα" from any step: close-up of the care label → symbols and wash temperature as codes → spoken.
+1. A, C: mood said together with the occasion ("δουλειά, κάτι άνετο"); the recommend prompt uses it.
+2. B, C, D: "ετικέτα" from any step: close-up of the care label → symbols and wash temperature as codes → spoken.
 
 ## Pending
 - Stains (C): thresholds 0.35 / 0.7, effort, and `eval.py` on our own photos are parked until the team picks
@@ -38,7 +37,7 @@ so keep it short: history goes to CHANGELOG.md.
 **Step 1: Context**
 - [ ] Weather + whole-day advice (D service, C prompt)
 - [ ] Mood in the recommendation (A input, C prompt)
-- [ ] Voice search "βρες μακρύ παντελόνι" → zone + tactile cue (A, C)
+- [ ] Voice search "βρες μακρύ παντελόνι" → zone + tactile cue (A, C). In main (matched in the app, no model call); tick after the phone test
 - [ ] Care-label symbols + wash temperature (B close-up mode, C prompt)
 - [ ] "πιο αργά", "πιο γρήγορα", "σταμάτα", vibration (A). In main; tick after the phone test
 

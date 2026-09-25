@@ -4,6 +4,7 @@ import type { FailureCode } from '../api/client';
 import { strings, type Lang } from '../i18n';
 import { matchCommand } from './commands';
 import { DEFAULT_RATE, stepRate } from './rate';
+import { findGarments, searchQuery } from './search';
 import type {
   CaptureFailure,
   CaptureHint,
@@ -182,8 +183,23 @@ function onLongPress(state: FlowState): Transition {
   return listen(state, STOP_SPEECH);
 }
 
+/** At most this many garments are read out for one search. */
+export const MAX_SEARCH_RESULTS = 3;
+
+function onSearch(state: FlowState, query: string): Transition {
+  const s = strings(state.lang);
+  if (!state.inventory) return note(state, [s.nothingSeenYet], earcon('error'));
+  const found = findGarments(state.inventory.items, query, s.search);
+  if (found.length === 0) return note(state, [s.foundNone], earcon('error'));
+  const places = found.slice(0, MAX_SEARCH_RESULTS).map(s.locateItem);
+  return prompt(state, found.length > 1 ? [s.foundMany(found.length), ...places] : places, earcon('done'));
+}
+
 function onHeard(state: FlowState, alternatives: string[]): Transition {
   const s = strings(state.lang);
+  // "βρες …" carries its own words, so it is checked before the short commands.
+  const query = searchQuery(alternatives, s.search.prefixes);
+  if (query !== null) return onSearch(state, query);
   const allowed = [...GLOBAL_COMMANDS, ...(PHASE_COMMANDS[state.phase] ?? [])];
   const command = matchCommand(alternatives, s.commands, allowed);
 
