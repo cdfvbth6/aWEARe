@@ -1,11 +1,12 @@
 // Hand guidance: MediaPipe finds the index fingertip in the rear camera's video, on the device, and the user
 // hears which way to move it until it rests on a target part of the frame. LOCATE aims at a garment's zone
-// (3 by 3, as in the analysis); stain pointing (stain.ts) aims at one cell of the close-up's grid.
+// (3 by 3, as in the analysis) and, with the live view on, finds the garment again wherever it is in the frame
+// after the phone moved; stain pointing (stain.ts) aims at one cell of the close-up's grid.
 import type { HandLandmarker } from '@mediapipe/tasks-vision';
 import wasmLoaderPath from '@mediapipe/tasks-vision/vision_wasm_internal.js?url';
 import wasmBinaryPath from '@mediapipe/tasks-vision/vision_wasm_internal.wasm?url';
-import type { Zone } from '../api/client';
-import type { GuideOptions } from '../voice/deps';
+import type { LiveView, Zone } from '../api/client';
+import type { GuideOptions, GuideTarget } from '../voice/deps';
 import type { GuideHint } from '../voice/types';
 import { startCamera } from './camera';
 import {
@@ -17,11 +18,14 @@ import {
   GUIDE_REPEAT_MS,
   GUIDE_TIMEOUT_MS,
   HAND_MODEL_URL,
+  LOST_AFTER_VIEWS,
   NO_HAND_GRACE_MS,
   NO_HAND_REPEAT_MS,
 } from './config';
 import { cellRect, type Rect } from './grid';
 import { shouldSpeak, type LastHint } from './hints';
+import { grabLiveFrame, startLive } from './live';
+import type { LookWithMemory } from './video';
 
 /** MediaPipe's landmark index of the index fingertip. */
 const INDEX_TIP = 8;
@@ -67,7 +71,7 @@ export function beepInterval(point: { x: number; y: number }, rect: Rect): numbe
   return BEEP_FAR_MS - (BEEP_FAR_MS - BEEP_NEAR_MS) * near;
 }
 
-export interface FollowOptions extends GuideOptions {
+export interface FollowOptions extends Pick<GuideOptions, 'onHint' | 'signal'> {
   /** Stain pointing: a quickening beep as the fingertip nears the target. */
   onBeep?(): void;
   /** Stain pointing: true while the phone is no longer where the target was located. */
@@ -76,17 +80,31 @@ export interface FollowOptions extends GuideOptions {
   onMoved?(): void;
 }
 
+/** Where the garment being looked for is: its zone in the last live view that showed it, and how many fresh
+ * views since did not. */
+export type Tracked = { zone: Zone; misses: number };
+
+/** After a fresh live view: garment `number`'s zone there, or one more view without it. */
+export function track(tracked: Tracked, view: LiveView, number: number): Tracked {
+  const garment = view.garments.find((g) => g.seen_as === number);
+  return garment ? { zone: garment.zone, misses: 0 } : { ...tracked, misses: tracked.misses + 1 };
+}
+
+/** Out of the frame: LOST_AFTER_VIEWS fresh views in a row did not show it. */
+export const isLost = (tracked: Tracked) => tracked.misses >= LOST_AFTER_VIEWS;
+
 /** How following the fingertip ended. */
 export type FollowEnd = 'found' | 'aborted' | 'timeout';
 
 /**
- * Follows the fingertip in `video` until it rests on `rect` for FOUND_HOLD_MS, the signal aborts, or
- * GUIDE_TIMEOUT_MS. The caller owns the camera.
+ * Follows the fingertip in `video` until it rests on the target for FOUND_HOLD_MS, the signal aborts, or
+ * GUIDE_TIMEOUT_MS. The caller owns the camera. A target that moves is a function: null while it is out of
+ * the frame ('lost': move the phone), then 'spotted' when it is back and the guidance goes on.
  */
 export function followFingertip(
   video: HTMLVideoElement,
   landmarker: HandLandmarker,
-  rect: Rect,
+  target: Rect | (() => Rect | null),
   { onHint, onBeep, moved, onMoved, signal }: FollowOptions,
 ): Promise<FollowEnd> {
   const startedAt = performance.now();
@@ -94,6 +112,7 @@ export function followFingertip(
     let last: LastHint = null;
     let insideSince: number | null = null;
     let lastBeep = 0;
+    let lost = false;
     const stop = (end: FollowEnd) => {
       clearInterval(timer);
       clearTimeout(timeout);
@@ -105,6 +124,21 @@ export function followFingertip(
       if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return;
       const now = performance.now();
       if (moved?.()) onMoved?.();
+      const rect = typeof target === 'function' ? target() : target;
+      if (!rect) {
+        insideSince = null;
+        lost = true;
+        if (!shouldSpeak(last, 'lost', now, GUIDE_HINT_INTERVAL_MS, GUIDE_REPEAT_MS)) return;
+        last = { key: 'lost', at: now };
+        onHint('lost');
+        return;
+      }
+      if (lost) {
+        lost = false;
+        last = { key: 'spotted', at: now };
+        onHint('spotted');
+        return;
+      }
       const tip = landmarker.detectForVideo(video, now).landmarks[0]?.[INDEX_TIP] ?? null;
       if (tip && onBeep && now - lastBeep >= beepInterval(tip, rect)) {
         lastBeep = now;
@@ -130,15 +164,30 @@ export function followFingertip(
   });
 }
 
-/** VoiceDeps.guide: rear camera plus hand tracking until the fingertip rests on `zone`. Rejects if it cannot start. */
-export async function guide(zone: Zone, options: GuideOptions): Promise<void> {
+/**
+ * VoiceDeps.guide: rear camera plus hand tracking until the fingertip rests on the garment. Rejects if it
+ * cannot start. With `look`, the live view finds the garment by its number wherever it is in the frame now,
+ * and says to move the phone while it is out of view; without it, or while no view came yet, the zone where
+ * the analysis saw it.
+ */
+export async function guide(target: GuideTarget, options: GuideOptions, look?: LookWithMemory): Promise<void> {
   const landmarker = await loadLandmarker();
   if (options.signal.aborted) return;
   const opened = await startCamera(document.createElement('video'));
   if (!opened.ok) throw new Error(opened.reason);
+  const video = opened.camera.video;
+  let tracked: Tracked = { zone: target.zone, misses: 0 };
+  const live = look
+    ? startLive(
+        () => grabLiveFrame(video),
+        (frame) => look(frame, options.seen, options.lang),
+        (view) => (tracked = track(tracked, view, target.number)),
+      )
+    : null;
   try {
-    await followFingertip(opened.camera.video, landmarker, zoneRect(zone), options);
+    await followFingertip(video, landmarker, () => (isLost(tracked) ? null : zoneRect(tracked.zone)), options);
   } finally {
+    live?.stop();
     opened.camera.stop();
   }
 }

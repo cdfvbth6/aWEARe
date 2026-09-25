@@ -9,9 +9,9 @@ describe('numberView', () => {
   it('numbers new garments after the remembered ones, in the order they came into view', () => {
     const view: LiveView = {
       garments: [
-        { category: 'shirt', color: 'γαλάζιο', seen_as: null },
-        { category: 'jeans', color: 'σκούρο μπλε', seen_as: 1 },
-        { category: 'shoes', color: 'λευκά', seen_as: null },
+        { category: 'shirt', color: 'γαλάζιο', zone: 'center', seen_as: null },
+        { category: 'jeans', color: 'σκούρο μπλε', zone: 'center', seen_as: 1 },
+        { category: 'shoes', color: 'λευκά', zone: 'center', seen_as: null },
       ],
       frame_issues: [],
       garment_count: 3,
@@ -26,12 +26,12 @@ describe('numberView', () => {
   });
 
   it('a garment that left the frame and came back keeps its number and is not named again', () => {
-    const view: LiveView = { garments: [{ category: 'jeans', color: 'μπλε', seen_as: 1 }], frame_issues: [], garment_count: 1 };
+    const view: LiveView = { garments: [{ category: 'jeans', color: 'μπλε', zone: 'center', seen_as: 1 }], frame_issues: [], garment_count: 1 };
     expect(numberView(view, [jeans])).toEqual({ numbers: [1], fresh: [] });
   });
 
   it('a number the phone never gave counts as a new garment', () => {
-    const view: LiveView = { garments: [{ category: 'hat', color: 'κόκκινο', seen_as: 9 }], frame_issues: [], garment_count: 1 };
+    const view: LiveView = { garments: [{ category: 'hat', color: 'κόκκινο', zone: 'center', seen_as: 9 }], frame_issues: [], garment_count: 1 };
     expect(numberView(view, [jeans]).fresh).toEqual([{ number: 2, category: 'hat', color: 'κόκκινο' }]);
   });
 });

@@ -96,6 +96,11 @@ export const NO_HAND_REPEAT_MS = 6000;
 export const FOUND_HOLD_MS = 600;
 /** Without a hand on the garment by then, the camera turns off; the spoken location still stands. */
 export const GUIDE_TIMEOUT_MS = 60_000;
+/**
+ * LOCATE with the live view on: a garment is lost from the frame only after this many fresh views in a row did
+ * not show it, since the hand reaching for it can hide it from one view. [PROVISIONAL]
+ */
+export const LOST_AFTER_VIEWS = 2;
 
 /**
  * Stain pointing. The close-up gets a numbered STAIN_GRID by STAIN_GRID grid, cells 1.. row by row from the

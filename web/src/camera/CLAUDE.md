@@ -21,7 +21,10 @@
   after it leaves the frame; the model matches it to the ones named before (`seen`). New ones are named at
   once, never rate limited ("Ρούχο τρία, τζιν σκούρο μπλε."), and the live frames that brought them are
   kept until the shot: up to `SCAN_FRAMES_SENT`, those showing the most garments the shot does not, go with
-  the analysis. After
+  the analysis. In LOCATE and CARE (`guide` in `hand.ts`) the live view runs too: it finds the garment by its
+  number wherever it is in the frame now, so the hand is guided to where it lies after the phone moved; out
+  of view for `LOST_AFTER_VIEWS` fresh views in a row (a hand can hide it from one) it says to move the phone
+  ('lost'), then 'spotted' when it is back. Without a live view, the zone the analysis gave. After
   two failures in a row it stops holding the shot back, so a bad network never blocks the capture.
 - `captureCloseUp()` in `closeup.ts` is `VoiceDeps.captureCloseUp` for care labels: no guided scan, the light
   check and the sharpest frames from full-resolution photos where the browser offers them.

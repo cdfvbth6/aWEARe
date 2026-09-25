@@ -157,7 +157,7 @@ export type Effect =
   /** Runs once the speech queue is empty, so TalkBack can read the browser's dialog undisturbed. */
   | { type: 'requestAccess' }
   /** Runs once the speech queue is empty, so the directions never talk over the item's location. */
-  | { type: 'guide'; zone: Zone }
+  | { type: 'guide'; zone: Zone; number: number; seen: SeenGarment[]; lang: Lang }
   /** Close-up, stain located, fingertip guided: one camera session until STAIN_ENDED. */
   | { type: 'pointStain'; garment: Garment; lang: Lang }
   /** Runs inside the tap: the share menu needs it. */
@@ -343,12 +343,17 @@ function numberOf(state: FlowState, id: string): number {
   return (state.inventory?.items.findIndex((item) => item.id === id) ?? -1) + 1;
 }
 
+/** Hand guidance to `garment`: where the analysis saw it, and its number, for the live view to find it again. */
+function guideTo(state: FlowState, garment: Garment): Effect {
+  return { type: 'guide', zone: garment.zone, number: numberOf(state, garment.id), seen: state.seen, lang: state.lang };
+}
+
 /** Garment `item` by number and location, with the hand guided to it; it becomes where the user is. */
 function showGarment(state: FlowState, item: Garment, extra: string[], ...before: Effect[]): Transition {
   const s = strings(state.lang);
   const next: FlowState = { ...state, guiding: true, current: item.id };
   const { state: after, effects } = prompt(next, [s.locateItem(item, numberOf(state, item.id)), ...extra], ...before);
-  return { state: after, effects: [...effects, { type: 'guide', zone: item.zone }] };
+  return { state: after, effects: [...effects, guideTo(state, item)] };
 }
 
 function nextItem(state: FlowState, ...before: Effect[]): Transition {
@@ -437,7 +442,7 @@ function startStain(state: FlowState): Transition {
     stain: { garment, step: 'toGarment', kind: null, tip: null, returnTo },
   };
   const { state: after, effects } = prompt(next, [s.stainIntro(garment, numberOf(state, garment.id))], STOP_SPEECH);
-  return { state: after, effects: [...effects, { type: 'guide', zone: garment.zone }] };
+  return { state: after, effects: [...effects, guideTo(state, garment)] };
 }
 
 function stainStep(state: FlowState, stain: StainState, step: StainState['step']): FlowState {
@@ -561,7 +566,7 @@ function careItem(state: FlowState, plan: CarePlan, index: number, ...before: Ef
   if (advice.stain_care) texts.push(s.careStain(advice), s.careFindStain(garment));
   const next: FlowState = { ...state, guiding: true, current: garment.id, care: { step: 'item', plan, index } };
   const { state: after, effects } = prompt(next, texts, ...before);
-  return { state: after, effects: [...effects, { type: 'guide', zone: garment.zone }] };
+  return { state: after, effects: [...effects, guideTo(state, garment)] };
 }
 
 /** After the last garment: which ones go in the machine together, and what never mixes. */

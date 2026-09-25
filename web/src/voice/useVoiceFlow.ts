@@ -130,7 +130,11 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang) {
           const onHint = (hint: GuideHint) => dispatch({ type: 'GUIDE_HINT', hint });
           void speaker
             .idle()
-            .then(() => (controller.signal.aborted ? undefined : api.guide(effect.zone, { onHint, signal: controller.signal })))
+            .then(() => {
+              if (controller.signal.aborted) return;
+              const options = { onHint, signal: controller.signal, seen: effect.seen, lang: effect.lang };
+              return api.guide({ zone: effect.zone, number: effect.number }, options);
+            })
             // Guidance is extra help: the spoken location still stands, so a failure is only logged.
             .catch(() => console.warn('hand guidance unavailable'));
           break;

@@ -42,11 +42,17 @@ export type CloseUpOptions = {
   signal: AbortSignal;
 };
 
+/** The garment to guide the hand to: where the analysis saw it, and its number for the live view to find it. */
+export type GuideTarget = { zone: Zone; number: number };
+
 export type GuideOptions = {
   /** Which way to move the hand, already rate limited; 'found' is the last one. */
   onHint(hint: GuideHint): void;
   /** Aborted when the flow moves on (next item, "τέλος"): the camera turns off at once. */
   signal: AbortSignal;
+  /** The session's garments by number, for the live view to tell which one is which. */
+  seen: SeenGarment[];
+  lang: Lang;
 };
 
 export type StainOptions = {
@@ -72,8 +78,8 @@ export type VoiceDeps = {
   /** Care label: close-up frames, no guidance. */
   captureCloseUp(options: CloseUpOptions): Promise<CaptureResult>;
 
-  /** Guides the user's hand to `zone` with the rear camera, on the device. Rejects if it cannot start. */
-  guide(zone: Zone, options: GuideOptions): Promise<void>;
+  /** Guides the user's hand to the garment with the rear camera, on the device. Rejects if it cannot start. */
+  guide(target: GuideTarget, options: GuideOptions): Promise<void>;
   /** Close-up, stain located on a grid, then the fingertip guided to it, on one camera session. */
   pointStain(garment: Garment, lang: Lang, options: StainOptions): Promise<StainOutcome>;
   /** Sends a new video call link through the phone's share menu. Must start inside the tap. */

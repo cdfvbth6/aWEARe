@@ -1,7 +1,9 @@
-import { describe, expect, it } from 'vitest';
-import { BEEP_FAR_MS, BEEP_NEAR_MS } from './config';
-import { cellRect } from './grid';
-import { beepInterval, guideHint, zoneRect } from './hand';
+import type { HandLandmarker } from '@mediapipe/tasks-vision';
+import { describe, expect, it, vi } from 'vitest';
+import type { LiveView, Zone } from '../api/client';
+import { BEEP_FAR_MS, BEEP_NEAR_MS, GUIDE_DETECT_INTERVAL_MS, LOST_AFTER_VIEWS } from './config';
+import { cellRect, type Rect } from './grid';
+import { beepInterval, followFingertip, guideHint, isLost, track, zoneRect, type Tracked } from './hand';
 
 describe('guideHint to a zone', () => {
   it('is found anywhere inside the zone', () => {
@@ -51,5 +53,47 @@ describe('beepInterval', () => {
     const far = beepInterval({ x: 0.1, y: 0.5 }, cell);
     const near = beepInterval({ x: 0.35, y: 0.5 }, cell);
     expect(near).toBeLessThan(far);
+  });
+});
+
+describe('finding the garment again', () => {
+  const view = (garments: { zone: Zone; seen_as: number | null }[]): LiveView => ({
+    garments: garments.map((g) => ({ category: 'shirt', color: 'άσπρο', ...g })),
+    frame_issues: [],
+    garment_count: garments.length,
+  });
+
+  it('follows the garment to where the live view sees it now', () => {
+    const moved = track({ zone: 'top-left', misses: 0 }, view([{ zone: 'bottom-right', seen_as: 2 }]), 2);
+    expect(moved).toEqual({ zone: 'bottom-right', misses: 0 });
+  });
+
+  it('calls it lost only after two views without it (a hand can hide it from one), and finds it again', () => {
+    expect(LOST_AFTER_VIEWS).toBe(2);
+    let tracked: Tracked = track({ zone: 'center', misses: 0 }, view([]), 2);
+    expect(isLost(tracked)).toBe(false);
+    tracked = track(tracked, view([{ zone: 'center', seen_as: 3 }]), 2);
+    expect(isLost(tracked)).toBe(true);
+    expect(track(tracked, view([{ zone: 'top-left', seen_as: 2 }]), 2)).toEqual({ zone: 'top-left', misses: 0 });
+  });
+
+  it('says to move the phone while the garment is out of view, and when it is back', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'setTimeout', 'clearTimeout', 'performance'] });
+    vi.stubGlobal('HTMLMediaElement', { HAVE_CURRENT_DATA: 2 });
+    const video = { readyState: 4 } as unknown as HTMLVideoElement;
+    const landmarker = { detectForVideo: () => ({ landmarks: [] }) } as unknown as HandLandmarker;
+    let rect: Rect | null = null;
+    const hints: string[] = [];
+    const controller = new AbortController();
+    const done = followFingertip(video, landmarker, () => rect, { onHint: (h) => hints.push(h), signal: controller.signal });
+    await vi.advanceTimersByTimeAsync(GUIDE_DETECT_INTERVAL_MS);
+    expect(hints).toEqual(['lost']);
+    rect = zoneRect('center');
+    await vi.advanceTimersByTimeAsync(GUIDE_DETECT_INTERVAL_MS);
+    expect(hints).toEqual(['lost', 'spotted']);
+    controller.abort();
+    expect(await done).toBe('aborted');
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
   });
 });

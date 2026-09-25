@@ -23,7 +23,7 @@ const deps: VoiceDeps = {
   capture: (options) => capture(options, look),
   captureCloseUp,
 
-  guide,
+  guide: (target, options) => guide(target, options, look),
   pointStain: (garment, lang, options) =>
     pointStain((closeupB64) => api.stain({ image_b64: closeupB64, garment, lang }), options),
   shareCall: call.share,

@@ -65,7 +65,7 @@ export type Messages = {
   nowhereYet: string;
   /** The hand reached a garment asked for by number (outside LOCATE and CARE, where a tap moves on). */
   guideHere: string;
-  /** LOCATE: which way to move the hand. */
+  /** LOCATE: which way to move the hand; 'lost' and 'spotted' when the garment leaves the frame and is back. */
   guideHints: Record<Exclude<GuideHint, 'found'>, string>;
   /** LOCATE and CARE: the fingertip rests on garment `n`, named again so the user knows which it is. */
   garmentFound: (item: Garment, n: number) => string;

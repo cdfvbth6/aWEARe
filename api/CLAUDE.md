@@ -1,6 +1,6 @@
 # Backend & privacy (D)
 
-## Contract v0.17 (`models.py`, the only definition of every shape)
+## Contract v0.18 (`models.py`, the only definition of every shape)
 - A garment has `category` (22 kinds, with `sleepwear` and accessories), `formality` 1 to 5 (how dressy) and
   `wear`: the kinds of occasion it suits (home, sport, casual, work, evening, formal), from the model; empty
   when unknown.
@@ -19,8 +19,8 @@
   cheapest first, at most `MAX_OFFERS` (`shop/partners.py`, `shop/catalog.json`). No model, same with `MOCK`.
 - `POST /api/care-label` `{images_b64, lang}` → `CareLabel {readable, wash_temp_c?, symbols}`; symbols are codes
 - `POST /api/live` `{image_b64, seen, lang}` → `LiveView {garments, frame_issues, garment_count}`: one small
-  frame while the user films, answered by a fast model within 6 s and never retried. Each garment is its
-  category, colour words and `seen_as`, the number of a garment in `seen` (the scan memory the web keeps)
+  frame while the user films, and while the hand is guided in LOCATE and CARE, answered by a fast model within
+  6 s and never retried. Each garment is its category, colour words, `zone` in this frame and `seen_as`, the number of a garment in `seen` (the scan memory the web keeps)
   or null when new; `garment_count` is computed. No stains, no details. MOCK matches the fixture's
   garments to `seen` in order.
 - `POST /api/stain` `{image_b64, garment, lang}` → `StainSpot {cell, kind, cleaning_tip}`: a close-up with a
