@@ -31,6 +31,14 @@
 - Effort per call is a constant in `analyze.py` / `recommend.py` [PROVISIONAL]; change it with eval data.
 - Tests use a fake provider (`tests/test_ai.py`); never call the real api from tests.
 
+## Stain eval and dataset
+- `python -m ai.eval_stain` (costs API calls): labelled close-ups in `api/tests/fixtures/stains/`, made on
+  the web dataset page (`web/src/camera/dev/stain.html`). Reports hit (a cell the stain touches), near
+  (one cell away, within reach of a searching fingertip), missed, and false alarms on clean close-ups;
+  appends to `eval_stain_runs.csv`. Run it after every change to `stain.md`, the effort or the grid.
+- `python -m ai.stain_dataset coco OUT`: the same close-ups as COCO (`images/`, `labels.json`, id 0 the
+  background) for MediaPipe Model Maker or Roboflow: the stain detector of our own.
+
 ## Eval (`python -m ai.eval --long-edge 1280 --quality 0.85`, from `api/`, costs API calls)
 - Needs 15 to 30 photos of our own clothes in `api/tests/fixtures/` and `labels.json` there (format in
   the `eval.py` docstring), incl. two near-identical items, one of them stained.
