@@ -180,3 +180,6 @@ updated if shapes changed.
 - 2026-09-25: contract v0.15, more garment categories, since sweaters, shorts or coats were heard as a
   "μπλούζα", a "παντελόνι" or a "ζακέτα": knitwear, four layers ("jacket" is now μπουφάν, "cardigan" the
   ζακέτα), shorts, leggings, a jumpsuit and accessories. Accessories are never needed for an outfit. [PROVISIONAL]
+- 2026-09-26: washing instructions only for the garments with a stain (possible or likely), after the outfit and
+  on "πλύσιμο" alike, since the walk went through the clothes just put on too. With no stain seen, the day
+  ends without them and "πλύσιμο" says so. [PROVISIONAL]

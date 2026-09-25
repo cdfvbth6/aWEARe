@@ -260,8 +260,9 @@ export const en: Messages = {
   stainNotFound: 'I cannot find the stain in this image. Tap to try again.',
   stainTimeout: 'I stopped guiding. Tap to look for the stain again.',
   stainError: 'Finding the stain failed. Tap to try again.',
-  careAfterOutfit: 'You are dressed, well done! If you like, let us go through the clothes one by one for washing: getting the advice ready.',
-  careIntro: 'Let us go through the clothes one by one for washing. One moment while I get the advice ready…',
+  careAfterOutfit: 'You are dressed, well done! Now the clothes that may have a stain, one by one, for washing: getting the advice ready.',
+  careIntro: 'Let us go one by one through the clothes that may have a stain, for washing. One moment while I get the advice ready…',
+  careNoStain: 'I saw no stain on the clothes, so I have no washing instructions for today.',
   careLabelNote: 'A small note before we start: if a care label says something different, do what the label says.',
   careItem: (item, care, n) => {
     const where = `${capitalize(garmentNth(n))}, ${named(item)}, ${ZONES[item.zone]}.`;
