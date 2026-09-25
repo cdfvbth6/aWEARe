@@ -100,6 +100,8 @@ cd api && MOCK=1 uvicorn main:app --reload --port 8000 --no-access-log   # Power
 - `aweare-api`: Root Directory `api`, FastAPI preset (entrypoint `main.py`), config in `api/vercel.json`,
   Python from `api/.python-version`, runtime deps only from `api/requirements.txt`. Env: `MOCK`, and
   `ANTHROPIC_API_KEY` when `MOCK` is off (set in the Vercel dashboard, never in the repo).
+- Hobby plan: Vercel deploys only commits authored by the owner (`cdfvbth6`). Pushes by others wait until
+  the owner merges or redeploys them.
 - `aweare`: Root Directory `web`, Vite preset. `web/vercel.json` proxies `/api/*` to the api project, so
   the browser sees one origin (no CORS, no `VITE_API_URL`).
 
