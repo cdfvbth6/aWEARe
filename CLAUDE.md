@@ -67,6 +67,7 @@ api/                  FastAPI, Python 3.11+
   ai/                 LLM adapter, prompts/, stylist rules, eval.py   → C
   shop/               partner catalog and offer rules (Step 4, B2B)   → D
 scripts/              check.py, check_file.py, guard_paths.py         → D
+ml/                   stain detector training notebook (Colab)        → B, C
 ```
 With 3 people: C also owns D's backend, B owns deploy.
 
@@ -170,3 +171,6 @@ updated if shapes changed.
 
 - 2026-09-25: both sides of the clothes: a second capture after turning them over, one analysis for both,
   two frames per side to keep the latency. Skipping the back is allowed and said honestly.
+- 2026-09-25: stains, Step 2 first (no own photos yet, and no fine-tuning of Sonnet or new OpenAI users): our own
+  MediaPipe detector, trained in Colab (`ml/stain_detector.ipynb`) on the CC0 Fabric Stain Dataset, tried on the
+  close-up before the model is asked. Combining it with a better Sonnet prompt (Step 1) comes later. [PROVISIONAL]

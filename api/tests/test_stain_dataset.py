@@ -34,7 +34,7 @@ def test_export_writes_model_makers_folder(tmp_path):
         (source / name).write_bytes(b"\xff\xd8\xff")
     (source / "a.json").write_text(sample("a", Box(x=0.1, y=0.1, w=0.1, h=0.1)).model_dump_json(), encoding="utf-8")
     assert export_coco(out, source) == 1
-    assert (out / "images" / "a.jpg").exists()
+    assert (out / "data" / "a.jpg").exists()  # Model Maker reads the images from data/
     assert len(json.loads((out / "labels.json").read_text(encoding="utf-8"))["annotations"]) == 1
 
 
