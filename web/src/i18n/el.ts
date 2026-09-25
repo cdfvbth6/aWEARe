@@ -220,12 +220,9 @@ export const el: Messages = {
     shaky: 'Κράτα το κινητό πιο σταθερά.',
     recording: 'Τραβάω, μην το κουνάς.',
   },
-  liveCount: (garments, before) => {
-    if (garments === 0) return 'Δεν βλέπω ρούχα ακόμα.';
-    if (garments < before) return 'Ένα ρούχο βγήκε από το κάδρο.';
-    const seen = Array.from({ length: garments - before }, (_, i) => garmentName(before + i + 1));
-    return `${capitalize(seen.join(', '))}.`;
-  },
+  liveEmpty: 'Δεν βλέπω ρούχα ακόμα.',
+  liveGarments: (garments) =>
+    `${capitalize(joinList(garments.map((g) => `${garmentName(g.number)}, ${NOUNS[g.category].bare} ${g.color}`), 'και'))}.`,
   analyzing: 'Αναλύω τα ρούχα…',
   stillWorking: 'Δουλεύω ακόμα, περίμενε λίγο.',
   noClothes: 'Δεν βλέπω ρούχα. Άπλωσέ τα κάτω από το κινητό και πάτα ξανά.',

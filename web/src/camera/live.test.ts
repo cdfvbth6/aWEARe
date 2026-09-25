@@ -3,8 +3,9 @@ import type { LiveView } from '../api/client';
 import { LIVE_INTERVAL_MS, LIVE_MAX_AGE_MS, LIVE_MAX_FAILURES } from './config';
 import { startLive } from './live';
 
-const clean: LiveView = { garment_count: 3, frame_issues: [] };
-const cutOff: LiveView = { garment_count: 3, frame_issues: ['cut_off_left'] };
+const shirt = { category: 'shirt', color: 'άσπρο', seen_as: null } as const;
+const clean: LiveView = { garments: [shirt, shirt, shirt], frame_issues: [], garment_count: 3 };
+const cutOff: LiveView = { ...clean, frame_issues: ['cut_off_left'] };
 const grab = async () => 'frame';
 
 /** Lets one interval fire and its promises settle. */
@@ -29,12 +30,20 @@ describe('startLive', () => {
   });
 
   it('keeps holding it while a garment is cut off, or when it sees no garments', async () => {
-    for (const view of [cutOff, { garment_count: 0, frame_issues: [] }]) {
+    for (const view of [cutOff, { garments: [], frame_issues: [], garment_count: 0 }]) {
       const live = startLive(grab, async () => view);
       await nextTick();
       expect(live.clear()).toBe(false);
       live.stop();
     }
+  });
+
+  it('hands every answer to the scan memory with the frame it describes', async () => {
+    const onView = vi.fn();
+    const live = startLive(grab, async () => clean, onView);
+    await nextTick();
+    expect(onView).toHaveBeenCalledWith(clean, 'frame');
+    live.stop();
   });
 
   it('forgets a view once it is too old', async () => {

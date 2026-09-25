@@ -19,7 +19,7 @@ from ai.analyze import analyze_frames
 from ai.care import plan_care
 from ai.care_label import read_care_label
 from ai.laundry import care_plan
-from ai.live import look
+from ai.live import look, remember
 from ai.llm import AiError, check_ai, key_hint
 from ai.recommend import recommend_outfit
 from ai.schemas import LlmCare
@@ -58,7 +58,7 @@ DEFAULT_ORIGINS = "http://localhost:5173"
 MAX_BODY_BYTES = MAX_IMAGES_B64_CHARS + 64_000
 
 # Request fields that carry images: their validation errors are bad_image.
-IMAGE_FIELDS = {"images_b64", "back_images_b64", "image_b64"}
+IMAGE_FIELDS = {"images_b64", "back_images_b64", "scan_images_b64", "image_b64"}
 # Every failure status the api can return, all with an ApiError body.
 ERROR_RESPONSES = {status: {"model": ApiError} for status in (400, 413, 422, 500, 502, 503, 504)}
 
@@ -184,7 +184,15 @@ def create_app(mock: bool | None = None, origins: list[str] | None = None) -> Fa
     @app.post("/api/live", responses=ERROR_RESPONSES)
     def live(request: LiveRequest) -> LiveView:
         """Framing feedback while the user films; the web client calls it every few seconds."""
-        return fixtures.live_view if fixtures else look(request)
+        if fixtures is None:
+            return look(request)
+        # The fixture's garments, in order, are garments 1, 2, 3…: the ones the web already knows are matched.
+        known = {g.number for g in request.seen}
+        garments = [
+            g.model_copy(update={"seen_as": n if n in known else None})
+            for n, g in enumerate(fixtures.live_view.garments, start=1)
+        ]
+        return remember(fixtures.live_view.model_copy(update={"garments": garments}), request.seen)
 
     @app.post("/api/stain", responses=ERROR_RESPONSES)
     def stain(request: StainRequest) -> StainSpot:

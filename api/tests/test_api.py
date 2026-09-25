@@ -166,7 +166,24 @@ def test_care_label_rejects_missing_frames_as_bad_image(client: TestClient):
 def test_live_returns_fixture(client: TestClient):
     response = client.post("/api/live", json={"image_b64": SECRET})
     assert response.status_code == 200
-    assert response.json() == {"garment_count": 5, "frame_issues": []}
+    body = response.json()
+    assert body["garment_count"] == 5 and body["frame_issues"] == []
+    assert all(g["seen_as"] is None for g in body["garments"])
+
+
+def test_live_mock_matches_the_garments_the_web_already_named(client: TestClient):
+    named = [{"number": 1, "category": "shirt", "color": "γαλάζιο"}, {"number": 2, "category": "shirt", "color": "γαλάζιο"}]
+    body = client.post("/api/live", json={"image_b64": SECRET, "seen": named}).json()
+    assert [g["seen_as"] for g in body["garments"]] == [1, 2, None, None, None]
+
+
+def test_scan_frames_are_live_sized_and_share_the_size_limit(client: TestClient):
+    ok = client.post("/api/analyze", json={"images_b64": [SECRET], "scan_images_b64": [SECRET, SECRET]})
+    assert ok.status_code == 200
+    too_big = client.post("/api/analyze", json={"images_b64": [SECRET], "scan_images_b64": ["a" * (MAX_LIVE_IMAGE_B64_CHARS + 1)]})
+    assert too_big.json() == {"code": "bad_image", "retryable": False}
+    too_many = client.post("/api/analyze", json={"images_b64": [SECRET], "scan_images_b64": [SECRET] * 3})
+    assert too_many.json()["code"] == "bad_image"
 
 
 def test_live_frame_over_the_limit_is_bad_image(client: TestClient):

@@ -12,11 +12,11 @@ describe('inventory, one by one', () => {
   });
 
   it('while filming, names each garment as it comes into view, never "I see three"', () => {
-    expect(el.liveCount(3, 0)).toBe('Ρούχο ένα, ρούχο δύο, ρούχο τρία.');
-    expect(el.liveCount(4, 3)).toBe('Ρούχο τέσσερα.');
-    expect(el.liveCount(2, 3)).toBe('Ένα ρούχο βγήκε από το κάδρο.');
-    expect(el.liveCount(0, 2)).toBe('Δεν βλέπω ρούχα ακόμα.');
-    expect(en.liveCount(2, 1)).toBe('Item two.');
+    const jeans = { number: 3, category: 'jeans', color: 'σκούρο μπλε' } as const;
+    const shoes = { number: 4, category: 'shoes', color: 'λευκά' } as const;
+    expect(el.liveGarments([jeans])).toBe('Ρούχο τρία, τζιν σκούρο μπλε.');
+    expect(el.liveGarments([jeans, shoes])).toBe('Ρούχο τρία, τζιν σκούρο μπλε και ρούχο τέσσερα, παπούτσια λευκά.');
+    expect(en.liveGarments([{ ...jeans, color: 'dark blue' }])).toBe('Item three, the dark blue jeans.');
   });
 });
 

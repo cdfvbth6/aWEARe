@@ -13,6 +13,7 @@ export type CareSymbol = Schemas['CareSymbol'];
 
 export type LiveRequest = Schemas['LiveRequest'];
 export type LiveView = Schemas['LiveView'];
+export type SeenGarment = Schemas['SeenGarment'];
 export type Weather = Schemas['Weather'];
 export type StainRequest = Schemas['StainRequest'];
 export type StainSpot = Schemas['StainSpot'];

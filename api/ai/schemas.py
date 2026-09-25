@@ -3,12 +3,24 @@
 The model reports a raw stain score; only this module turns it into the StainLevel the rest of the app sees.
 """
 
+import json
 import re
 
 from pydantic import BaseModel, Field
 
 from ai.llm import InvalidOutput
-from models import DetectedGarment, FrameIssue, GarmentBase, GarmentCare, Lang, Stain, StainLevel, StainSide, Wear
+from models import (
+    DetectedGarment,
+    FrameIssue,
+    GarmentBase,
+    GarmentCare,
+    Lang,
+    SeenGarment,
+    Stain,
+    StainLevel,
+    StainSide,
+    Wear,
+)
 
 # Raw score → spoken level. The only definition of these thresholds [PROVISIONAL]: tune them with eval.py.
 STAIN_POSSIBLE_FROM = 0.35
@@ -21,6 +33,7 @@ class LlmGarment(GarmentBase):
     stain_side: StainSide | None = None
     stain_location: str | None = None
     stain_kind: str | None = None
+    seen_as: int | None = Field(default=None, description="the number of a garment named before; null when new")
 
 
 class LlmAnalysis(BaseModel):
@@ -37,6 +50,25 @@ class LlmProposal(BaseModel):
     rationale: str
 
 
+def seen_line(seen: list[SeenGarment]) -> str:
+    """The garments named to the user so far, for the model to match (live view and analysis)."""
+    named = [g.model_dump(mode="json") for g in seen]
+    return f"Garments already named to the user, by number: {json.dumps(named, ensure_ascii=False)}." if seen else ""
+
+
+def known_numbers(claimed: list[int | None], seen: list[SeenGarment]) -> list[int | None]:
+    """The model's `seen_as`, kept only for a number the web sent and only once: any other garment is new."""
+    known = {g.number for g in seen}
+    used: set[int] = set()
+    numbers: list[int | None] = []
+    for number in claimed:
+        keep = number if number in known and number not in used else None
+        if keep:
+            used.add(keep)
+        numbers.append(keep)
+    return numbers
+
+
 def stain_level(score: float) -> StainLevel:
     if score >= STAIN_LIKELY_FROM:
         return StainLevel.LIKELY
@@ -51,7 +83,9 @@ def to_detected(garment: LlmGarment, back_seen: bool) -> DetectedGarment:
     stained = level != StainLevel.NONE
     side = garment.stain_side if back_seen and garment.stain_side else StainSide.FRONT
     return DetectedGarment(
-        **garment.model_dump(exclude={"stain_score", "stain_side", "stain_location", "stain_kind", "cleaning_tip"}),
+        **garment.model_dump(
+            exclude={"stain_score", "stain_side", "stain_location", "stain_kind", "cleaning_tip", "seen_as"}
+        ),
         stain=Stain(
             level=level,
             side=side if stained else None,

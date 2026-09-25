@@ -1,6 +1,7 @@
 // The app flow as a pure transition function: (state, event) → (state, effects).
 // useVoiceFlow runs the effects (speech, mic, camera, api), so everything here is testable without a browser.
-import type { CareLabel, CarePlan, FailureCode, Gap, GarmentCare, Offer, ShopSuggestions, Zone } from '../api/client';
+import type { CareLabel, CarePlan, FailureCode, Gap, GarmentCare, Offer, SeenGarment, ShopSuggestions, Zone } from '../api/client';
+import { MAX_SEEN } from '../camera/config';
 import { strings, type Lang } from '../i18n';
 import { matchCommand, matchNumber } from './commands';
 import { DEFAULT_RATE, stepRate } from './rate';
@@ -73,6 +74,14 @@ export type FlowState = {
    * analysis starts (never stored, never logged).
    */
   frontFrames: string[] | null;
+  /** FLIP: the front's scan frames (garments the shot missed), held and dropped with `frontFrames`. */
+  frontScan: string[];
+  /**
+   * Scan memory: every garment named while filming, by the number the user heard, even once it left the
+   * frame. It goes back to the camera and to the analysis, so "ρούχο τρία" is the third in the list too;
+   * after the analysis it is the list itself. Category and colour words only, wiped with the session.
+   */
+  seen: SeenGarment[];
   /** The back was skipped: the inventory is said to cover the front only. */
   frontOnly: boolean;
 };
@@ -110,7 +119,7 @@ export type FlowEvent =
   | { type: 'HEARD'; alternatives: string[] }
   | { type: 'LISTEN_FAILED'; reason: ListenFailure }
   | { type: 'CAPTURE_HINT'; hint: CaptureHint }
-  | { type: 'CAPTURED'; framesB64: string[] }
+  | { type: 'CAPTURED'; framesB64: string[]; scanB64?: string[] }
   | { type: 'CAPTURE_FAILED'; reason: CaptureFailure }
   | { type: 'ANALYZED'; requestId: number; inventory: Inventory }
   | { type: 'ANALYZE_FAILED'; requestId: number; code: FailureCode }
@@ -141,7 +150,7 @@ export type Effect =
   | { type: 'earcon'; name: Earcon }
   | { type: 'listen' }
   | { type: 'stopListening' }
-  | { type: 'capture' }
+  | { type: 'capture'; seen: SeenGarment[]; lang: Lang }
   | { type: 'captureCloseUp' }
   | { type: 'readLabel'; requestId: number; framesB64: string[]; lang: Lang }
 
@@ -155,7 +164,15 @@ export type Effect =
   | { type: 'shareCall'; message: string }
   /** Runs once the speech queue is empty. */
   | { type: 'joinCall' }
-  | { type: 'analyze'; requestId: number; frontB64: string[]; backB64: string[]; lang: Lang }
+  | {
+      type: 'analyze';
+      requestId: number;
+      frontB64: string[];
+      backB64: string[];
+      scanB64: string[];
+      seen: SeenGarment[];
+      lang: Lang;
+    }
   | { type: 'care'; requestId: number; inventory: Inventory; lang: Lang }
   /** Partner offers; the recurring gaps come from the on-device profile when it is on. */
   | { type: 'shop'; requestId: number; gaps: Gap[]; lang: Lang }
@@ -237,7 +254,9 @@ export function initialState(
     care: null,
     current: null,
     frontFrames: null,
+    frontScan: [],
     frontOnly: false,
+    seen: [],
   };
 }
 
@@ -272,7 +291,7 @@ function listen(state: FlowState, ...before: Effect[]): Transition {
 
 function capture(state: FlowState, ...before: Effect[]): Transition {
   if (state.capturing) return stay(state, ...before);
-  return stay({ ...state, capturing: true }, ...before, earcon('working'), { type: 'capture' });
+  return stay({ ...state, capturing: true }, ...before, earcon('working'), { type: 'capture', seen: state.seen, lang: state.lang });
 }
 
 function closeUp(state: FlowState, ...before: Effect[]): Transition {
@@ -584,8 +603,10 @@ function hintText(lang: Lang, hint: CaptureHint): string {
       return s.captureHints[hint.issue];
     case 'frame':
       return s.frameIssues[hint.issue];
-    case 'count':
-      return s.liveCount(hint.garments, hint.before);
+    case 'empty':
+      return s.liveEmpty;
+    case 'garments':
+      return s.liveGarments(hint.garments);
     case 'recording':
       return s.captureHints.recording;
   }
@@ -795,13 +816,14 @@ function analyzeSides(state: FlowState, frontB64: string[], backB64: string[]): 
       ...state,
       phase: 'ANALYZING',
       frontFrames: null,
+      frontScan: [],
       frontOnly: backB64.length === 0,
       seq: requestId,
       pendingRequest: requestId,
     },
     earcon('working'),
     { type: 'speak', texts: [s.analyzing] },
-    { type: 'analyze', requestId, frontB64, backB64, lang: state.lang },
+    { type: 'analyze', requestId, frontB64, backB64, scanB64: state.frontScan, seen: state.seen, lang: state.lang },
   );
 }
 
@@ -823,7 +845,9 @@ function onAnalyzed(state: FlowState, inventory: Inventory): Transition {
     ...inventory.frame_issues.slice(0, 1).map((issue) => s.frameIssues[issue]),
     s.confirmQuestion,
   ];
-  return prompt({ ...next, phase: 'CONFIRM', inventory }, texts, earcon('done'));
+  // From now on the list is the memory: a new capture keeps these numbers.
+  const seen = inventory.items.slice(0, MAX_SEEN).map((item, i) => ({ number: i + 1, category: item.category, color: item.color }));
+  return prompt({ ...next, phase: 'CONFIRM', inventory, seen }, texts, earcon('done'));
 }
 
 /** "αγορές": partner offers for today's gaps (and the profile's recurring ones). Only once there is an outfit. */
@@ -908,6 +932,11 @@ export function transition(state: FlowState, event: FlowEvent): Transition {
     case 'CAPTURE_HINT':
       // Live guidance while filming; not what "επανάλαβε" repeats.
       if (!state.capturing) return stay(state);
+      if (event.hint.kind === 'garments') {
+        const known = new Set(state.seen.map((g) => g.number));
+        const seen = [...state.seen, ...event.hint.garments.filter((g) => !known.has(g.number))];
+        return note({ ...state, seen }, [hintText(state.lang, event.hint)]);
+      }
       return note(state, [hintText(state.lang, event.hint)]);
     case 'CAPTURED': {
       if (!state.capturing) return stay(state);
@@ -923,7 +952,7 @@ export function transition(state: FlowState, event: FlowEvent): Transition {
       if (state.phase === 'CAPTURE') {
         // The front is in: now the back, since a stain can be behind.
         return prompt(
-          { ...state, phase: 'FLIP', capturing: false, frontFrames: event.framesB64 },
+          { ...state, phase: 'FLIP', capturing: false, frontFrames: event.framesB64, frontScan: event.scanB64 ?? [] },
           [s.flipInstructions],
           earcon('done'),
         );

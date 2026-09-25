@@ -1,4 +1,4 @@
-import type { CarePlan, CareSymbol, FailureCode, FrameIssue, Garment, GarmentCare, Offer, Weather } from '../api/client';
+import type { CarePlan, CareSymbol, FailureCode, FrameIssue, Garment, GarmentCare, Offer, SeenGarment, Weather } from '../api/client';
 import type { SearchVocabulary } from '../voice/search';
 import type { Command, DeviceIssue, GuideHint, Phase } from '../voice/types';
 
@@ -37,8 +37,9 @@ export type Messages = {
   captureError: string;
   /** Live guidance while filming, at most one every few seconds. Framing problems use frameIssues. */
   captureHints: Record<DeviceIssue | 'recording', string>;
-  /** While filming, each garment the live view sees as it comes in ("ρούχο τρία"), `before` the count said last. */
-  liveCount: (garments: number, before: number) => string;
+  /** While filming: once, that no garment is in view yet; then each garment as it comes into view, by number. */
+  liveEmpty: string;
+  liveGarments: (garments: SeenGarment[]) => string;
   analyzing: string;
   stillWorking: string;
   noClothes: string;

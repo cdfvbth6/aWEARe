@@ -1,36 +1,35 @@
 import { describe, expect, it } from 'vitest';
+import type { FrameIssue, LiveView } from '../api/client';
 import { HINT_INTERVAL_MS, HINT_REPEAT_MS } from './config';
 import { hintKey, pickHint, shouldSpeak } from './hints';
 
-const clean = { garment_count: 3, frame_issues: [] };
+const view = (garments: number, frame_issues: FrameIssue[] = []): LiveView => ({
+  garments: Array.from({ length: garments }, () => ({ category: 'shirt', color: 'άσπρο', seen_as: null })),
+  frame_issues,
+  garment_count: garments,
+});
 
 describe('pickHint', () => {
   it('asks for a fix on the phone first', () => {
-    expect(pickHint('tilted', { garment_count: 3, frame_issues: ['cut_off_left'] }, null)).toEqual({
-      kind: 'fix',
-      issue: 'tilted',
-    });
+    expect(pickHint('tilted', view(3, ['cut_off_left']), false)).toEqual({ kind: 'fix', issue: 'tilted' });
   });
 
   it('stays quiet while the camera settles, whatever the live view says', () => {
-    expect(pickHint('settling', { garment_count: 3, frame_issues: ['cut_off_left'] }, null)).toBeNull();
+    expect(pickHint('settling', view(3, ['cut_off_left']), false)).toBeNull();
   });
 
   it('then says what the live view sees wrong with the framing', () => {
-    expect(pickHint(null, { garment_count: 3, frame_issues: ['cut_off_left', 'blurry'] }, null)).toEqual({
-      kind: 'frame',
-      issue: 'cut_off_left',
-    });
+    expect(pickHint(null, view(3, ['cut_off_left', 'blurry']), false)).toEqual({ kind: 'frame', issue: 'cut_off_left' });
   });
 
-  it('then the garment count, only when it changed', () => {
-    expect(pickHint(null, clean, null)).toEqual({ kind: 'count', garments: 3, before: 0 });
-    expect(pickHint(null, clean, 2)).toEqual({ kind: 'count', garments: 3, before: 2 });
-    expect(pickHint(null, clean, 3)).toBeNull();
+  it('says once that it sees no garment yet; garments themselves are named apart, as they come in', () => {
+    expect(pickHint(null, view(0), false)).toEqual({ kind: 'empty' });
+    expect(pickHint(null, view(0), true)).toBeNull();
+    expect(pickHint(null, view(3), false)).toBeNull();
   });
 
   it('says nothing without a live view and without a problem', () => {
-    expect(pickHint(null, null, null)).toBeNull();
+    expect(pickHint(null, null, false)).toBeNull();
   });
 });
 
@@ -52,9 +51,5 @@ describe('shouldSpeak', () => {
     const last = { key: hintKey(tilted), at: 0 };
     expect(shouldSpeak(last, hintKey(tilted), HINT_INTERVAL_MS)).toBe(false);
     expect(shouldSpeak(last, hintKey(tilted), HINT_REPEAT_MS)).toBe(true);
-  });
-
-  it('treats a different count as a different hint', () => {
-    expect(hintKey({ kind: 'count', garments: 2, before: 0 })).not.toBe(hintKey({ kind: 'count', garments: 3, before: 0 }));
   });
 });

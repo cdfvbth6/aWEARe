@@ -61,7 +61,7 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang) {
         (result) =>
           dispatch(
             result.ok
-              ? { type: 'CAPTURED', framesB64: result.framesB64 }
+              ? { type: 'CAPTURED', framesB64: result.framesB64, scanB64: result.scanB64 }
               : { type: 'CAPTURE_FAILED', reason: result.reason },
           ),
         () => dispatch({ type: 'CAPTURE_FAILED', reason: 'error' }),
@@ -105,7 +105,12 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang) {
           break;
         case 'capture':
           startCamera((signal) =>
-            api.capture({ onHint: (hint) => dispatch({ type: 'CAPTURE_HINT', hint }), signal }),
+            api.capture({
+              onHint: (hint) => dispatch({ type: 'CAPTURE_HINT', hint }),
+              signal,
+              seen: effect.seen,
+              lang: effect.lang,
+            }),
           );
           break;
         case 'captureCloseUp':
@@ -186,7 +191,15 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang) {
             );
           break;
         case 'analyze':
-          api.analyze({ images_b64: effect.frontB64, back_images_b64: effect.backB64, lang: effect.lang }).then(
+          api
+            .analyze({
+              images_b64: effect.frontB64,
+              back_images_b64: effect.backB64,
+              scan_images_b64: effect.scanB64,
+              seen: effect.seen,
+              lang: effect.lang,
+            })
+            .then(
             (inventory) => dispatch({ type: 'ANALYZED', requestId: effect.requestId, inventory }),
             (error: unknown) =>
               dispatch({ type: 'ANALYZE_FAILED', requestId: effect.requestId, code: failureCode('analyze', error) }),

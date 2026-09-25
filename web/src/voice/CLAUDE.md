@@ -13,8 +13,11 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → FLIP → ANALYZ
   exception to "never silent for more than 2 s". Refused: `accessDenied` says how to allow it, a tap asks
   again, and allowing it in the site settings carries on by itself (`watchAccess`). Already granted: skipped.
 - Tap = the action of the current step (speak, film, next item). Press and hold = speak a command.
-- CAPTURE: a tap films. The camera's live hints (a fix on the phone, a framing problem or the garment
-  count from the live view, "recording") are spoken while filming and never change what "επανάλαβε" repeats. Leaving CAPTURE in any way turns the camera off. If too
+- CAPTURE: a tap films. The camera's live hints (a fix on the phone, a framing problem, "no garment yet",
+  "recording") are spoken while filming and never change what "επανάλαβε" repeats. Each garment that comes
+  into view is named with the number it keeps all session ("Ρούχο τρία, τζιν σκούρο μπλε.") and remembered
+  in `seen`, even once it leaves the frame; the back, a new capture and the analysis get `seen`, so the list
+  says the same numbers. After the analysis `seen` is the list itself. Leaving CAPTURE in any way turns the camera off. If too
   dark, speak a hint and don't send.
 - FLIP: after the front, "turn every garment over where it lies" and a second capture of the back, since a
   stain can be behind. The front frames wait in memory only (`frontFrames`) and leave the state when both go

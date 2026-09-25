@@ -1,6 +1,7 @@
 // Live view while the user films: a small frame goes to /api/live every LIVE_INTERVAL_MS, and the answer
-// (garment count, framing problems) guides the user and holds the shot back until the frame is clean.
-// Nothing is kept: each frame is encoded, sent and dropped.
+// (the garments it sees, framing problems) guides the user and holds the shot back until the frame is clean.
+// Each frame is handed to `onView` with its answer and dropped here; the scan memory may keep a few for the
+// analysis (`memory.ts`).
 import type { LiveView } from '../api/client';
 import { LIVE_INTERVAL_MS, LIVE_JPEG_QUALITY, LIVE_LONG_EDGE, LIVE_MAX_AGE_MS, LIVE_MAX_FAILURES } from './config';
 import { encodeJpeg } from './jpeg';
@@ -20,7 +21,11 @@ export interface LiveWatcher {
 }
 
 /** `grab` returns the current frame as JPEG base64, or null when there is no frame yet. */
-export function startLive(grab: () => Promise<string | null>, look: Look): LiveWatcher {
+export function startLive(
+  grab: () => Promise<string | null>,
+  look: Look,
+  onView?: (view: LiveView, frameB64: string) => void,
+): LiveWatcher {
   let latest: { view: LiveView; at: number } | null = null;
   let failures = 0;
   let busy = false;
@@ -34,8 +39,10 @@ export function startLive(grab: () => Promise<string | null>, look: Look): LiveW
       const frame = await grab();
       if (frame === null || stopped) return;
       const view = await look(frame);
+      if (stopped) return;
       latest = { view, at };
       failures = 0;
+      onView?.(view, frame);
     } catch {
       failures++;
     } finally {

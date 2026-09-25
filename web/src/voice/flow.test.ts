@@ -81,7 +81,7 @@ describe('happy path', () => {
     const hints: [FlowEvent, string][] = [
       [{ type: 'CAPTURE_HINT', hint: { kind: 'fix', issue: 'tilted' } }, el.captureHints.tilted],
       [{ type: 'CAPTURE_HINT', hint: { kind: 'frame', issue: 'cut_off_left' } }, el.frameIssues.cut_off_left],
-      [{ type: 'CAPTURE_HINT', hint: { kind: 'count', garments: 3, before: 0 } }, 'Ρούχο ένα, ρούχο δύο, ρούχο τρία.'],
+      [{ type: 'CAPTURE_HINT', hint: { kind: 'empty' } }, el.liveEmpty],
       [{ type: 'CAPTURE_HINT', hint: { kind: 'recording' } }, el.captureHints.recording],
     ];
     for (const [event, text] of hints) {
@@ -980,5 +980,39 @@ describe('no outfit', () => {
     const { state, effects } = run([...toAsked, { type: 'RECOMMENDED', requestId: 2, recommendation }]);
     expect(state.phase).toBe('DONE');
     expect(spoken(effects)).toEqual([`${rationale} ${el.noOutfit}`]);
+  });
+});
+
+describe('scan memory', () => {
+  const jeans = { number: 1, category: 'jeans', color: 'σκούρο μπλε' } as const;
+  const shirt = { number: 2, category: 'shirt', color: 'γαλάζιο' } as const;
+  const named = (...garments: (typeof jeans | typeof shirt)[]): FlowEvent => ({
+    type: 'CAPTURE_HINT',
+    hint: { kind: 'garments', garments: [...garments] },
+  });
+
+  it('names each garment as it comes into view and remembers it for the session', () => {
+    const filming = run([...toCapture, TAP]);
+    expect(find(filming.effects, 'capture')).toMatchObject({ seen: [], lang: 'el' });
+    const { state, effects } = run([named(jeans), named(shirt)], filming.state);
+    expect(spoken(effects)).toEqual(['Ρούχο δύο, πουκάμισο γαλάζιο.']);
+    expect(state.seen).toEqual([jeans, shirt]);
+    expect(state.lastSpoken).toEqual(filming.state.lastSpoken); // "επανάλαβε" still repeats the instructions
+  });
+
+  it('the back and the analysis get the memory, and the scan frames of the front', () => {
+    const front: FlowEvent = { type: 'CAPTURED', framesB64: ['front1'], scanB64: ['scan1'] };
+    const flipping = run([...toCapture, TAP, named(jeans, shirt), front]);
+    expect(find(run([TAP], flipping.state).effects, 'capture')).toMatchObject({ seen: [jeans, shirt] });
+    const { state, effects } = run([TAP, BACK], flipping.state);
+    expect(find(effects, 'analyze')).toMatchObject({ scanB64: ['scan1'], seen: [jeans, shirt] });
+    expect(JSON.stringify(state)).not.toContain('scan1');
+  });
+
+  it('after the analysis the list is the memory, and a new session forgets it', () => {
+    const confirming = run(toConfirm).state;
+    expect(confirming.seen.map((g) => g.number)).toEqual([1, 2, 3, 4, 5]);
+    expect(confirming.seen[3]).toEqual({ number: 4, category: 'jeans', color: 'σκούρο μπλε' });
+    expect(run([{ type: 'LONG_PRESS' }, heard('τέλος')], confirming).state.seen).toEqual([]);
   });
 });

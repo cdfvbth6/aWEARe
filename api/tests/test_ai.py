@@ -201,10 +201,26 @@ def test_care_label_reads_with_the_model_and_validates_frames_first(client, repl
     assert replies == []  # the bad frame never reached the model
 
 def test_live_asks_the_fast_model_without_reasoning(client, replies, seen):
-    replies.append({"garment_count": 3, "frame_issues": ["cut_off_left", "cosmic_rays"]})
+    replies.append({"garments": [{"category": "shirt", "color": "γαλάζιο"}], "frame_issues": ["cut_off_left", "cosmic_rays"]})
     body = client.post("/api/live", json={"image_b64": JPEG}).json()
-    assert body == {"garment_count": 3, "frame_issues": ["cut_off_left"]}
+    assert body == {
+        "garments": [{"category": "shirt", "color": "γαλάζιο", "seen_as": None}],
+        "frame_issues": ["cut_off_left"],
+        "garment_count": 1,
+    }
     assert seen == [{"model": llm.LIVE_MODEL, "effort": None, "images": [("image/jpeg", JPEG)]}]
+
+
+def test_live_keeps_only_numbers_the_web_sent_and_each_once(client, replies):
+    named = [{"number": 1, "category": "jeans", "color": "σκούρο μπλε"}]
+    garments = [
+        {"category": "shirt", "color": "γαλάζιο", "seen_as": 7},  # never named: a new garment
+        {"category": "jeans", "color": "σκούρο μπλε", "seen_as": 1},
+        {"category": "jeans", "color": "μπλε", "seen_as": 1},  # the same number twice: the second one is new
+    ]
+    replies.append({"garments": garments, "frame_issues": []})
+    body = client.post("/api/live", json={"image_b64": JPEG, "seen": named}).json()
+    assert [g["seen_as"] for g in body["garments"]] == [None, 1, None]
 
 
 def test_live_is_not_retried_past_its_deadline(client, replies, seen):
@@ -550,6 +566,22 @@ def test_without_the_back_no_stain_can_be_on_the_back(client, replies):
     replies.append({"garments": [raw_garment("center", score=STAIN_LIKELY_FROM, stain_side="back")], "frame_issues": []})
     body = client.post("/api/analyze", json={"images_b64": [JPEG]}).json()
     assert body["items"][0]["stain"]["side"] == "front"
+
+
+def test_garments_named_while_filming_keep_their_numbers(client, replies, seen):
+    named = [
+        {"number": 1, "category": "jeans", "color": "σκούρο μπλε"},
+        {"number": 2, "category": "shoes", "color": "λευκά"},
+    ]
+    replies.append({"garments": [
+        raw_garment("top-left", "tshirt"),  # new: after the named ones, whatever its zone
+        raw_garment("bottom-right", "shoes", seen_as=2),
+        raw_garment("center", "jeans", seen_as=1),
+    ], "frame_issues": []})
+    body = client.post("/api/analyze", json={"images_b64": [JPEG], "scan_images_b64": [PNG], "seen": named}).json()
+    assert [(g["id"], g["category"]) for g in body["items"]] == [("g1", "jeans"), ("g2", "shoes"), ("g3", "tshirt")]
+    assert "seen_as" not in body["items"][0]
+    assert seen[0]["images"] == [("image/jpeg", JPEG), ("image/png", PNG)]  # the scan frames come last
 
 
 def test_a_garment_without_a_stain_has_no_side(client, replies):

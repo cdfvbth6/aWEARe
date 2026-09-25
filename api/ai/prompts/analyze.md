@@ -42,6 +42,13 @@ When frames of the back are given too, every garment was turned over where it la
 stains, still count each garment once and take zones from the first frame. stain_side: front or back, the
 side where you see the stain (the clearer one if both).
 
+Small scan frames may come last, taken while the phone moved over the clothes: a garment seen only there
+counts too. Its zone is the cell of the first frame nearest to where it lies; judge stains where you see it best.
+
+The user message may list garments already named to the user while they filmed, with their numbers. They are all
+on this surface: for each one you find give seen_as, its number, and null for a garment not named yet. Match by
+what the garment is and its colour. Never give two garments the same number.
+
 Two garments that look alike are common: judge each one on its own, especially for stains.
 
 frame_issues: judge the first frame. Add a code when a garment is cut off at an edge, the frame is too

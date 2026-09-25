@@ -1,6 +1,6 @@
 # Backend & privacy (D)
 
-## Contract v0.16 (`models.py`, the only definition of every shape)
+## Contract v0.17 (`models.py`, the only definition of every shape)
 - A garment has `category` (22 kinds, with `sleepwear` and accessories), `formality` 1 to 5 (how dressy) and
   `wear`: the kinds of occasion it suits (home, sport, casual, work, evening, formal), from the model; empty
   when unknown.
@@ -8,15 +8,21 @@
   same view with every garment turned over where it lay; `Stain.side` is then front or back, and without it
   always front. Both sides share one size limit. One to `MAX_FRAMES` frames of the same view from a
   short video; zones refer to the first. All frames together stay under `MAX_IMAGES_B64_CHARS`, below
-  Vercel's 4.5 MB body limit.
+  Vercel's 4.5 MB body limit. Also optional: `scan_images_b64`, at most `MAX_SCAN_FRAMES` live-sized frames
+  where garments came into view that the shot may miss, and `seen`, the scan memory (`SeenGarment`s by
+  number): the model gives each garment's `seen_as`, and the named ones come first in that order, so
+  "ρούχο τρία" of the scan is g3. Numbers the web never sent, or used twice, count as new (`known_numbers`).
 - `POST /api/recommend` `{occasion, inventory, lang, place?}` → `Recommendation` (+ `weather` when `place` was
   given and found: `services/weather.py`, Open-Meteo, no key, 3 s budget, best effort, the place never logged)
   and `gaps`: codes for what the clothes could not cover today (`ai/stylist.day_rules`).
 - `POST /api/shop` `{gaps, recurring?, lang}` → `ShopSuggestions {offers, demo}`: one partner offer per gap,
   cheapest first, at most `MAX_OFFERS` (`shop/partners.py`, `shop/catalog.json`). No model, same with `MOCK`.
 - `POST /api/care-label` `{images_b64, lang}` → `CareLabel {readable, wash_temp_c?, symbols}`; symbols are codes
-- `POST /api/live` `{image_b64}` → `LiveView {garment_count, frame_issues}`: one small frame while the user
-  films, answered by a fast model within 6 s and never retried. Framing only: no garment details, no text.
+- `POST /api/live` `{image_b64, seen, lang}` → `LiveView {garments, frame_issues, garment_count}`: one small
+  frame while the user films, answered by a fast model within 6 s and never retried. Each garment is its
+  category, colour words and `seen_as`, the number of a garment in `seen` (the scan memory the web keeps)
+  or null when new; `garment_count` is computed. No stains, no details. MOCK matches the fixture's
+  garments to `seen` in order.
 - `POST /api/stain` `{image_b64, garment, lang}` → `StainSpot {cell, kind, cleaning_tip}`: a close-up with a
   numbered `STAIN_GRID` by `STAIN_GRID` grid drawn by the web; `cell` is a code, null when no stain is visible.
 - `POST /api/care` `{inventory, lang}` → `CarePlan {garments, loads}`: per garment the wash group, temperature,

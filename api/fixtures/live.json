@@ -1,4 +1,25 @@
 {
-  "garment_count": 5,
+  "garments": [
+    {
+      "category": "shirt",
+      "color": "γαλάζιο"
+    },
+    {
+      "category": "shirt",
+      "color": "γαλάζιο"
+    },
+    {
+      "category": "cardigan",
+      "color": "μαύρη"
+    },
+    {
+      "category": "jeans",
+      "color": "σκούρο μπλε"
+    },
+    {
+      "category": "shoes",
+      "color": "λευκά"
+    }
+  ],
   "frame_issues": []
 }
