@@ -167,6 +167,8 @@ updated if shapes changed.
   (the Gemini free tier was busy and may use what we send). Gemini stays as `LLM_PROVIDER=gemini`. [PROVISIONAL]
 - 2026-09-25: Claude Sonnet 5 for analyze, recommend, care, labels and stains, since Haiku misread garments in
   the owner's test; Haiku 4.5 stays for the live view and as the fallback when Sonnet is busy. [PROVISIONAL]
-
 - 2026-09-25: both sides of the clothes: a second capture after turning them over, one analysis for both,
   two frames per side to keep the latency. Skipping the back is allowed and said honestly.
+- 2026-09-25: clothes for home never go out: pyjamas were proposed for a coffee. Category `sleepwear`,
+  formality 1 now means "only at home or in bed", and only staying home allows it (a rule in code). This is
+  the one case where formality overrules the model.

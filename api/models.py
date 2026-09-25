@@ -34,6 +34,7 @@ class Category(StrEnum):
     DRESS = "dress"
     SKIRT = "skirt"
     SHOES = "shoes"
+    SLEEPWEAR = "sleepwear"  # pyjamas, nightgown, bathrobe, loungewear: never outside
     OTHER = "other"
 
 
@@ -189,7 +190,7 @@ class GarmentBase(BaseModel):
     color_family: ColorFamily
     pattern: Pattern
     fabric: Fabric = Field(description="also the texture: knit, denim, leather, shiny silk or satin")
-    formality: Literal[1, 2, 3, 4, 5] = Field(description="1 home/gym … 5 formal")
+    formality: Literal[1, 2, 3, 4, 5] = Field(description="1 only at home or in bed … 5 formal")
     tactile_cue: str = Field(description='what the hand can feel, e.g. "κουμπάκια στον γιακά"')
     zone: Zone
     condition: Conditions = Field(description="only what is clearly visible; empty when unsure")
@@ -364,6 +365,7 @@ class CareLabel(BaseModel):
     def printed_temperatures_only(cls, value: object) -> object:
         # A misread number is worse than none: the user would wash at it.
         return value if value in WASH_TEMPERATURES else None
+
 
 class LiveRequest(BaseModel):
     image_b64: str = Field(
