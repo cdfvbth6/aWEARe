@@ -39,3 +39,8 @@
   The WASM is bundled from `@mediapipe/tasks-vision`; the model is loaded from `HAND_MODEL_URL` (Google)
   instead of `web/public/models/`, since `scripts/guard_paths.py` keeps model weights out of the repo.
   [PROVISIONAL] host it ourselves if the demo network is unreliable.
+- `stainDetector.ts`: our own stain detector (MediaPipe ObjectDetector, model from `ml/stain_detector.ipynb`
+  at `STAIN_MODEL_URL`). Stain pointing runs it on the clean close-up first; a stain at `STAIN_MIN_SCORE` or
+  more is guided to directly (widened to `STAIN_MIN_TARGET`), with no frame leaving the phone. Without the
+  model file, or on any failure, it finds nothing and `/api/stain` is asked as before.
+
