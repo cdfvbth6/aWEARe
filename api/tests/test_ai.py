@@ -33,8 +33,8 @@ def raw_garment(zone: str, category: str = "shirt", score: float = 0.0, color: s
 
 
 @pytest.fixture
-def seen() -> list:
-    """The images each call to the fake model received, in call order."""
+def seen() -> list[dict]:
+    """What each call to the fake model received, in call order: model, effort and images."""
     return []
 
 
@@ -43,8 +43,8 @@ def replies(monkeypatch, seen):
     """Queue of what the fake model answers, in call order: a dict, or an exception to raise."""
     queue: list = []
 
-    def fake(system, prompt, output, effort, images, timeout):
-        seen.append(list(images))
+    def fake(system, prompt, output, model, effort, images, timeout):
+        seen.append({"model": model, "effort": effort, "images": list(images)})
         reply = queue.pop(0)
         if isinstance(reply, Exception):
             raise reply
@@ -107,7 +107,7 @@ def test_english_answers_may_use_latin_letters(client, replies):
 def test_every_frame_reaches_the_model_in_order(client, replies, seen):
     replies.append({"garments": [], "frame_issues": []})
     assert client.post("/api/analyze", json={"images_b64": [JPEG, PNG, JPEG]}).status_code == 200
-    assert seen == [[("image/jpeg", JPEG), ("image/png", PNG), ("image/jpeg", JPEG)]]
+    assert seen[0]["images"] == [("image/jpeg", JPEG), ("image/png", PNG), ("image/jpeg", JPEG)]
 
 
 @pytest.mark.parametrize("image", ["not base64!", base64.b64encode(b"GIF89a....").decode()])
@@ -163,7 +163,7 @@ def test_sdk_errors_map_to_codes(monkeypatch):
         fake = type("Client", (), {"beta": type("Beta", (), {"messages": FakeMessages(error)})()})()
         monkeypatch.setattr(llm, "_anthropic_client", fake)
         with pytest.raises(AiError) as caught:
-            llm._call_anthropic("s", "p", LlmProposal, "low", (), 5.0)
+            llm._call_anthropic("s", "p", LlmProposal, "m", "low", (), 5.0)
         return caught.value.code
 
     assert call_with(anthropic.APITimeoutError(request=request)) == ErrorCode.TIMEOUT
@@ -190,3 +190,43 @@ def test_eval_scores_stains_per_category(monkeypatch, tmp_path):
                         {"category": "jeans", "stained": True}]}
     assert ev.score(labels) == {"count_accuracy": 0.0, "category_accuracy": 2 / 3,
                                 "stain_precision": 1.0, "stain_recall": 0.5}
+
+
+def test_live_asks_the_fast_model_without_reasoning(client, replies, seen):
+    replies.append({"garment_count": 3, "frame_issues": ["cut_off_left", "cosmic_rays"]})
+    body = client.post("/api/live", json={"image_b64": JPEG}).json()
+    assert body == {"garment_count": 3, "frame_issues": ["cut_off_left"]}
+    assert seen == [{"model": llm.LIVE_MODEL, "effort": None, "images": [("image/jpeg", JPEG)]}]
+
+
+def test_live_is_not_retried_past_its_deadline(client, replies, seen):
+    replies += [AiError(ErrorCode.UPSTREAM_UNAVAILABLE), {"garment_count": 1, "frame_issues": []}]
+    response = client.post("/api/live", json={"image_b64": JPEG})
+    assert response.status_code == 503
+    assert len(seen) == 1  # a late view is useless: the web client asks again with a new frame
+
+
+def test_live_bad_image_never_reaches_the_model(client, replies, seen):
+    response = client.post("/api/live", json={"image_b64": "not base64!"})
+    assert response.json() == {"code": "bad_image", "retryable": False}
+    assert seen == []
+
+
+@pytest.mark.parametrize("effort", [None, "low"])
+def test_only_reasoning_calls_send_thinking_effort_and_fallback(monkeypatch, effort):
+    sent: dict = {}
+
+    class FakeMessages:
+        def parse(self, **kwargs):
+            sent.update(kwargs)
+            return type("Response", (), {"stop_reason": "end_turn", "parsed_output": LlmProposal(outfit=[], rationale="")})()
+
+    fake = type("Client", (), {"beta": type("Beta", (), {"messages": FakeMessages()})()})()
+    monkeypatch.setattr(llm, "_anthropic_client", fake)
+    llm._call_anthropic("s", "p", LlmProposal, "some-model", effort, (), 5.0)
+    assert sent["model"] == "some-model"
+    reasoning = {"thinking", "output_config", "betas", "fallbacks"}
+    if effort is None:
+        assert not reasoning & sent.keys()  # Haiku 4.5 would reject them
+    else:
+        assert reasoning <= sent.keys()

@@ -1,13 +1,13 @@
-"""API contract v0.2: the single source of truth for request and response shapes.
+"""API contract v0.3: the single source of truth for request and response shapes.
 
 Change it only in its own PR, and in that PR regenerate web/src/api/schema.ts (npm run gen:api)
 and update api/fixtures/.
 """
 
 from enum import StrEnum
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, ValidationInfo, field_validator
+from pydantic import BaseModel, BeforeValidator, Field, ValidationInfo, field_validator
 
 Lang = Literal["el", "en"]
 
@@ -16,6 +16,8 @@ MAX_FRAMES = 4
 # All frames together. A 1280 px JPEG at quality 0.85 is under 400 kB, and base64 adds a third.
 # Vercel refuses request bodies over 4.5 MB before they reach the api, so stay under that.
 MAX_IMAGES_B64_CHARS = 4_000_000
+# One small frame of the live video (/api/live), sent every few seconds while the user films.
+MAX_LIVE_IMAGE_B64_CHARS = 400_000
 
 
 class Category(StrEnum):
@@ -132,16 +134,19 @@ class Garment(DetectedGarment):
     id: str = Field(description='"g1", "g2"… assigned by the backend in reading order')
 
 
+def _drop_unknown_issues(value: object) -> object:
+    # An unexpected code from the model must not fail the whole answer.
+    if isinstance(value, list):
+        return [issue for issue in value if issue in {*FrameIssue}]
+    return value
+
+
+FrameIssues = Annotated[list[FrameIssue], BeforeValidator(_drop_unknown_issues)]
+
+
 class Inventory(BaseModel):
     items: list[Garment]
-    frame_issues: list[FrameIssue]
-
-    @field_validator("frame_issues", mode="before")
-    @classmethod
-    def drop_unknown_issues(cls, value: object) -> object:
-        if isinstance(value, list):
-            return [issue for issue in value if issue in {*FrameIssue}]
-        return value
+    frame_issues: FrameIssues
 
 
 ZONE_ORDER = list(Zone)
@@ -174,6 +179,21 @@ class AnalyzeRequest(BaseModel):
         if any(not frame for frame in frames) or sum(map(len, frames)) > MAX_IMAGES_B64_CHARS:
             raise ValueError("frames empty or too large")
         return frames
+
+
+class LiveRequest(BaseModel):
+    image_b64: str = Field(
+        min_length=1,
+        max_length=MAX_LIVE_IMAGE_B64_CHARS,
+        description="one small JPEG frame of the live video, base64 without a data: prefix",
+    )
+
+
+class LiveView(BaseModel):
+    """What a fast model sees in one frame while the user films: framing only, no garment details."""
+
+    garment_count: int = Field(ge=0, le=30)
+    frame_issues: FrameIssues
 
 
 class RecommendRequest(BaseModel):
