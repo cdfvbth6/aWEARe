@@ -87,7 +87,12 @@ const IRON: Record<Iron, string> = {
   medium: 'και θέλει ένα σιδέρωμα σε μέτρια θερμοκρασία',
   high: 'και θέλει ένα σιδέρωμα σε υψηλή θερμοκρασία',
 };
-const named = (item: Garment) => `${noun(item).bare} ${item.color}`;
+
+// Garment numbers. Neuter ordinals are spoken ("το τρίτο ρούχο"); feminine ones are understood too ("η τρίτη").
+const ORDINALS = ['πρώτο', 'δεύτερο', 'τρίτο', 'τέταρτο', 'πέμπτο', 'έκτο', 'έβδομο', 'όγδοο', 'ένατο', 'δέκατο', 'ενδέκατο', 'δωδέκατο'];
+const nth = (n: number) => (n <= ORDINALS.length ? `το ${ORDINALS[n - 1]}` : `το ρούχο νούμερο ${n}`);
+const garmentNth = (n: number) => (n <= ORDINALS.length ? `το ${ORDINALS[n - 1]} ρούχο` : `το ρούχο νούμερο ${n}`);
+const atGarmentNth = (n: number) => (n <= ORDINALS.length ? `στο ${ORDINALS[n - 1]} ρούχο` : `στο ρούχο νούμερο ${n}`);
 
 export const el: Messages = {
   speechLang: 'el-GR',
@@ -126,6 +131,8 @@ export const el: Messages = {
     end: ['τέλος', 'τελείωσα', 'τελειώσαμε', 'αντίο'],
     repeat: ['επανάλαβε', 'επανέλαβε', 'επανάληψη', 'ξανά', 'ξαναπές', 'πες το ξανά', 'τι είπες'],
     help: ['βοήθεια', 'βοήθησέ με', 'τι κάνω'],
+    list: ['λίστα', 'ποια είναι', 'όλα τα ρούχα'],
+    where: ['πού ήμασταν', 'πού είμαστε', 'πού ήμουν'],
     // Not "βιντεοκλήση": "ντύνομαι για βιντεοκλήση" is an occasion.
     call: ['εθελοντής', 'εθελοντή', 'άνθρωπο', 'άνθρωπος'],
     stain: ['λεκέ', 'λεκές', 'λεκέδες'],
@@ -175,6 +182,22 @@ export const el: Messages = {
     overlapping: 'Προσοχή: κάποια ρούχα πέφτουν το ένα πάνω στο άλλο.',
     blurry: 'Προσοχή: η εικόνα είναι θολή.',
   },
+  numbers: {
+    ordinals: ORDINALS.map((word) => [word, `${word.slice(0, -1)}η`]),
+    cardinals: [['ένα', 'μία', 'μια'], ['δύο'], ['τρία', 'τρεις'], ['τέσσερα', 'τέσσερις'], ['πέντε'], ['έξι'], ['επτά', 'εφτά'], ['οκτώ', 'οχτώ'], ['εννιά', 'εννέα'], ['δέκα'], ['έντεκα'], ['δώδεκα']],
+    prefixes: ['νούμερο', 'αριθμό', 'αριθμός'],
+  },
+  numberingNote: 'Τα μέτρησα από πάνω αριστερά. Πες «λίστα» για να τα ακούσεις με τη σειρά, ή ρώτα με τον αριθμό, όπως «το τρίτο».',
+  inventoryByNumber: (items) =>
+    groupByCategory(items).map(({ category, count }) => {
+      const n = NOUNS[category];
+      const numbers = items.flatMap((item, i) => (item.category === category ? [nth(i + 1)] : []));
+      return `${capitalize(number(count, n.gender))} ${count === 1 ? n.one : n.many}: ${joinList(numbers, 'και')}.`;
+    }),
+  noSuchGarment: (total) => `Βλέπω μόνο ${number(total, 'n')} ${total === 1 ? 'ρούχο' : 'ρούχα'}. Πες «λίστα» για να τα ακούσεις.`,
+  notInOutfit: 'Αυτό δεν είναι στο σύνολο που σου πρότεινα.',
+  nowhereYet: 'Δεν έχουμε πιάσει ακόμα κάποιο ρούχο. Πες «λίστα» για να τα ακούσεις.',
+  guideHere: 'Εκεί είναι.',
   confirmQuestion: 'Σωστά; Πάτα και πες ναι ή όχι.',
   yesOrNo: 'Δεν κατάλαβα. Πάτα και πες ναι ή όχι.',
   thinking: 'Ωραία. Σκέφτομαι τι να φορέσεις…',
@@ -184,9 +207,9 @@ export const el: Messages = {
       'και',
     )}.`,
   locatePrompt: 'Πάτα την οθόνη για να σου πω πού είναι το καθένα. Κράτα το κινητό από πάνω τους και θα οδηγώ το χέρι σου.',
-  locateItem: (item) => {
+  locateItem: (item, n) => {
     const cue = item.tactile_cue ? `, με ${item.tactile_cue}` : '';
-    const where = `${capitalize(noun(item).the)}, ${item.color}, ${ZONES[item.zone]}${cue}.`;
+    const where = `${capitalize(garmentNth(n))}: ${noun(item).the}, ${item.color}, ${ZONES[item.zone]}${cue}.`;
     const condition = item.condition.map((code) => CONDITIONS[code]);
     return condition.length ? `${where} ${capitalize(joinList(condition, 'και'))}.` : where;
   },
@@ -200,8 +223,8 @@ export const el: Messages = {
   },
   needsInventory: 'Πρώτα χρειάζομαι λήψη των ρούχων.',
   stainNone: 'Δεν είδα λεκέ στα ρούχα.',
-  stainIntro: (item) =>
-    `Ο λεκές είναι ${noun(item).at}, ${item.color}${item.stain.location ? `: ${item.stain.location}` : ''}. Θα οδηγήσω το χέρι σου στο ρούχο.`,
+  stainIntro: (item, n) =>
+    `Ο λεκές είναι ${atGarmentNth(n)}, ${noun(item).at}, ${item.color}${item.stain.location ? `: ${item.stain.location}` : ''}. Θα οδηγήσω το χέρι σου στο ρούχο.`,
   stainCloseup: 'Κράτα το κινητό σταθερά, μια παλάμη πάνω από το ρούχο, και πάτα την οθόνη.',
   stainSearching: 'Ψάχνω τον λεκέ…',
   stainPoint: 'Τον βρήκα. Δείξε με το δάχτυλο και θα σε οδηγήσω.',
@@ -213,9 +236,9 @@ export const el: Messages = {
   careAfterOutfit: 'Ντύθηκες, μπράβο! Αν θες, πάμε τώρα τα ρούχα ένα ένα για το πλύσιμο: ετοιμάζω τις οδηγίες.',
   careIntro: 'Πάμε τα ρούχα ένα ένα για το πλύσιμο. Μια στιγμή να ετοιμάσω τις οδηγίες…',
   careLabelNote: 'Μια μικρή σημείωση πριν ξεκινήσουμε: αν η ετικέτα κάποιου ρούχου λέει κάτι άλλο, κάνε ό,τι λέει η ετικέτα.',
-  careItem: (item, care) => {
+  careItem: (item, care, number) => {
     const n = noun(item);
-    const where = `${capitalize(n.the)}, ${item.color}, είναι ${ZONES[item.zone]}.`;
+    const where = `${capitalize(garmentNth(number))}, ${n.the}, ${item.color}, είναι ${ZONES[item.zone]}.`;
     if (!care.machine_washable) return `${where} Δεν ${n.it} βάζουμε στο πλυντήριο: καθάρισέ ${n.it} με ένα υγρό πανί.`;
     const wash = `στους ${DEGREES[care.temperature_c]} με ${DETERGENT[care.detergent]}, μαζί με ${GROUP[care.wash_group].with}`;
     return `${where} Βάλ' ${n.it} στο πλυντήριο ${wash}, ${IRON[care.iron]}.`;
@@ -227,14 +250,14 @@ export const el: Messages = {
   },
   careFindStain: 'Αν θες να σε οδηγήσω ως τον λεκέ, κράτα πατημένο και πες «βρες τον λεκέ».',
   careLoads: (plan, items) => {
-    const names = (ids: string[]) =>
-      ids.flatMap((id) => items.filter((item) => item.id === id).map(named));
-    const texts = ['Και τώρα, πώς τα χωρίζεις στο πλυντήριο.'];
+    // By number, the one each garment was given: the user sorts them into piles by it.
+    const names = (ids: string[]) => ids.map((id) => items.findIndex((item) => item.id === id) + 1).filter(Boolean).map(nth);
+    const texts = ['Και τώρα, πώς τα χωρίζεις στο πλυντήριο, με τους αριθμούς τους.'];
     for (const load of plan.loads) {
       texts.push(`${GROUP[load.group].name} μαζί, στους ${DEGREES[load.temperature_c]}: ${joinList(names(load.garment_ids), 'και')}.`);
     }
     const outside = names(plan.garments.filter((care) => !care.machine_washable).map((care) => care.id));
-    if (outside.length) texts.push(`Εκτός πλυντηρίου μένουν: ${joinList(outside, 'και')}.`);
+    if (outside.length) texts.push(`Εκτός πλυντηρίου ${outside.length === 1 ? 'μένει' : 'μένουν'} ${joinList(outside, 'και')}.`);
     const groups = new Set(plan.loads.map((load) => load.group));
     const whites = groups.has('white') || groups.has('light');
     if (whites && (groups.has('dark') || groups.has('color'))) {

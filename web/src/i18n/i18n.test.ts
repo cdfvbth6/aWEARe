@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEMO_INVENTORY, garment } from '../voice/testData';
+import { DEMO_CARE_PLAN, DEMO_INVENTORY, garment } from '../voice/testData';
 import { el } from './el';
 import { en } from './en';
 import { langFromUrl } from './index';
@@ -31,22 +31,24 @@ describe('inventorySummary', () => {
 });
 
 describe('locateItem', () => {
-  it('gives position and tactile cue in one sentence', () => {
-    expect(el.locateItem(DEMO_INVENTORY.items[0])).toBe(
-      'Το πουκάμισο, γαλάζιο, πάνω αριστερά, με κουμπάκια στον γιακά.',
+  it('gives the garment number, position and tactile cue in one sentence', () => {
+    expect(el.locateItem(DEMO_INVENTORY.items[0], 1)).toBe(
+      'Το πρώτο ρούχο: το πουκάμισο, γαλάζιο, πάνω αριστερά, με κουμπάκια στον γιακά.',
     );
   });
 
   it('leaves out the tactile cue when there is none', () => {
     const item = garment('g1', 'skirt', 'μαύρη', { zone: 'mid-left' });
-    expect(el.locateItem(item)).toBe('Η φούστα, μαύρη, αριστερά στη μέση.');
+    expect(el.locateItem(item, 3)).toBe('Το τρίτο ρούχο: η φούστα, μαύρη, αριστερά στη μέση.');
   });
 
   it('adds the condition as a second, hedged sentence', () => {
     const wrinkled = garment('g2', 'skirt', 'μαύρη', { zone: 'mid-left', condition: ['wrinkled'] });
-    expect(el.locateItem(wrinkled)).toBe('Η φούστα, μαύρη, αριστερά στη μέση. Ίσως θέλει σιδέρωμα.');
+    expect(el.locateItem(wrinkled, 2)).toBe('Το δεύτερο ρούχο: η φούστα, μαύρη, αριστερά στη μέση. Ίσως θέλει σιδέρωμα.');
     const both = garment('g2', 'shirt', 'white', { zone: 'center', condition: ['wrinkled', 'inside_out'] });
-    expect(en.locateItem(both)).toBe('The white shirt, in the center. It may need ironing and it seems to be inside out.');
+    expect(en.locateItem(both, 2)).toBe(
+      'The second item: the white shirt, in the center. It may need ironing and it seems to be inside out.',
+    );
   });
 });
 
@@ -75,12 +77,12 @@ describe('care', () => {
 
   it('fits the pronoun to the garment and says temperatures in words', () => {
     const shirt = garment('g1', 'shirt', 'γαλάζιο', { zone: 'top-right' });
-    expect(el.careItem(shirt, care)).toBe(
-      'Το πουκάμισο, γαλάζιο, είναι πάνω δεξιά. Βάλ\' το στο πλυντήριο στους σαράντα με απορρυπαντικό για χρωματιστά, ' +
+    expect(el.careItem(shirt, care, 1)).toBe(
+      'Το πρώτο ρούχο, το πουκάμισο, γαλάζιο, είναι πάνω δεξιά. Βάλ\' το στο πλυντήριο στους σαράντα με απορρυπαντικό για χρωματιστά, ' +
         'μαζί με τα ανοιχτόχρωμα, και θέλει ένα σιδέρωμα σε μέτρια θερμοκρασία.',
     );
-    expect(el.careItem(garment('g2', 'tshirt', 'λευκή'), care)).toContain("Βάλ' τη στο πλυντήριο");
-    expect(el.careItem(garment('g5', 'shoes', 'λευκά'), { ...care, machine_washable: false })).toContain(
+    expect(el.careItem(garment('g2', 'tshirt', 'λευκή'), care, 2)).toContain("Βάλ' τη στο πλυντήριο");
+    expect(el.careItem(garment('g5', 'shoes', 'λευκά'), { ...care, machine_washable: false }, 5)).toContain(
       'Δεν τα βάζουμε στο πλυντήριο',
     );
   });
@@ -102,5 +104,26 @@ describe('care', () => {
     } as const;
     expect(el.careLoads(mixed as never, items)).toContain(warning);
     expect(el.careLoads({ garments: [], loads: [mixed.loads[1]] } as never, items)).not.toContain(warning);
+  });
+});
+
+describe('garment numbers', () => {
+  it('lists the garments by category with their numbers, to sort them by', () => {
+    expect(el.inventoryByNumber(DEMO_INVENTORY.items)).toEqual([
+      'Δύο πουκάμισα: το πρώτο και το δεύτερο.',
+      'Μία ζακέτα: το τρίτο.',
+      'Ένα τζιν: το τέταρτο.',
+      'Ένα ζευγάρι παπούτσια: το πέμπτο.',
+    ]);
+  });
+
+  it('numbers past the ordinals it knows', () => {
+    expect(el.locateItem(DEMO_INVENTORY.items[0], 13)).toMatch(/^Το ρούχο νούμερο 13: /);
+  });
+
+  it('says the loads by number', () => {
+    const loads = el.careLoads(DEMO_CARE_PLAN, DEMO_INVENTORY.items);
+    expect(loads).toContain('Τα ανοιχτόχρωμα μαζί, στους σαράντα: το πρώτο και το δεύτερο.');
+    expect(loads).toContain('Εκτός πλυντηρίου μένει το πέμπτο.');
   });
 });

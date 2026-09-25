@@ -142,3 +142,5 @@ updated if shapes changed.
 - 2026-09-25: after the outfit, the app walks through every garment for washing (CARE) and ends with the
   machine loads. The model advises per garment; the laundry rules and the loads are code. The care label
   always has the last word. Spoken text is warm and natural, like a friend, never gendered for the user.
+- 2026-09-25: every garment has a number for the session (its place in the inventory, from the top left):
+  said with it everywhere, asked for by it, and remembered as where the user is. Session memory only.

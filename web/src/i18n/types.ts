@@ -1,6 +1,12 @@
 import type { CarePlan, FailureCode, FrameIssue, Garment, GarmentCare } from '../api/client';
 import type { Command, DeviceIssue, GuideHint, Phase } from '../voice/types';
 
+/**
+ * Words for garment numbers, entry i for number i + 1: ordinals ("τρίτο", "τρίτη"), and cardinals only after a
+ * prefix ("νούμερο τρία"). The first ordinal of each entry is the one spoken.
+ */
+export type NumberWords = { ordinals: string[][]; cardinals: string[][]; prefixes: string[] };
+
 export type Messages = {
   /** BCP-47 tag for speechSynthesis and SpeechRecognition. */
   speechLang: string;
@@ -35,14 +41,26 @@ export type Messages = {
   thinking: string;
   recommendation: (items: Garment[]) => string;
   locatePrompt: string;
-  locateItem: (item: Garment) => string;
+  /** Garment number `n` (its place in the inventory, counted from the top left) and where it is. */
+  locateItem: (item: Garment, n: number) => string;
+  /** The session's numbering: said once with the inventory, then "λίστα" and a number work everywhere. */
+  numbers: NumberWords;
+  numberingNote: string;
+  /** "λίστα": one utterance per category with the garments' numbers, to sort them by. */
+  inventoryByNumber: (items: Garment[]) => string[];
+  noSuchGarment: (total: number) => string;
+  notInOutfit: string;
+  /** "πού ήμασταν" before any garment was talked about. */
+  nowhereYet: string;
+  /** The hand reached a garment asked for by number (outside LOCATE and CARE, where a tap moves on). */
+  guideHere: string;
   /** LOCATE: which way to move the hand, and what is said once the fingertip rests on the garment. */
   guideHints: Record<GuideHint, string>;
   allDone: string;
   /** STAIN: "βρες τον λεκέ". Where it is, the close-up, the search, the pointing and the tip at the spot. */
   needsInventory: string;
   stainNone: string;
-  stainIntro: (item: Garment) => string;
+  stainIntro: (item: Garment, n: number) => string;
   stainCloseup: string;
   stainSearching: string;
   stainPoint: string;
@@ -57,7 +75,7 @@ export type Messages = {
   careIntro: string;
   careLabelNote: string;
   /** Where the garment is and how to wash it: at most two sentences. */
-  careItem: (item: Garment, care: GarmentCare) => string;
+  careItem: (item: Garment, care: GarmentCare, n: number) => string;
   /** Only for a stained garment: the model's treatment, then whether to rub it. */
   careStain: (care: GarmentCare) => string;
   careFindStain: string;

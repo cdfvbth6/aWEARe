@@ -65,6 +65,10 @@ const IRON: Record<Iron, string> = {
   high: 'and give it an iron on high',
 };
 const named = (item: Garment) => `the ${item.color} ${noun(item).bare}`;
+// Garment numbers.
+const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth'];
+const nth = (n: number) => (n <= ORDINALS.length ? `the ${ORDINALS[n - 1]}` : `number ${n}`);
+const garmentNth = (n: number) => (n <= ORDINALS.length ? `the ${ORDINALS[n - 1]} item` : `item number ${n}`);
 
 export const en: Messages = {
   speechLang: 'en-US',
@@ -102,6 +106,8 @@ export const en: Messages = {
     end: ['end', 'quit', 'exit', 'goodbye', 'finish'],
     repeat: ['repeat', 'again', 'say again', 'say that again', 'what'],
     help: ['help', 'what do i do'],
+    list: ['list', 'which are they', 'all the clothes'],
+    where: ['where were we', 'where am i'],
     // Not "video call": dressing for a video call is an occasion.
     call: ['volunteer', 'human', 'a person', 'someone to help'],
     stain: ['stain', 'stains'],
@@ -148,6 +154,22 @@ export const en: Messages = {
     overlapping: 'Note: some items overlap.',
     blurry: 'Note: the image is blurry.',
   },
+  numbers: {
+    ordinals: ORDINALS.map((word) => [word]),
+    cardinals: [['one'], ['two'], ['three'], ['four'], ['five'], ['six'], ['seven'], ['eight'], ['nine'], ['ten'], ['eleven'], ['twelve']],
+    prefixes: ['number'],
+  },
+  numberingNote: 'I counted them from the top left. Say "list" to hear them in order, or ask by number, like "the third".',
+  inventoryByNumber: (items) =>
+    groupByCategory(items).map(({ category, count }) => {
+      const n = NOUNS[category];
+      const numbers = items.flatMap((item, i) => (item.category === category ? [nth(i + 1)] : []));
+      return `${capitalize(number(count))} ${count === 1 ? n.one : n.many}: ${joinList(numbers, 'and')}.`;
+    }),
+  noSuchGarment: (total) => `I only see ${number(total)} ${total === 1 ? 'item' : 'items'}. Say "list" to hear them.`,
+  notInOutfit: 'That one is not in the outfit I suggested.',
+  nowhereYet: 'We have not been to any item yet. Say "list" to hear them.',
+  guideHere: 'That is it.',
   confirmQuestion: 'Is that right? Tap and say yes or no.',
   yesOrNo: 'I did not understand. Tap and say yes or no.',
   thinking: 'Great. Thinking about what you could wear…',
@@ -157,9 +179,9 @@ export const en: Messages = {
       'and',
     )}.`,
   locatePrompt: 'Tap the screen and I will tell you where each one is. Hold the phone above them and I will guide your hand.',
-  locateItem: (item) => {
+  locateItem: (item, n) => {
     const cue = item.tactile_cue ? `, with ${item.tactile_cue}` : '';
-    const where = `${capitalize(`the ${item.color} ${noun(item).bare}`)}, ${ZONES[item.zone]}${cue}.`;
+    const where = `${capitalize(garmentNth(n))}: ${named(item)}, ${ZONES[item.zone]}${cue}.`;
     const condition = item.condition.map((code) => CONDITIONS[code]);
     return condition.length ? `${where} ${capitalize(joinList(condition, 'and'))}.` : where;
   },
@@ -173,8 +195,8 @@ export const en: Messages = {
   },
   needsInventory: 'First I need to film the clothes.',
   stainNone: 'I did not see a stain on the clothes.',
-  stainIntro: (item) =>
-    `The stain is on the ${item.color} ${noun(item).bare}${item.stain.location ? `: ${item.stain.location}` : ''}. I will guide your hand to it.`,
+  stainIntro: (item, n) =>
+    `The stain is on ${garmentNth(n)}, ${named(item)}${item.stain.location ? `: ${item.stain.location}` : ''}. I will guide your hand to it.`,
   stainCloseup: 'Hold the phone steady, a hand above the garment, and tap the screen.',
   stainSearching: 'Looking for the stain…',
   stainPoint: 'Found it. Point with your finger and I will guide you.',
@@ -186,8 +208,8 @@ export const en: Messages = {
   careAfterOutfit: 'You are dressed, well done! If you like, let us go through the clothes one by one for washing: getting the advice ready.',
   careIntro: 'Let us go through the clothes one by one for washing. One moment while I get the advice ready…',
   careLabelNote: 'A small note before we start: if a care label says something different, do what the label says.',
-  careItem: (item, care) => {
-    const where = `${capitalize(named(item))}, ${ZONES[item.zone]}.`;
+  careItem: (item, care, n) => {
+    const where = `${capitalize(garmentNth(n))}, ${named(item)}, ${ZONES[item.zone]}.`;
     if (!care.machine_washable) return `${where} It does not go in the washing machine: wipe it with a damp cloth.`;
     return `${where} Wash it at ${care.temperature_c} degrees with ${DETERGENT[care.detergent]}, together with ${GROUP[care.wash_group].with}, ${IRON[care.iron]}.`;
   },
@@ -198,9 +220,9 @@ export const en: Messages = {
   },
   careFindStain: 'If you want me to guide you to the stain, press and hold and say "find the stain".',
   careLoads: (plan, items) => {
-    const names = (ids: string[]) =>
-      ids.flatMap((id) => items.filter((item) => item.id === id).map(named));
-    const texts = ['And now, how to split them for the washing machine.'];
+    // By number, the one each garment was given: the user sorts them into piles by it.
+    const names = (ids: string[]) => ids.map((id) => items.findIndex((item) => item.id === id) + 1).filter(Boolean).map(nth);
+    const texts = ['And now, how to split them for the washing machine, by their numbers.'];
     for (const load of plan.loads) {
       texts.push(`${GROUP[load.group].name} together, at ${load.temperature_c} degrees: ${joinList(names(load.garment_ids), 'and')}.`);
     }

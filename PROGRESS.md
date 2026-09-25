@@ -40,7 +40,8 @@ so keep it short: history goes to CHANGELOG.md.
 **Step 1: Context**
 - [ ] Weather + whole-day advice (D service, C prompt)
 - [ ] Mood in the recommendation (A input, C prompt)
-- [ ] Voice search "βρες μακρύ παντελόνι" → zone + tactile cue (A, C)
+- [ ] Voice search "βρες μακρύ παντελόνι" → zone + tactile cue (A, C). Note: garment numbers ("το τρίτο", "λίστα", "πού ήμασταν")
+  are on `a/garment-numbers`; a bare cardinal is deliberately not a number, so "βρες ένα τζιν" stays free
 - [ ] Care-label symbols + wash temperature (B close-up mode, C prompt)
 - [ ] "πιο αργά", "πιο γρήγορα", "σταμάτα", vibration (A)
 

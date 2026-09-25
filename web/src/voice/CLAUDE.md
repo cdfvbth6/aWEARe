@@ -11,7 +11,14 @@ IDLE → (ACCESS) → ASK_OCCASION → CAPTURE → ANALYZING → CONFIRM → REC
 - CAPTURE: a tap films. The camera's live hints (a fix on the phone, a framing problem or the garment
   count from the live view, "recording") are spoken while filming and never change what "επανάλαβε" repeats. Leaving CAPTURE in any way turns the camera off. If too
   dark, speak a hint and don't send.
-- CONFIRM: read the inventory grouped by category; "ναι" continues, "όχι" re-captures.
+- CONFIRM: read the inventory grouped by category, then that the garments are numbered from the top left;
+  "ναι" continues, "όχι" re-captures.
+- Garment numbers: a garment's number is its place in the inventory (the backend's reading order), the same
+  all session. Every garment is said with it ("Το τρίτο ρούχο: …", loads "το πρώτο και το δεύτερο"). In
+  CONFIRM, LOCATE and CARE: "λίστα" reads them by category with their numbers; "το τρίτο", "νούμερο τρία"
+  or "3ο" goes to that garment (in LOCATE and CARE the walk carries on from it). A bare cardinal is not a
+  number ("βρες ένα τζιν"). The session remembers the garment the user is on (`current`): "πού ήμασταν"
+  and the end of a detour (STAIN) go back to it. Wiped with the session, like everything else.
 - LOCATE: per item, zone + tactile cue: "Το πουκάμισο, γαλάζιο, πάνω αριστερά, με κουμπάκια στον γιακά."
   A garment's condition follows as a hedged second sentence: "Ίσως θέλει σιδέρωμα."
   Each item also starts hand guidance (after the speech ends): directions until "Εκεί είναι", which
@@ -30,7 +37,7 @@ IDLE → (ACCESS) → ASK_OCCASION → CAPTURE → ANALYZING → CONFIRM → REC
   the share menu with a new call link (`src/call/`), a second tap wipes the session and opens the call.
   "όχι" goes back to CAPTURE. Not "βιντεοκλήση" as a command: it is also an occasion.
 - DONE: wipe all session state. Same on "τέλος" and after 10 min idle [PROVISIONAL].
-- Commands in every state: "επανάλαβε", "βοήθεια", "τέλος", "θέλω άνθρωπο" (Step 0 and 2); "πιο αργά", "σταμάτα", "βρες …" (Step 1).
+- Commands in every state: "επανάλαβε", "βοήθεια", "τέλος", "θέλω άνθρωπο", "λίστα", "πού ήμασταν" (Step 0 and 2); "πιο αργά", "σταμάτα", "βρες …" (Step 1).
 - Every api failure code has a phrase in `web/src/i18n/`; analyze failures go back to CAPTURE (the image is
   never kept), recommend failures back to CONFIRM.
 

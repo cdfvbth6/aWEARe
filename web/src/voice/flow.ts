@@ -2,7 +2,7 @@
 // useVoiceFlow runs the effects (speech, mic, camera, api), so everything here is testable without a browser.
 import type { CarePlan, FailureCode, GarmentCare, Zone } from '../api/client';
 import { strings, type Lang } from '../i18n';
-import { matchCommand } from './commands';
+import { matchCommand, matchNumber } from './commands';
 import type {
   Access,
   CaptureFailure,
@@ -48,6 +48,11 @@ export type FlowState = {
   stain: StainState | null;
   /** CARE: how to wash each garment, one at a time, then the machine loads. Kept while STAIN interrupts it. */
   care: CareState | null;
+  /**
+   * The session's memory of where the user is: the id of the garment last talked about, by number, location or
+   * care. "πού ήμασταν" and the end of a detour go back to it. Wiped with the session, like everything else.
+   */
+  current: string | null;
 };
 
 export type CareState = {
@@ -119,7 +124,7 @@ export type Effect =
 export type Transition = { state: FlowState; effects: Effect[] };
 
 // "call" before "help": "βοήθεια από άνθρωπο" asks for a person.
-const GLOBAL_COMMANDS: readonly Command[] = ['end', 'call', 'stain', 'care', 'repeat', 'help'];
+const GLOBAL_COMMANDS: readonly Command[] = ['end', 'call', 'stain', 'care', 'list', 'where', 'repeat', 'help'];
 const PHASE_COMMANDS: Partial<Record<Phase, readonly Command[]>> = {
   CAPTURE: ['shoot'],
   CONFIRM: ['no', 'yes'],
@@ -150,6 +155,7 @@ export function initialState(lang: Lang, seq = 0, access: Access = 'unknown'): F
     rejections: 0,
     stain: null,
     care: null,
+    current: null,
   };
 }
 
@@ -193,15 +199,30 @@ function outfitItems(state: FlowState): Garment[] {
   return ids.flatMap((id) => items.filter((item) => item.id === id));
 }
 
+/** Garment `id`'s number: its place in the inventory, counted from the top left, as the backend ids it. */
+function numberOf(state: FlowState, id: string): number {
+  return (state.inventory?.items.findIndex((item) => item.id === id) ?? -1) + 1;
+}
+
+/** Garment `item` by number and location, with the hand guided to it; it becomes where the user is. */
+function showGarment(state: FlowState, item: Garment, extra: string[], ...before: Effect[]): Transition {
+  const s = strings(state.lang);
+  const next: FlowState = { ...state, guiding: true, current: item.id };
+  const { state: after, effects } = prompt(next, [s.locateItem(item, numberOf(state, item.id)), ...extra], ...before);
+  return { state: after, effects: [...effects, { type: 'guide', zone: item.zone }] };
+}
+
 function nextItem(state: FlowState, ...before: Effect[]): Transition {
+  return locateAt(state, state.locateIndex + 1, ...before);
+}
+
+/** LOCATE: outfit item `index`, or the step after the outfit once it is all found. */
+function locateAt(state: FlowState, index: number, ...before: Effect[]): Transition {
   const s = strings(state.lang);
   const items = outfitItems(state);
-  const index = state.locateIndex + 1;
   // Dressed: carry on with how to wash every garment ("τέλος" stops it).
   if (index >= items.length) return startCare({ ...state, guiding: false }, s.careAfterOutfit, ...before);
-  const item = items[index];
-  const { state: next, effects } = prompt({ ...state, locateIndex: index, guiding: true }, [s.locateItem(item)], ...before);
-  return { state: next, effects: [...effects, { type: 'guide', zone: item.zone }] };
+  return showGarment({ ...state, locateIndex: index }, items[index], [], ...before);
 }
 
 function askRecommendation(state: FlowState): Transition {
@@ -275,7 +296,7 @@ function startStain(state: FlowState): Transition {
     guiding: true,
     stain: { garment, step: 'toGarment', kind: null, tip: null, returnTo },
   };
-  const { state: after, effects } = prompt(next, [s.stainIntro(garment)], STOP_SPEECH);
+  const { state: after, effects } = prompt(next, [s.stainIntro(garment, numberOf(state, garment.id))], STOP_SPEECH);
   return { state: after, effects: [...effects, { type: 'guide', zone: garment.zone }] };
 }
 
@@ -310,9 +331,45 @@ function onStainTap(state: FlowState, stain: StainState): Transition {
 }
 
 function leaveStain(state: FlowState, stain: StainState, ...before: Effect[]): Transition {
-  const s = strings(state.lang);
-  return prompt({ ...state, phase: stain.returnTo, guiding: false, stain: null }, [s.help[stain.returnTo]], ...before);
+  return resume({ ...state, phase: stain.returnTo, guiding: false, stain: null }, ...before);
 }
+
+/**
+ * Back where the user was, from the session's memory: the garment they were on is said again, with the hand
+ * guided to it, and a tap carries on from there. Without one, what to do in this step.
+ */
+function resume(state: FlowState, ...before: Effect[]): Transition {
+  const s = strings(state.lang);
+  const care = state.care;
+  if (state.phase === 'CARE' && care?.step === 'item' && care.plan) return careItem(state, care.plan, care.index, ...before);
+  if (state.phase === 'LOCATE' && state.locateIndex >= 0) return locateAt(state, state.locateIndex, ...before);
+  const current = state.inventory?.items.find((item) => item.id === state.current);
+  if (current) return showGarment(state, current, [], ...before);
+  return prompt(state, [s.help[state.phase]], ...before);
+}
+
+/**
+ * "το τρίτο", "νούμερο τρία": garment `n` of the inventory. In CARE and LOCATE the walk carries on from it, so
+ * the user can go back to any garment; elsewhere it is said and the hand guided to it.
+ */
+function goToGarment(state: FlowState, n: number): Transition {
+  const s = strings(state.lang);
+  const items = state.inventory?.items ?? [];
+  const item = items[n - 1];
+  if (!item) return note(state, [s.noSuchGarment(items.length)], earcon('error'));
+  const plan = state.care?.plan;
+  const careIndex = plan?.garments.findIndex((care) => care.id === item.id) ?? -1;
+  if (state.phase === 'CARE' && plan && careIndex >= 0) return careItem(state, plan, careIndex);
+  if (state.phase === 'LOCATE') {
+    const outfitIndex = outfitItems(state).findIndex((outfit) => outfit.id === item.id);
+    if (outfitIndex >= 0) return locateAt(state, outfitIndex);
+    return showGarment(state, item, [s.notInOutfit]);
+  }
+  return showGarment(state, item, []);
+}
+
+/** Where garment numbers can be asked for: steps with an inventory and nothing in the way. */
+const NUMBERED_PHASES: readonly Phase[] = ['CONFIRM', 'LOCATE', 'CARE'];
 
 function onStainEnded(state: FlowState, stain: StainState, outcome: StainOutcome): Transition {
   const s = strings(state.lang);
@@ -360,9 +417,9 @@ function careItem(state: FlowState, plan: CarePlan, index: number, ...before: Ef
   const advice: GarmentCare | undefined = plan.garments[index];
   const garment = state.inventory?.items.find((item) => item.id === advice?.id);
   if (!advice || !garment) return careLoads({ ...state, guiding: false }, plan, ...before);
-  const texts = [s.careItem(garment, advice)];
+  const texts = [s.careItem(garment, advice, numberOf(state, garment.id))];
   if (advice.stain_care) texts.push(s.careStain(advice), s.careFindStain);
-  const next: FlowState = { ...state, guiding: true, care: { step: 'item', plan, index } };
+  const next: FlowState = { ...state, guiding: true, current: garment.id, care: { step: 'item', plan, index } };
   const { state: after, effects } = prompt(next, texts, ...before);
   return { state: after, effects: [...effects, { type: 'guide', zone: garment.zone }] };
 }
@@ -468,6 +525,12 @@ function onHeard(state: FlowState, alternatives: string[]): Transition {
       return startStain(state);
     case 'care':
       return state.phase === 'CARE' ? note(state, state.lastSpoken) : startCare(state, s.careIntro);
+    case 'list':
+      if (!state.inventory) return note(state, [s.needsInventory], earcon('error'));
+      return prompt(state, s.inventoryByNumber(state.inventory.items));
+    case 'where':
+      if (!state.current && state.phase !== 'CARE' && state.phase !== 'LOCATE') return note(state, [s.nowhereYet]);
+      return resume({ ...state, guiding: false });
     case 'no': {
       if (state.phase === 'STAIN' && state.stain) return leaveStain(state, state.stain);
       const rejections = state.phase === 'CONFIRM' ? state.rejections + 1 : state.rejections;
@@ -483,6 +546,11 @@ function onHeard(state: FlowState, alternatives: string[]): Transition {
       return capture(state);
     case null:
       break;
+  }
+
+  if (state.inventory && NUMBERED_PHASES.includes(state.phase)) {
+    const n = matchNumber(alternatives, s.numbers);
+    if (n !== null) return goToGarment(state, n);
   }
 
   switch (state.phase) {
@@ -528,6 +596,7 @@ function onAnalyzed(state: FlowState, inventory: Inventory): Transition {
 
   const texts = [
     s.inventorySummary(inventory.items),
+    s.numberingNote,
     ...inventory.frame_issues.slice(0, 1).map((issue) => s.frameIssues[issue]),
     s.confirmQuestion,
   ];
@@ -622,7 +691,11 @@ export function transition(state: FlowState, event: FlowEvent): Transition {
       if (event.hint === 'found' && state.stain?.step === 'toGarment') {
         return prompt(stainStep({ ...state, guiding: false }, state.stain, 'ready'), [s.stainCloseup], earcon('done'));
       }
-      if (event.hint === 'found') return note({ ...state, guiding: false }, [s.guideHints.found], earcon('done'));
+      if (event.hint === 'found') {
+        // "Πάτα για το επόμενο" only where a tap moves on to the next garment.
+        const text = state.phase === 'LOCATE' || state.phase === 'CARE' ? s.guideHints.found : s.guideHere;
+        return note({ ...state, guiding: false }, [text], earcon('done'));
+      }
       return note(state, [s.guideHints[event.hint]]);
 
     case 'STAIN_FIX':
