@@ -45,7 +45,7 @@ export type Messages = {
   allDone: string;
   /** CALL: a video call with someone the user chooses, offered on request or after two wrong lists. */
   callOffer: string;
-  callOfferAfterRejections: string;
+  callOfferAfterMisses: string;
   /** Sent with the link through the share menu; read by the person invited, not spoken. */
   callMessage: string;
   callShared: string;

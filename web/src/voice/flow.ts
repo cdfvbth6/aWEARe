@@ -48,8 +48,11 @@ export type FlowState = {
   guiding: boolean;
   /** CALL: the offer is spoken, the share menu is open, or the link was sent and a tap joins. */
   callStep: 'offer' | 'sharing' | 'shared';
-  /** How often the user said the inventory is wrong this session; the second time a call is offered. */
-  rejections: number;
+  /**
+   * How often the analysis missed this session: the user said the list is wrong, or no clothes were seen.
+   * The second time a call is offered. Network failures don't count: a call would not work either.
+   */
+  misses: number;
 };
 
 export type FlowEvent =
@@ -107,8 +110,8 @@ const PHASE_COMMANDS: Partial<Record<Phase, readonly Command[]>> = {
   ASK_PLACE: ['skip'],
   CALL: ['no'],
 };
-/** The second "όχι" to the inventory in a session offers a call: the analysis is not getting it right. */
-export const REJECTIONS_BEFORE_CALL = 2;
+/** The second miss in a session offers a call: the analysis is not getting it right. */
+export const MISSES_BEFORE_CALL = 2;
 
 /** A fresh session. `keep` carries what survives a wipe. */
 export function initialState(
@@ -134,7 +137,7 @@ export function initialState(
     requestingAccess: false,
     guiding: false,
     callStep: 'offer',
-    rejections: 0,
+    misses: 0,
   };
 }
 
@@ -376,10 +379,10 @@ function onHeard(state: FlowState, alternatives: string[]): Transition {
     case 'call':
       return offerCall(state, s.callOffer);
     case 'no': {
-      const rejections = state.phase === 'CONFIRM' ? state.rejections + 1 : state.rejections;
-      const next: FlowState = { ...state, phase: 'CAPTURE', inventory: null, rejections };
-      if (state.phase === 'CONFIRM' && rejections >= REJECTIONS_BEFORE_CALL) {
-        return offerCall(next, s.callOfferAfterRejections);
+      const misses = state.phase === 'CONFIRM' ? state.misses + 1 : state.misses;
+      const next: FlowState = { ...state, phase: 'CAPTURE', inventory: null, misses };
+      if (state.phase === 'CONFIRM' && misses >= MISSES_BEFORE_CALL) {
+        return offerCall(next, s.callOfferAfterMisses);
       }
       return prompt(next, [s.captureInstructions]);
     }
@@ -441,7 +444,11 @@ function onCaptureFailed(state: FlowState, reason: CaptureFailure): Transition {
 function onAnalyzed(state: FlowState, inventory: Inventory): Transition {
   const s = strings(state.lang);
   const next = { ...state, pendingRequest: null };
-  if (inventory.items.length === 0) return prompt({ ...next, phase: 'CAPTURE' }, [s.noClothes], earcon('error'));
+  if (inventory.items.length === 0) {
+    const missed: FlowState = { ...next, phase: 'CAPTURE', misses: state.misses + 1 };
+    if (missed.misses >= MISSES_BEFORE_CALL) return offerCall(missed, s.callOfferAfterMisses);
+    return prompt(missed, [s.noClothes], earcon('error'));
+  }
 
   const texts = [
     s.inventorySummary(inventory.items),

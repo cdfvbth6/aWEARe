@@ -159,8 +159,8 @@ export const en: Messages = {
     found: 'That is it. Tap for the next one.',
   },
   callOffer: 'I can send a video call link to someone you know, so they can look at the clothes with you. Tap to choose who.',
-  callOfferAfterRejections:
-    'The list was wrong twice: I can send a video call link to someone you know. Tap to choose who, or press and hold and say "no" to record again.',
+  callOfferAfterMisses:
+    'I am not managing to see the clothes right: I can send a video call link to someone you know. Tap to choose who, or press and hold and say "no" to record again.',
   callMessage: 'Hi! I need help choosing clothes. Join the video call:',
   callShared: 'Sent. Tap to join the call: your phone will ask again for camera and microphone.',
   callNotShared: 'Not sent. Tap to try again, or press and hold and say "no".',
