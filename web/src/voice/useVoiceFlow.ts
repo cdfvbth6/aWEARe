@@ -130,6 +130,13 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang) {
             .catch(() => console.warn('hand guidance unavailable'));
           break;
         }
+        case 'care':
+          api.care({ inventory: effect.inventory, lang: effect.lang }).then(
+            (plan) => dispatch({ type: 'CARED', requestId: effect.requestId, plan }),
+            (error: unknown) =>
+              dispatch({ type: 'CARE_FAILED', requestId: effect.requestId, code: failureCode('care', error) }),
+          );
+          break;
         case 'pointStain': {
           pointing.current?.abort();
           const controller = new AbortController();

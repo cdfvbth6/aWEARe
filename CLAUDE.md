@@ -153,3 +153,12 @@ updated if shapes changed.
 - 2026-09-25: an opt-in profile on the phone ("θυμήσου με", deleted by "ξέχασέ με"): counts of kinds of
   clothes and of gaps, never images or words, sent only as gap codes to `/api/shop`. No accounts, no
   database: zero retention on our side still holds. [PROVISIONAL]
+
+- 2026-09-25: after the outfit, the app walks through every garment for washing (CARE) and ends with the
+  machine loads. The model advises per garment; the laundry rules and the loads are code. The care label
+  always has the last word. Spoken text is warm and natural, like a friend, never gendered for the user.
+- 2026-09-25: every garment has a number for the session (its place in the inventory, from the top left):
+  said with it everywhere, asked for by it, and remembered as where the user is. Session memory only.
+- 2026-09-25: outfits match in colour, pattern and texture: the model gets style guidance and the codes
+  `color_family` and `fabric`; code only fixes clashes (two patterns, two strong colours) and stains, and
+  never overrules the model for formality alone, so the rationale always names what the user wears.

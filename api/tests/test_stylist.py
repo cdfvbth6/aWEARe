@@ -2,6 +2,7 @@
 
 import pytest
 
+from ai import stylist
 from ai.stylist import DEFAULT_RANGE, day_rules, enforce, formality_range, rules_outfit
 from main import load_fixtures
 from models import Garment, Inventory
@@ -10,13 +11,23 @@ INVENTORY = load_fixtures().inventory  # g1 stained shirt, g2 same shirt unstain
 
 
 def garment(
-    gid: str, category: str, formality: int = 3, stain: str = "none", color: str = "μαύρο", condition: tuple = ()
+    gid: str,
+    category: str,
+    formality: int = 3,
+    stain: str = "none",
+    color: str = "μαύρο",
+    condition: tuple = (),
+    family: str = "black",
+    pattern: str = "solid",
+    fabric: str = "cotton",
 ) -> Garment:
     return Garment(
         id=gid,
         category=category,
         color=color,
-        pattern="solid",
+        color_family=family,
+        pattern=pattern,
+        fabric=fabric,
         formality=formality,
         tactile_cue="κουμπιά",
         zone="center",
@@ -51,7 +62,8 @@ def test_model_rationale_is_kept_when_nothing_was_swapped():
 
 
 def test_unknown_and_repeated_ids_are_dropped():
-    assert enforce(INVENTORY, ["g2", "g99", "g2"], "", "el", (2, 4)).outfit == ["g2"]
+    outfit = enforce(INVENTORY, ["g2", "g99", "g2"], "", "el", (2, 4)).outfit
+    assert outfit[0] == "g2" and outfit.count("g2") == 1 and "g99" not in outfit
 
 
 def test_a_forced_stained_item_gets_a_warning():
@@ -61,9 +73,15 @@ def test_a_forced_stained_item_gets_a_warning():
     assert result.warnings and "λεκές" in result.warnings[0]
 
 
-def test_same_category_item_in_the_formality_range_wins_at_equal_stain():
-    inventory = Inventory(items=[garment("g1", "shirt", formality=1), garment("g2", "shirt", formality=4)], frame_issues=[])
-    assert enforce(inventory, ["g1"], "", "en", (4, 5)).outfit == ["g2"]
+def test_formality_alone_never_overrules_the_model():
+    # Once the code swapped this shirt for the white one and the model's rationale still named the red one.
+    inventory = Inventory(
+        items=[garment("g1", "shirt", formality=1, family="red", color="κόκκινο"), garment("g2", "shirt", formality=4)],
+        frame_issues=[],
+    )
+    result = enforce(inventory, ["g1"], "Το κόκκινο πουκάμισο.", "el", (4, 5))
+    assert result.outfit == ["g1"]
+    assert result.rationale == "Το κόκκινο πουκάμισο."
 
 
 def test_rules_outfit_without_the_model():
@@ -159,3 +177,81 @@ def test_inside_out_is_not_a_reason_to_swap():
         items=[garment("g1", "shirt", condition=("inside_out",)), garment("g2", "shirt")], frame_issues=[]
     )
     assert enforce(inventory, ["g1"], "Ταιριάζει.", "el", (2, 4)).outfit == ["g1"]
+
+
+def test_a_stained_garment_swapped_for_a_different_looking_one_replaces_the_rationale():
+    inventory = Inventory(
+        items=[garment("g1", "shirt", stain="likely", family="blue"), garment("g2", "shirt", family="white")],
+        frame_issues=[],
+    )
+    result = enforce(inventory, ["g1"], "Το μπλε πουκάμισο.", "el", (2, 4))
+    assert result.outfit == ["g2"]
+    assert result.rationale == stylist.RATIONALES["other_stain"]["el"]
+
+
+def test_one_garment_per_category():
+    inventory = Inventory(items=[garment("g1", "shirt"), garment("g2", "shirt"), garment("g3", "jeans")], frame_issues=[])
+    assert enforce(inventory, ["g1", "g2", "g3"], "", "el", (2, 4)).outfit == ["g1", "g3"]
+
+
+def test_a_top_gets_a_bottom_and_shoes_and_keeps_the_rationale():
+    inventory = Inventory(items=[garment("g1", "shirt"), garment("g2", "jeans"), garment("g3", "shoes")], frame_issues=[])
+    result = enforce(inventory, ["g1"], "Ταιριάζει.", "el", (2, 4))
+    assert result.outfit == ["g1", "g2", "g3"]
+    assert result.rationale == "Ταιριάζει."  # nothing it said changed
+
+
+def test_two_patterns_are_fixed_with_a_plain_garment():
+    inventory = Inventory(
+        items=[
+            garment("g1", "shirt", pattern="striped"),
+            garment("g2", "trousers", pattern="checked"),
+            garment("g3", "trousers"),
+        ],
+        frame_issues=[],
+    )
+    result = enforce(inventory, ["g1", "g2"], "Ριγέ με καρό.", "el", (2, 4))
+    assert result.outfit == ["g1", "g3"]
+    assert result.rationale == stylist.RATIONALES["clash"]["el"]
+    assert result.warnings == []
+
+
+def test_two_strong_colours_are_fixed_and_denim_goes_with_anything():
+    inventory = Inventory(
+        items=[
+            garment("g1", "shirt", family="red"),
+            garment("g2", "skirt", family="green"),
+            garment("g3", "skirt", family="black"),
+            garment("g4", "jeans", family="blue", fabric="denim"),
+        ],
+        frame_issues=[],
+    )
+    assert enforce(inventory, ["g1", "g2"], "", "el", (2, 4)).outfit == ["g1", "g3"]
+    assert stylist.clashes([inventory.items[0], inventory.items[3]]) == []  # red with blue jeans is fine
+
+
+def test_a_clash_that_cannot_be_fixed_is_said_honestly():
+    inventory = Inventory(
+        items=[garment("g1", "shirt", family="red"), garment("g2", "skirt", family="green")], frame_issues=[]
+    )
+    result = enforce(inventory, ["g1", "g2"], "Ταιριάζει.", "el", (2, 4))
+    assert result.outfit == ["g1", "g2"]
+    assert result.warnings == [stylist.CLASH_WARNINGS["colors"]["el"]]
+
+
+def test_a_clash_is_never_fixed_with_a_stained_garment():
+    inventory = Inventory(
+        items=[garment("g1", "shirt", family="red"), garment("g2", "skirt", family="green"),
+               garment("g3", "skirt", family="black", stain="likely")],
+        frame_issues=[],
+    )
+    assert enforce(inventory, ["g1", "g2"], "", "el", (2, 4)).outfit == ["g1", "g2"]
+
+
+def test_rules_outfit_picks_colours_that_go_together():
+    inventory = Inventory(
+        items=[garment("g1", "shirt", family="red"), garment("g2", "skirt", family="green"),
+               garment("g3", "skirt", family="beige")],
+        frame_issues=[],
+    )
+    assert rules_outfit(inventory, "el", (2, 4)).outfit == ["g1", "g3"]

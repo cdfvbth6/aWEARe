@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { el } from '../i18n/el';
 import { en } from '../i18n/en';
-import { matchCommand, normalize } from './commands';
+import { matchCommand, matchNumber, normalize } from './commands';
 import type { Command } from './types';
 
 describe('normalize', () => {
@@ -80,5 +80,26 @@ describe('call command', () => {
   it('wins over "βοήθεια" when a person is asked for', () => {
     expect(matchCommand(['βοήθεια από άνθρωπο'], el.commands, order)).toBe('call');
     expect(matchCommand(['βοήθεια'], el.commands, order)).toBe('help');
+  });
+});
+
+describe('matchNumber', () => {
+  it('understands ordinals, feminine ones too, and digits as STT writes them', () => {
+    expect(matchNumber(['γύρνα στο τρίτο'], el.numbers)).toBe(3);
+    expect(matchNumber(['η δεύτερη'], el.numbers)).toBe(2);
+    expect(matchNumber(['το 3ο ρούχο'], el.numbers)).toBe(3);
+    expect(matchNumber(['12'], el.numbers)).toBe(12);
+    expect(matchNumber(['the third one'], en.numbers)).toBe(3);
+  });
+
+  it('takes a cardinal only after a prefix', () => {
+    expect(matchNumber(['νούμερο τρία'], el.numbers)).toBe(3);
+    expect(matchNumber(['number four'], en.numbers)).toBe(4);
+    expect(matchNumber(['βρες ένα τζιν'], el.numbers)).toBeNull();
+  });
+
+  it('ignores long utterances and zero', () => {
+    expect(matchNumber(['θέλω να πάω στο τρίτο ρούχο τώρα αμέσως'], el.numbers)).toBeNull();
+    expect(matchNumber(['0'], el.numbers)).toBeNull();
   });
 });
