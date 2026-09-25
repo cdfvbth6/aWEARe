@@ -1,0 +1,70 @@
+"""What the model is asked to return, and how its answer becomes contract types.
+
+The model reports a raw stain score; only this module turns it into the StainLevel the rest of the app sees.
+"""
+
+import re
+
+from pydantic import BaseModel, Field
+
+from ai.llm import InvalidOutput
+from models import DetectedGarment, FrameIssue, GarmentBase, Lang, Stain, StainLevel
+
+# Raw score → spoken level. The only definition of these thresholds [PROVISIONAL]: tune them with eval.py.
+STAIN_POSSIBLE_FROM = 0.35
+STAIN_LIKELY_FROM = 0.7
+
+
+class LlmGarment(GarmentBase):
+    stain_score: float = Field(description="0 = no stain seen … 1 = surely a stain")
+    stain_location: str | None = None
+    stain_kind: str | None = None
+
+
+class LlmAnalysis(BaseModel):
+    garments: list[LlmGarment]
+    frame_issues: list[FrameIssue]
+
+
+class LlmProposal(BaseModel):
+    outfit: list[str] = Field(description="garment ids from the list")
+    rationale: str
+
+
+def stain_level(score: float) -> StainLevel:
+    if score >= STAIN_LIKELY_FROM:
+        return StainLevel.LIKELY
+    if score >= STAIN_POSSIBLE_FROM:
+        return StainLevel.POSSIBLE
+    return StainLevel.NONE
+
+
+def to_detected(garment: LlmGarment) -> DetectedGarment:
+    level = stain_level(garment.stain_score)
+    stained = level != StainLevel.NONE
+    return DetectedGarment(
+        **garment.model_dump(exclude={"stain_score", "stain_location", "stain_kind", "cleaning_tip"}),
+        stain=Stain(
+            level=level,
+            location=garment.stain_location if stained else None,
+            kind=garment.stain_kind if stained else None,
+        ),
+        cleaning_tip=garment.cleaning_tip if stained else None,
+    )
+
+
+_LATIN = re.compile(r"[A-Za-z]")
+
+
+def require_language(lang: Lang, texts: list[str | None]) -> None:
+    """Greek TTS reads Latin words badly, so a Greek answer with Latin letters is retried."""
+    if lang == "el" and any(text and _LATIN.search(text) for text in texts):
+        raise InvalidOutput
+
+
+def analysis_texts(analysis: LlmAnalysis) -> list[str | None]:
+    return [
+        text
+        for g in analysis.garments
+        for text in (g.color, g.tactile_cue, g.stain_location, g.stain_kind, g.cleaning_tip)
+    ]

@@ -23,7 +23,7 @@ INLINE_CODE = re.compile(r"`[^`]*`")
 GREEK = re.compile(r"[Ͱ-Ͽἀ-῿]")
 STRING_LITERAL = re.compile(r"""(['"`])(?:\\.|(?!\1).)*?\1""")
 CLEAN_CLAIM = re.compile(r"\bκαθαρ|\bclean\b", re.IGNORECASE)
-CLEAN_CLAIM_SCOPE = ("web/src/i18n/", "contracts/fixtures/", "api/ai/prompts/")
+CLEAN_CLAIM_SCOPE = ("web/src/i18n/", "api/fixtures/", "api/ai/prompts/")
 
 
 def check(rel: str, text: str) -> list[str]:

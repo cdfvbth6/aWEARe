@@ -1,0 +1,74 @@
+"""Stylist rules are pure: these tests make no network call and use no model."""
+
+import pytest
+
+from ai.stylist import DEFAULT_RANGE, enforce, formality_range, rules_outfit
+from main import load_fixtures
+from models import Garment, Inventory
+
+INVENTORY = load_fixtures()[0]  # g1 stained shirt, g2 same shirt unstained, g3 jacket, g4 jeans, g5 shoes
+
+
+def garment(gid: str, category: str, formality: int = 3, stain: str = "none", color: str = "μαύρο") -> Garment:
+    return Garment(
+        id=gid,
+        category=category,
+        color=color,
+        pattern="solid",
+        formality=formality,
+        tactile_cue="κουμπιά",
+        zone="center",
+        stain={"level": stain},
+    )
+
+
+@pytest.mark.parametrize(
+    ("occasion", "expected"),
+    [("γάμος", (4, 5)), ("Δουλειά", (3, 4)), ("βραδινή έξοδος", (2, 4)), ("gym", (1, 2)), ("coffee with Anna", (1, 3))],
+)
+def test_mapped_occasions(occasion, expected):
+    assert formality_range(occasion) == expected
+
+
+@pytest.mark.parametrize("occasion", ["", "κάτι άλλο", "🎉", "x" * 200])
+def test_unmapped_occasion_gets_the_default_and_never_raises(occasion):
+    assert formality_range(occasion) == DEFAULT_RANGE
+
+
+def test_stained_shirt_is_swapped_for_its_unstained_twin():
+    result = enforce(INVENTORY, ["g1", "g4", "g5"], "Ταιριάζει.", "el", (2, 4))
+    assert result.outfit == ["g2", "g4", "g5"]
+    assert "χωρίς ορατό λεκέ" in result.rationale
+    assert result.warnings == []
+
+
+def test_model_rationale_is_kept_when_nothing_was_swapped():
+    result = enforce(INVENTORY, ["g2", "g4", "g5"], "Ταιριάζει.", "el", (2, 4))
+    assert result.rationale == "Ταιριάζει."
+
+
+def test_unknown_and_repeated_ids_are_dropped():
+    assert enforce(INVENTORY, ["g2", "g99", "g2"], "", "el", (2, 4)).outfit == ["g2"]
+
+
+def test_a_forced_stained_item_gets_a_warning():
+    inventory = Inventory(items=[garment("g1", "shirt", stain="likely"), garment("g2", "jeans")], frame_issues=[])
+    result = enforce(inventory, ["g1", "g2"], "", "el", (2, 4))
+    assert result.outfit == ["g1", "g2"]
+    assert result.warnings and "λεκές" in result.warnings[0]
+
+
+def test_same_category_item_in_the_formality_range_wins_at_equal_stain():
+    inventory = Inventory(items=[garment("g1", "shirt", formality=1), garment("g2", "shirt", formality=4)], frame_issues=[])
+    assert enforce(inventory, ["g1"], "", "en", (4, 5)).outfit == ["g2"]
+
+
+def test_rules_outfit_without_the_model():
+    result = rules_outfit(INVENTORY, "el", (3, 4))
+    assert result.outfit == ["g2", "g4", "g5", "g3"]  # top, bottom, shoes, jacket for a formal occasion
+    assert all(i in {g.id for g in INVENTORY.items} for i in result.outfit)
+    assert result.warnings == []
+
+
+def test_rules_outfit_on_an_empty_inventory():
+    assert rules_outfit(Inventory(items=[], frame_issues=[]), "el", DEFAULT_RANGE).outfit == []

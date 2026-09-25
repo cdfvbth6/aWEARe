@@ -15,15 +15,15 @@ so keep it short: history goes to CHANGELOG.md.
 |---|---|---|---|---|
 | A | Voice & UX | Step 0: tap-to-talk, STT/TTS, flow, "επανάλαβε" | `main` | In main, talks to the `MOCK=1` api. Next: phone test with TalkBack |
 | B | Camera | Step 0: capture, brightness check, JPEG | `b-camera` | Uncommitted: `capture()` wired in `App.tsx` (light check, sharpest of 5 frames, 1280 px / 0.85 JPEG, the flow's codes). Also on the branch, not used by the flow yet: guided scan, `takePhoto()`, torch, dev page. Not tested on a phone |
-| C (same person as A and D, for now) | AI & stylist | Step 0: analyze prompt, stylist rules | `c/ai-core` | In progress |
-| D (same person as A) | Backend | Step 0: scaffold, contract, MOCK mode, deploy | `main` | Contract v0.1, typed errors, check script and hooks in main. Left: HTTPS deploy |
+| C (same person as A and D, for now) | AI & stylist | Step 0: analyze prompt, stylist rules | `main` | Analyze, recommend and stylist rules in main, tested with a fake model (48 api tests); `eval.py` ready. Next: a real run with an API key and our own photos |
+| D (same person as A) | Backend | Step 0: scaffold, contract, MOCK mode, deploy | `d/contract-frames` | Contract v0.2 (analyze takes 1 to 4 video frames) on its branch, 53 api tests; `schema.ts` edited by hand, confirm with `npm run gen:api`. Left: HTTPS deploy |
 
 ## Next up (in order, each one unblocks others)
-1. C: `api/ai/llm.py`, analyze prompt, `stylist.py`, called from `analyze()` and `recommend()` in `api/main.py` when `MOCK` is off.
-2. B: test `capture()` on the phone (the app with `MOCK=1`, and `web/src/camera/dev/` to calibrate), then open
-   the PR from `b-camera`.
-3. D: HTTPS deploy (Vercel for web with `VITE_API_URL`, Render or Railway for api with `MOCK=1` and `ALLOWED_ORIGINS`).
-4. A: phone test with TalkBack on the deployed URL.
+1. C: first real run: set `ANTHROPIC_API_KEY`, run the api without `MOCK`, then take 15 to 30 photos of our own clothes with `labels.json` and run `python -m ai.eval`.
+2. B: `capture()` in `web/src/camera/`, then swap `stubCapture` in `web/src/App.tsx`. Then video capture on
+   `b/video-scan` (from `b-camera`): up to `MAX_FRAMES` sharp frames from the live video per analyze.
+3. D: Vercel deploy: create the two projects from CLAUDE.md > Deploy (api first, `MOCK=1`), then point `web/vercel.json` at the api URL if it is not `aweare-api.vercel.app`.
+4. A: phone test with TalkBack now, without deploy: api with `MOCK=1`, then `npm run dev:phone` and open the Network URL on a phone on the same Wi-Fi.
 
 ## Roadmap (current: Step 0)
 **Step 0: Core loop (demo must-have)**
@@ -57,7 +57,8 @@ volunteer network (Supabase). Needs accounts + DB, so it must be a separate opt-
 from the user's own clothes must never be influenced by sponsored content.
 
 ## Open questions
-- Demo language (el-GR vs en-US) · LLM provider · YOLOE vs LLM-only counting · MediaPipe scope.
+- Demo language (el-GR vs en-US) · YOLOE vs LLM-only counting · MediaPipe scope.
+- C: stain thresholds (0.35 / 0.7) and effort (analyze medium, recommend low) are guesses until `eval.py` has run on our photos.
 - Handwritten notes: "wrinkled / needs ironing" and "inside-out / seams" were read with some doubt, and
   "Μαζί όλα και…" was unreadable. Clarify and fix the Roadmap.
 - A: a tap takes the photo in CAPTURE and moves to the next item in LOCATE, so voice commands there need

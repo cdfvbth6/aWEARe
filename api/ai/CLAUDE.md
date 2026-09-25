@@ -1,35 +1,34 @@
 # AI & stylist (C)
 
-## Wiring
-- Every LLM call goes through `llm.py` (provider-agnostic). Prompts live in `prompts/*.md`.
-- `analyze()` and `recommend()` in `api/main.py` call into this package when `MOCK` is off.
-- Use the provider's structured output or tool schema generated from the Pydantic models
-  (`DetectedGarment`, `Recommendation`); prompts never contain hand-written JSON as the contract.
-- Validate; on failure retry once. Then: analyze returns `ErrorCode.LLM_INVALID_JSON` or `LLM_FAILED`
-  (there is no rule-based image analysis); recommend falls back to the stylist rules.
-- Pass the model's garments through `assign_ids()` from `models.py`; never trust ids from the model.
-- The stain confidence threshold that maps the model's score to `StainLevel` is defined once, here.
-- When `lang` is `el`, Latin letters in `color`, `tactile_cue`, `rationale` or `cleaning_tip` fail validation
-  and trigger the retry: Greek TTS reads English words badly.
-- Upstream timeout shorter than the web client's 30 s, mapped to `ErrorCode.TIMEOUT`.
+## Map
+- `llm.py`: the only way to call a model. `complete()` returns a validated Pydantic object, retries once
+  (invalid output or unavailable upstream) inside a 25 s deadline, and raises `AiError(code)`.
+  Provider from `LLM_PROVIDER` (only `anthropic`), model from `LLM_MODEL` (default `claude-opus-5`),
+  key from `ANTHROPIC_API_KEY`. Structured output from the Pydantic model; server-side refusal fallback on.
+- `schemas.py`: what the model returns (`LlmAnalysis`, `LlmProposal`), the stain thresholds (defined
+  only here), and the Greek-only check for free text.
+- `analyze.py`: video frames → `Inventory`. Validates every base64 JPEG/PNG first (one bad frame is
+  `bad_image`, the model is never called), sends them in order, then numbers garments with `assign_ids()`.
+  The prompt counts each garment once across frames, takes zones from the first frame, and tells a stain
+  (same spot in every frame) from glare (moves between frames).
+- `recommend.py`: the model proposes, `stylist.enforce()` decides; if the model fails, `stylist.rules_outfit()`.
+- `stylist.py`: pure rules, no network: occasion → formality range (default for anything unmapped),
+  duplicate without a visible stain wins, no stained item when an unstained one of the same category is
+  free (else a warning), unknown ids dropped.
+- `prompts/*.md`: one per call, filled by `prompts.load()`. `eval.py`: accuracy on our own photos.
 
-## Prompt rules
-- Never ask for coordinates (use `Zone`) and never ask for ids.
-- Frame problems come back as `FrameIssue` codes, not prose.
-- Never claim an item is clean; the rationale says "δεν βλέπω λεκέ" / "no stain visible".
+## Rules
+- Prompts never ask for coordinates (use `Zone`), ids, or prose frame problems (use `FrameIssue`), and
+  never claim an item is clean: "no visible stain".
+- The model reports `stain_score`; only `schemas.stain_level()` turns it into a `StainLevel`.
+- Analyze failures are typed errors (there is no rule-based image analysis); recommend always answers.
+- Stay under the web client's 30 s: `llm.DEADLINE_S` covers every attempt.
+- Effort per call is a constant in `analyze.py` / `recommend.py` [PROVISIONAL]; change it with eval data.
+- Tests use a fake provider (`tests/test_ai.py`); never call the real api from tests.
 
-## Stylist rules (pure functions in `stylist.py`, no network, tested)
-- Occasion → allowed formality range, with an explicit mapping table and a default range for anything
-  unmapped (never raises).
-- Among similar items (same category, similar color) prefer the lower stain level; never pick a stained
-  item when an unstained one of the same category exists (if forced, add a warning).
-- Every outfit id must exist in the inventory.
-- `rationale`: ≤ 2 sentences; says when the duplicate without a visible stain was chosen.
-- Step 1: weather (min/max/evening) and mood go into the recommend prompt; care labels get their own prompt.
-
-## Eval (`eval.py`)
-- Fixtures: 15 to 30 photos of our own clothes in `api/tests/fixtures/`, incl. two near-identical items,
-  one of them stained.
-- Reports count accuracy, category accuracy, stain precision and stain recall separately (a missed stain
-  is worse than a false one), and appends a row to `eval_runs.csv`: model, prompt hash, image long edge,
-  quality, metrics. Run it after every prompt or model change; it also settles B's image constants.
+## Eval (`python -m ai.eval --long-edge 1280 --quality 0.85`, from `api/`, costs API calls)
+- Needs 15 to 30 photos of our own clothes in `api/tests/fixtures/` and `labels.json` there (format in
+  the `eval.py` docstring), incl. two near-identical items, one of them stained.
+- Reports count and category accuracy, stain precision and recall, and appends a row to
+  `eval_runs.csv`. Run it after every prompt, threshold, effort or model change; it also settles B's
+  image constants.

@@ -38,7 +38,7 @@ Built by a team of 4 at Open Hackathon Athens: a reliable demo beats extra featu
 - Short speech: max 2 sentences per utterance; details only when the user asks.
 - Honest uncertainty: stain level "possible" is spoken as "πιθανός λεκές"; never present guesses as facts,
   and never claim an item is clean: say "δεν βλέπω λεκέ".
-- The contract (`api/models.py` + `contracts/fixtures/`) is shared: change it only in its own PR, and in
+- The contract (`api/models.py` + `api/fixtures/`) is shared: change it only in its own PR, and in
   that PR regenerate `web/src/api/schema.ts` and update the fixtures. Details in api/CLAUDE.md.
 
 ## Code & docs rules
@@ -54,7 +54,6 @@ Built by a team of 4 at Open Hackathon Athens: a reliable demo beats extra featu
 
 ## Layout & ownership
 ```
-contracts/fixtures/   mock responses served when MOCK=1               → D
 web/                  React + Vite + TypeScript
   src/voice/          STT, TTS, commands, flow state machine          → A
   src/i18n/           ALL user-facing strings (el, en)                → A
@@ -62,6 +61,7 @@ web/                  React + Vite + TypeScript
   src/api/            generated types + typed client                  → D
 api/                  FastAPI, Python 3.11+
   main.py, models.py  routes, MOCK mode, Pydantic contract, logs.py   → D
+  fixtures/           mock responses served when MOCK=1               → D
   ai/                 LLM adapter, prompts/, stylist rules, eval.py   → C
 scripts/              check.py, check_file.py, guard_paths.py         → D
 ```
@@ -88,12 +88,23 @@ Later Steps list their tools in the Roadmap.
 ## Commands
 ```bash
 python scripts/check.py   # ruff, pytest, tsc, vitest, text rules: must pass before a task is called done
-cd web && npm install && npm run dev -- --host   # phone needs HTTPS: tunnel (cloudflared/ngrok) or Vercel preview
+cd web && npm install && npm run dev
+cd web && npm run dev:phone   # HTTPS on the Wi-Fi (self-signed): open the Network URL on the phone
 cd web && npm run gen:api   # api must be running; regenerates src/api/schema.ts from api/models.py
-cd api && python -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt   # Windows: .venv\Scripts\activate
+cd api && python -m venv .venv && . .venv/bin/activate && pip install -r requirements-dev.txt   # Windows: .venv\Scripts\activate
 cd api && MOCK=1 uvicorn main:app --reload --port 8000 --no-access-log   # PowerShell: $env:MOCK=1; uvicorn …
 ```
 `--no-access-log`: uvicorn's access log records client IPs and query strings; our own log keeps only timings.
+
+## Deploy (Vercel, two projects from this repo, Git push deploys)
+**Paused until the team lifts it:** `"git": {"deploymentEnabled": false}` in `web/vercel.json` and
+`api/vercel.json` stops every automatic deploy. Keep it on every pushed branch; delete it from both files
+to deploy again.
+- `aweare-api`: Root Directory `api`, FastAPI preset (entrypoint `main.py`), config in `api/vercel.json`,
+  Python from `api/.python-version`, runtime deps only from `api/requirements.txt`. Env: `MOCK`, and
+  `ANTHROPIC_API_KEY` when `MOCK` is off (set in the Vercel dashboard, never in the repo).
+- `aweare`: Root Directory `web`, Vite preset. `web/vercel.json` proxies `/api/*` to the api project, so
+  the browser sees one origin (no CORS, no `VITE_API_URL`).
 
 ## Definition of done
 `python scripts/check.py` passes, and the feature works end-to-end on Android Chrome with TalkBack on and
@@ -107,3 +118,8 @@ updated if shapes changed.
   errors, stain level instead of a float, ids assigned by the backend.
 - 2026-09-25: own TTS is the only speech channel; the on-screen transcript is not announced.
 - 2026-09-25: cross-area edits are allowed with the owner's agreement and recorded in CHANGELOG.md.
+- 2026-09-25: Vercel with two projects (web, api) and a `/api` proxy; Services is beta. Fixtures moved to `api/fixtures/` so the api project bundles them.
+- 2026-09-25: LLM provider Anthropic, model `claude-opus-5`, behind `api/ai/llm.py`. [PROVISIONAL]
+- 2026-09-25: video instead of a photo. Contract v0.2: analyze takes 1 to 4 frames of the same view from the
+  live video (the model gets images, not video); zones from the first frame. Live spoken feedback while
+  filming comes after, as short HTTP calls (no WebSocket on Vercel).

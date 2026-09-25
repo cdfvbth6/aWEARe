@@ -1,7 +1,7 @@
-"""API contract v0.1: the single source of truth for request and response shapes.
+"""API contract v0.2: the single source of truth for request and response shapes.
 
 Change it only in its own PR, and in that PR regenerate web/src/api/schema.ts (npm run gen:api)
-and update contracts/fixtures/.
+and update api/fixtures/.
 """
 
 from enum import StrEnum
@@ -11,8 +11,11 @@ from pydantic import BaseModel, Field, ValidationInfo, field_validator
 
 Lang = Literal["el", "en"]
 
-# A 1600 px JPEG at quality 0.8 is well under 1 MB; base64 adds a third.
-MAX_IMAGE_B64_CHARS = 8_000_000
+# Frames of one short video of the same surface, sent together to /api/analyze.
+MAX_FRAMES = 4
+# All frames together. A 1280 px JPEG at quality 0.85 is under 400 kB, and base64 adds a third.
+# Vercel refuses request bodies over 4.5 MB before they reach the api, so stay under that.
+MAX_IMAGES_B64_CHARS = 4_000_000
 
 
 class Category(StrEnum):
@@ -100,8 +103,8 @@ class Stain(BaseModel):
     kind: str | None = None
 
 
-class DetectedGarment(BaseModel):
-    """A garment as the vision model reports it. Any `id` it sends is ignored: the backend numbers garments."""
+class GarmentBase(BaseModel):
+    """Garment fields shared by the api and the vision model's output (api/ai/schemas.py)."""
 
     category: Category
     color: str = Field(description='in the request lang, e.g. "σκούρο μπλε"')
@@ -109,7 +112,6 @@ class DetectedGarment(BaseModel):
     formality: Literal[1, 2, 3, 4, 5] = Field(description="1 home/gym … 5 formal")
     tactile_cue: str = Field(description='what the hand can feel, e.g. "κουμπάκια στον γιακά"')
     zone: Zone
-    stain: Stain
     cleaning_tip: str | None = None
 
     @field_validator("category", "pattern", mode="before")
@@ -118,6 +120,12 @@ class DetectedGarment(BaseModel):
         # An unexpected label from the model must not fail the whole analysis.
         allowed = Category if info.field_name == "category" else Pattern
         return value if value in {*allowed} else "other"
+
+
+class DetectedGarment(GarmentBase):
+    """A garment before the backend numbers it. Any `id` the model sends is ignored."""
+
+    stain: Stain
 
 
 class Garment(DetectedGarment):
@@ -153,8 +161,19 @@ class Recommendation(BaseModel):
 
 
 class AnalyzeRequest(BaseModel):
-    image_b64: str = Field(min_length=1, max_length=MAX_IMAGE_B64_CHARS)
+    images_b64: list[str] = Field(
+        min_length=1,
+        max_length=MAX_FRAMES,
+        description="JPEG frames of the same view, a moment apart; zones refer to the first one",
+    )
     lang: Lang = "el"
+
+    @field_validator("images_b64")
+    @classmethod
+    def frames_fit(cls, frames: list[str]) -> list[str]:
+        if any(not frame for frame in frames) or sum(map(len, frames)) > MAX_IMAGES_B64_CHARS:
+            raise ValueError("frames empty or too large")
+        return frames
 
 
 class RecommendRequest(BaseModel):

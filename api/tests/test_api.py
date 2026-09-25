@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from main import MAX_BODY_BYTES, create_app, load_fixtures
-from models import MAX_IMAGE_B64_CHARS, RETRYABLE, ErrorCode
+from models import MAX_FRAMES, MAX_IMAGES_B64_CHARS, RETRYABLE, ErrorCode
 
 SECRET = "SECRET_IMAGE_BYTES"
 
@@ -29,7 +29,7 @@ def test_health(client: TestClient):
 
 
 def test_analyze_returns_fixture_with_backend_ids(client: TestClient):
-    response = client.post("/api/analyze", json={"image_b64": SECRET, "lang": "el"})
+    response = client.post("/api/analyze", json={"images_b64": [SECRET], "lang": "el"})
     assert response.status_code == 200
     body = response.json()
     fixture = load_fixtures()[0].model_dump(mode="json", exclude_none=True)
@@ -38,17 +38,10 @@ def test_analyze_returns_fixture_with_backend_ids(client: TestClient):
 
 
 def test_recommend_returns_fixture(client: TestClient):
-    inventory = client.post("/api/analyze", json={"image_b64": SECRET}).json()
+    inventory = client.post("/api/analyze", json={"images_b64": [SECRET]}).json()
     response = client.post("/api/recommend", json={"occasion": "βραδινή έξοδος", "inventory": inventory})
     assert response.status_code == 200
     assert response.json()["outfit"] == ["g2", "g4", "g5"]
-
-
-def test_without_mock_answers_typed_503():
-    client = TestClient(create_app(mock=False, origins=[]))
-    response = client.post("/api/analyze", json={"image_b64": SECRET})
-    assert response.status_code == 503
-    assert response.json() == {"code": "upstream_unavailable", "retryable": True}
 
 
 def test_oversized_body_is_bad_image_without_reading_it(client: TestClient):
@@ -61,14 +54,28 @@ def test_oversized_body_is_bad_image_without_reading_it(client: TestClient):
     assert response.json() == {"code": "bad_image", "retryable": False}
 
 
-def test_image_over_the_limit_is_bad_image(client: TestClient):
-    response = client.post("/api/analyze", json={"image_b64": "a" * (MAX_IMAGE_B64_CHARS + 1)})
+@pytest.mark.parametrize(
+    "frames",
+    [
+        [],
+        [""],
+        [SECRET] * (MAX_FRAMES + 1),
+        ["a" * (MAX_IMAGES_B64_CHARS // 2 + 1)] * 2,  # each one fits, together they don't
+    ],
+    ids=["none", "empty", "too-many", "too-large-together"],
+)
+def test_frames_outside_the_limits_are_bad_image(client: TestClient, frames: list[str]):
+    response = client.post("/api/analyze", json={"images_b64": frames})
     assert response.status_code == 422
-    assert response.json()["code"] == "bad_image"
+    assert response.json() == {"code": "bad_image", "retryable": False}
+
+
+def test_up_to_max_frames_are_accepted(client: TestClient):
+    assert client.post("/api/analyze", json={"images_b64": [SECRET] * MAX_FRAMES}).status_code == 200
 
 
 def test_other_validation_errors_are_bad_request_and_never_echo_input(client: TestClient):
-    response = client.post("/api/analyze", json={"image_b64": SECRET, "lang": "fr"})
+    response = client.post("/api/analyze", json={"images_b64": [SECRET], "lang": "fr"})
     assert response.status_code == 422
     assert response.json() == {"code": "bad_request", "retryable": False}
     assert SECRET not in response.text
@@ -97,8 +104,8 @@ def test_every_error_code_has_a_retry_decision():
 
 def test_logs_never_contain_request_data(client: TestClient, caplog: pytest.LogCaptureFixture):
     with caplog.at_level(logging.DEBUG):
-        client.post("/api/analyze", json={"image_b64": SECRET})
-        client.post("/api/analyze", json={"image_b64": SECRET, "lang": "fr"})
+        client.post("/api/analyze", json={"images_b64": [SECRET]})
+        client.post("/api/analyze", json={"images_b64": [SECRET], "lang": "fr"})
     assert "/api/analyze" in caplog.text
     assert SECRET not in caplog.text
 
