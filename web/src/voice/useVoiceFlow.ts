@@ -5,6 +5,7 @@ import { ApiFailure, type FailureCode } from '../api/client';
 import { strings, type Lang } from '../i18n';
 import type { VoiceDeps } from './deps';
 import { createEarcons } from './earcons';
+import { vibrate } from './haptics';
 import { initialState, isBusy, transition, type Effect, type FlowEvent, type FlowState } from './flow';
 import { createListener } from './stt';
 import { createSpeaker } from './tts';
@@ -45,11 +46,16 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang) {
         case 'stopSpeech':
           speaker.cancel();
           break;
+        case 'setRate':
+          speaker.setRate(effect.rate);
+          break;
         case 'earcon':
           earcons.play(effect.name);
+          vibrate(effect.name);
           break;
         case 'listen':
           earcons.play('listening');
+          vibrate('listening');
           void listener.listen().then((result) =>
             dispatch(
               result.ok

@@ -53,4 +53,15 @@ describe('createSpeaker', () => {
     vi.advanceTimersByTime(150);
     expect(synth.spoken).toEqual(['next']);
   });
+
+  it('uses the new rate for utterances after setRate', () => {
+    const rates: number[] = [];
+    const synth = { ...fakeSynth(false), speak: (u: FakeUtterance) => rates.push(u.rate) };
+    vi.stubGlobal('window', { speechSynthesis: synth });
+    const speaker = createSpeaker('el-GR');
+    speaker.speak('a');
+    speaker.setRate(0.9);
+    speaker.speak('b');
+    expect(rates).toEqual([1.1, 0.9]);
+  });
 });

@@ -47,7 +47,7 @@ export const en: Messages = {
   },
   listening: 'Listening…',
   help: {
-    IDLE: 'Tap the screen to start.',
+    IDLE: 'Tap the screen to start. At any time, press and hold and say "slower", "faster" or "stop".',
     ASK_OCCASION: 'Tap the screen and say the occasion, for example "work" or "night out".',
     CAPTURE:
       'Lay the clothes on a surface and hold the phone above them, screen facing you. Tap to record and hold the phone still until I say I am done. Press and hold for a command.',
@@ -61,6 +61,9 @@ export const en: Messages = {
     end: ['end', 'quit', 'exit', 'goodbye', 'finish'],
     repeat: ['repeat', 'again', 'say again', 'say that again', 'what'],
     help: ['help', 'what do i do'],
+    stop: ['stop', 'quiet', 'be quiet', 'silence'],
+    slower: ['slower', 'slow down', 'more slowly'],
+    faster: ['faster', 'speed up', 'more quickly'],
     yes: ['yes', 'yeah', 'yep', 'correct', 'right', 'ok', 'okay'],
     no: ['no', 'nope', 'wrong'],
     next: ['next', 'found it', 'got it', 'continue', 'go on'],
@@ -132,6 +135,11 @@ export const en: Messages = {
   micDenied: 'I need access to the microphone. Check the browser permissions.',
   sttUnsupported: 'This browser cannot recognize speech. Please use Chrome.',
   listenError: 'I could not listen. Check the connection and tap again.',
+  slower: 'Okay, slower.',
+  faster: 'Okay, faster.',
+  slowest: 'This is the slowest I can go.',
+  fastest: 'This is the fastest I can go.',
+  captureStopped: 'I stopped filming. Tap to start again.',
   goodbye: 'Goodbye! I kept nothing from this session.',
   timeout: 'The session timed out and everything was cleared.',
 };
