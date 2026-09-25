@@ -75,4 +75,6 @@
   suits which occasion, as AUROC per occasion, plus `home_leak` (clothes for home that would go out) and
   `kept_home`. Photos: ours in `api/tests/fixtures/occasion/` (occasions per photo in `labels.json`) and,
   outside the repo, the Clothing dataset (CC0), whose labels map to occasions in `SUITS` [PROVISIONAL].
-  The score is the stylist's own (`distance`, `wearable`), so a rule change is measured too.
+  The score is the stylist's own (`mismatch`, `wearable`), so a rule change is measured too. It prints the
+  photos that cost points; `--save FILE` keeps the answers (outside the repo) and `--answers FILE` scores
+  them again with no model call, for a rule change. A new prompt or model needs a new run.
