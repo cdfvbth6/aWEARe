@@ -1,6 +1,6 @@
 // The app flow as a pure transition function: (state, event) → (state, effects).
 // useVoiceFlow runs the effects (speech, mic, camera, api), so everything here is testable without a browser.
-import type { FailureCode } from '../api/client';
+import type { CareLabel, FailureCode } from '../api/client';
 import { strings, type Lang } from '../i18n';
 import { matchCommand } from './commands';
 import { DEFAULT_RATE, stepRate } from './rate';
@@ -34,6 +34,8 @@ export type FlowState = {
   seq: number;
   /** Speech rate; survives wipes: a listening preference, not session data. */
   rate: number;
+  /** Where "ετικέτα" was said, to go back there afterwards. */
+  labelReturn: { phase: Phase; lastSpoken: string[] } | null;
 };
 
 export type FlowEvent =
@@ -48,6 +50,8 @@ export type FlowEvent =
   | { type: 'ANALYZE_FAILED'; requestId: number; code: FailureCode }
   | { type: 'RECOMMENDED'; requestId: number; recommendation: Recommendation }
   | { type: 'RECOMMEND_FAILED'; requestId: number; code: FailureCode }
+  | { type: 'LABEL_READ'; requestId: number; label: CareLabel }
+  | { type: 'LABEL_FAILED'; requestId: number; code: FailureCode }
   | { type: 'IDLE_TIMEOUT' };
 
 export type Effect =
@@ -58,16 +62,19 @@ export type Effect =
   | { type: 'listen' }
   | { type: 'stopListening' }
   | { type: 'capture' }
+  | { type: 'captureCloseUp' }
+  | { type: 'readLabel'; requestId: number; framesB64: string[]; lang: Lang }
   | { type: 'analyze'; requestId: number; framesB64: string[]; lang: Lang }
   | { type: 'recommend'; requestId: number; occasion: string; inventory: Inventory; lang: Lang };
 
 export type Transition = { state: FlowState; effects: Effect[] };
 
-const GLOBAL_COMMANDS: readonly Command[] = ['end', 'repeat', 'help', 'stop', 'slower', 'faster'];
+const GLOBAL_COMMANDS: readonly Command[] = ['end', 'repeat', 'help', 'stop', 'slower', 'faster', 'label'];
 const PHASE_COMMANDS: Partial<Record<Phase, readonly Command[]>> = {
   CAPTURE: ['shoot'],
   CONFIRM: ['no', 'yes'],
   LOCATE: ['next'],
+  LABEL: ['shoot', 'back'],
 };
 
 /** A fresh session. `keep` carries what survives a wipe. */
@@ -88,6 +95,7 @@ export function initialState(
     pendingRequest: null,
     seq: keep.seq,
     rate: keep.rate,
+    labelReturn: null,
   };
 }
 
@@ -120,6 +128,39 @@ function listen(state: FlowState, ...before: Effect[]): Transition {
 function capture(state: FlowState, ...before: Effect[]): Transition {
   if (state.capturing) return stay(state, ...before);
   return stay({ ...state, capturing: true }, ...before, earcon('working'), { type: 'capture' });
+}
+
+function closeUp(state: FlowState, ...before: Effect[]): Transition {
+  if (state.capturing) return stay(state, ...before);
+  return stay({ ...state, capturing: true }, ...before, earcon('working'), { type: 'captureCloseUp' });
+}
+
+/** "ετικέτα": remember where we were, then ask for the close-up. Not while waiting on the camera or the api. */
+function startLabel(state: FlowState): Transition {
+  const s = strings(state.lang);
+  if (isBusy(state)) return note(state, [s.stillWorking]);
+  const labelReturn = state.labelReturn ?? { phase: state.phase, lastSpoken: state.lastSpoken };
+  return prompt({ ...state, phase: 'LABEL', labelReturn }, [s.labelInstructions]);
+}
+
+/** Back to where "ετικέτα" was said, with what was said there for "επανάλαβε". */
+function leaveLabel(state: FlowState, texts: string[], ...before: Effect[]): Transition {
+  const back = state.labelReturn ?? { phase: 'IDLE' as const, lastSpoken: [] };
+  const returned: FlowState = { ...state, phase: back.phase, labelReturn: null, lastSpoken: back.lastSpoken };
+  return texts.length ? prompt(returned, texts, ...before) : stay(returned, ...before);
+}
+
+function onLabelRead(state: FlowState, label: CareLabel): Transition {
+  const s = strings(state.lang);
+  const next = { ...state, pendingRequest: null };
+  const parts = [
+    ...(label.wash_temp_c != null ? [s.washAt(label.wash_temp_c)] : []),
+    ...label.symbols.map((symbol) => s.careSymbols[symbol]),
+  ];
+  if (!label.readable || parts.length === 0) {
+    return prompt({ ...next, phase: 'LABEL' }, [s.labelUnreadable], earcon('error'));
+  }
+  return leaveLabel(next, [s.careLabel(parts), s.labelBack], earcon('done'));
 }
 
 function outfitItems(state: FlowState): Garment[] {
@@ -175,6 +216,10 @@ function onTap(state: FlowState): Transition {
       return note(state, [s.stillWorking], STOP_SPEECH);
     case 'LOCATE':
       return nextItem(state, STOP_SPEECH);
+    case 'LABEL':
+      return closeUp(state, STOP_SPEECH);
+    case 'READING_LABEL':
+      return note(state, [s.stillWorking], STOP_SPEECH);
   }
 }
 
@@ -230,7 +275,11 @@ function onHeard(state: FlowState, alternatives: string[]): Transition {
     case 'next':
       return nextItem(state);
     case 'shoot':
-      return capture(state);
+      return state.phase === 'LABEL' ? closeUp(state) : capture(state);
+    case 'label':
+      return startLabel(state);
+    case 'back':
+      return leaveLabel(state, state.labelReturn?.lastSpoken ?? []);
     case null:
       break;
   }
@@ -320,8 +369,17 @@ export function transition(state: FlowState, event: FlowEvent): Transition {
       if (!state.capturing) return stay(state);
       return note(state, [s.captureHints[event.hint]]);
     case 'CAPTURED': {
-      if (state.phase !== 'CAPTURE' || !state.capturing) return stay(state);
+      if (!state.capturing) return stay(state);
       const requestId = state.seq + 1;
+      if (state.phase === 'LABEL') {
+        return stay(
+          { ...state, phase: 'READING_LABEL', capturing: false, seq: requestId, pendingRequest: requestId },
+          earcon('working'),
+          { type: 'speak', texts: [s.readingLabel] },
+          { type: 'readLabel', requestId, framesB64: event.framesB64, lang: state.lang },
+        );
+      }
+      if (state.phase !== 'CAPTURE') return stay(state);
       return stay(
         { ...state, phase: 'ANALYZING', capturing: false, seq: requestId, pendingRequest: requestId },
         earcon('working'),
@@ -356,6 +414,17 @@ export function transition(state: FlowState, event: FlowEvent): Transition {
         earcon('error'),
       );
 
+    case 'LABEL_READ':
+      if (!waitingFor('READING_LABEL', event.requestId)) return stay(state);
+      return onLabelRead(state, event.label);
+    case 'LABEL_FAILED':
+      if (!waitingFor('READING_LABEL', event.requestId)) return stay(state);
+      return prompt(
+        { ...state, phase: 'LABEL', pendingRequest: null },
+        [`${s.failures[event.code]} ${s.retryLabel}`],
+        earcon('error'),
+      );
+
     case 'IDLE_TIMEOUT':
       if (state.phase === 'IDLE') return stay(state);
       return note(initialState(state.lang, state), [s.timeout], STOP_SPEECH, { type: 'stopListening' });
@@ -364,4 +433,4 @@ export function transition(state: FlowState, event: FlowEvent): Transition {
 
 /** Phases where the app is waiting on the backend and must keep making sound (golden rule 3). */
 export const isBusy = (state: FlowState) =>
-  state.capturing || state.phase === 'ANALYZING' || state.phase === 'RECOMMEND';
+  state.capturing || state.phase === 'ANALYZING' || state.phase === 'RECOMMEND' || state.phase === 'READING_LABEL';

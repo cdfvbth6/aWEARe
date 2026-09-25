@@ -8,6 +8,8 @@ export type Phase =
   | 'CONFIRM'
   | 'RECOMMEND'
   | 'LOCATE'
+  | 'LABEL'
+  | 'READING_LABEL'
   | 'DONE';
 
 export type Earcon = 'listening' | 'working' | 'done' | 'error';
@@ -18,6 +20,8 @@ export type Command =
   | 'stop'
   | 'slower'
   | 'faster'
+  | 'label'
+  | 'back'
   | 'yes'
   | 'no'
   | 'next'

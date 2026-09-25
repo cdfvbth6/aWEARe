@@ -8,8 +8,15 @@ IDLE → ASK_OCCASION → CAPTURE → ANALYZING → CONFIRM → RECOMMEND → LO
   dark, speak a hint and don't send.
 - CONFIRM: read the inventory grouped by category; "ναι" continues, "όχι" re-captures.
 - LOCATE: per item, zone + tactile cue: "Το πουκάμισο, γαλάζιο, πάνω αριστερά, με κουμπάκια στον γιακά."
-- DONE: wipe all session state. Same on "τέλος" and after 10 min idle [PROVISIONAL].
-- Commands in every state: "επανάλαβε", "βοήθεια", "τέλος" (Step 0); "πιο αργά", "σταμάτα", "βρες …" (Step 1).
+- DONE: wipe all session state. Same on "τέλος" and after 10 min idle [PROVISIONAL]. The speech rate survives.
+- Commands in every state: "επανάλαβε", "βοήθεια", "τέλος", "πιο αργά", "πιο γρήγορα" (rate in `rate.ts`),
+  "σταμάτα" (silence; stops filming too), "βρες …" / "πού είναι …" (`search.ts`, matched in the app once the
+  clothes were seen), "ετικέτα".
+- "ετικέτα" (not while busy): LABEL (a tap takes a close-up, no guided scan) → READING_LABEL → the symbols
+  are spoken and the flow returns to the step where it was said, with its "επανάλαβε". "πίσω" returns
+  without reading.
+- The mood is part of the occasion utterance ("δουλειά, κάτι άνετο"); there is no separate question.
+- Vibration (`haptics.ts`) next to the listening, done and error earcons, never on the waiting tick.
 - Every api failure code has a phrase in `web/src/i18n/`; analyze failures go back to CAPTURE (the image is
   never kept), recommend failures back to CONFIRM.
 

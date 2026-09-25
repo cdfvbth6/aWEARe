@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiFailure, type FailureCode } from '../api/client';
 import { strings, type Lang } from '../i18n';
-import type { VoiceDeps } from './deps';
+import type { CaptureResult, VoiceDeps } from './deps';
 import { createEarcons } from './earcons';
 import { vibrate } from './haptics';
 import { initialState, isBusy, transition, type Effect, type FlowEvent, type FlowState } from './flow';
@@ -33,6 +33,25 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang) {
     setState(next);
     for (const effect of effects) run(effect);
   }, []);
+
+  /** Runs one camera session; aborting the previous one first, so only one camera is ever open. */
+  const startCamera = useCallback(
+    (open: (signal: AbortSignal) => Promise<CaptureResult>) => {
+      filming.current?.abort();
+      const controller = new AbortController();
+      filming.current = controller;
+      open(controller.signal).then(
+        (result) =>
+          dispatch(
+            result.ok
+              ? { type: 'CAPTURED', framesB64: result.framesB64 }
+              : { type: 'CAPTURE_FAILED', reason: result.reason },
+          ),
+        () => dispatch({ type: 'CAPTURE_FAILED', reason: 'error' }),
+      );
+    },
+    [dispatch],
+  );
 
   const run = useCallback(
     (effect: Effect) => {
@@ -67,23 +86,21 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang) {
         case 'stopListening':
           listener.abort();
           break;
-        case 'capture': {
-          filming.current?.abort();
-          const controller = new AbortController();
-          filming.current = controller;
-          api
-            .capture({ onHint: (hint) => dispatch({ type: 'CAPTURE_HINT', hint }), signal: controller.signal })
-            .then(
-              (result) =>
-                dispatch(
-                  result.ok
-                    ? { type: 'CAPTURED', framesB64: result.framesB64 }
-                    : { type: 'CAPTURE_FAILED', reason: result.reason },
-                ),
-              () => dispatch({ type: 'CAPTURE_FAILED', reason: 'error' }),
-            );
+        case 'capture':
+          startCamera((signal) =>
+            api.capture({ onHint: (hint) => dispatch({ type: 'CAPTURE_HINT', hint }), signal }),
+          );
           break;
-        }
+        case 'captureCloseUp':
+          startCamera((signal) => api.captureCloseUp({ signal }));
+          break;
+        case 'readLabel':
+          api.readLabel({ images_b64: effect.framesB64, lang: effect.lang }).then(
+            (label) => dispatch({ type: 'LABEL_READ', requestId: effect.requestId, label }),
+            (error: unknown) =>
+              dispatch({ type: 'LABEL_FAILED', requestId: effect.requestId, code: failureCode('care-label', error) }),
+          );
+          break;
         case 'analyze':
           api.analyze({ images_b64: effect.framesB64, lang: effect.lang }).then(
             (inventory) => dispatch({ type: 'ANALYZED', requestId: effect.requestId, inventory }),

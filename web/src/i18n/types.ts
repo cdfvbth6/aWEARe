@@ -50,6 +50,12 @@ export type Messages = {
   /** One phrase per care-label symbol, and the wash temperature. */
   careSymbols: Record<CareSymbol, string>;
   washAt: (celsius: number) => string;
+  labelInstructions: string;
+  readingLabel: string;
+  careLabel: (parts: string[]) => string;
+  labelUnreadable: string;
+  labelBack: string;
+  retryLabel: string;
   slower: string;
   faster: string;
   slowest: string;

@@ -297,3 +297,72 @@ describe('voice search', () => {
     expect(spoken(effects)).toEqual([el.foundNone]);
   });
 });
+
+describe('care label', () => {
+  const HOLD: FlowEvent = { type: 'LONG_PRESS' };
+  const LABEL = { readable: true, wash_temp_c: 30, symbols: ['machine_wash', 'no_bleach'] } as const;
+  const toLabel = [...toConfirm, HOLD, heard('ετικέτα')];
+  const toReading = [...toLabel, TAP, { type: 'CAPTURED', framesB64: ['label'] } as FlowEvent];
+
+  it('"ετικέτα" from any step asks for the close-up and remembers where we were', () => {
+    const { state, effects } = run(toLabel);
+    expect(state.phase).toBe('LABEL');
+    expect(state.labelReturn?.phase).toBe('CONFIRM');
+    expect(spoken(effects)).toEqual([el.labelInstructions]);
+  });
+
+  it('a tap takes the close-up (no guided scan) and the frames go to readLabel', () => {
+    expect(find(run([...toLabel, TAP]).effects, 'captureCloseUp')).toBeDefined();
+    const { state, effects } = run(toReading);
+    expect(state.phase).toBe('READING_LABEL');
+    expect(isBusy(state)).toBe(true);
+    expect(find(effects, 'readLabel')).toMatchObject({ framesB64: ['label'] });
+  });
+
+  it('reads temperature and symbols, then goes back with the inventory intact', () => {
+    const readId = run(toReading).state.pendingRequest!;
+    const { state, effects } = run([...toReading, { type: 'LABEL_READ', requestId: readId, label: { ...LABEL, symbols: [...LABEL.symbols] } }]);
+    expect(state.phase).toBe('CONFIRM');
+    expect(state.inventory).toEqual(DEMO_INVENTORY);
+    expect(state.labelReturn).toBeNull();
+    expect(spoken(effects)).toEqual([
+      'Η ετικέτα λέει: πλύσιμο έως 30 βαθμούς, πλύσιμο στο πλυντήριο και όχι χλωρίνη.',
+      el.labelBack,
+    ]);
+  });
+
+  it('an unreadable label keeps the close-up step', () => {
+    const readId = run(toReading).state.pendingRequest!;
+    const { state, effects } = run([
+      ...toReading,
+      { type: 'LABEL_READ', requestId: readId, label: { readable: false, symbols: [] } },
+    ]);
+    expect(state.phase).toBe('LABEL');
+    expect(spoken(effects)).toEqual([el.labelUnreadable]);
+  });
+
+  it('a failed read says why and keeps the close-up step', () => {
+    const readId = run(toReading).state.pendingRequest!;
+    const { state, effects } = run([...toReading, { type: 'LABEL_FAILED', requestId: readId, code: 'timeout' }]);
+    expect(state.phase).toBe('LABEL');
+    expect(spoken(effects)).toEqual([`${el.failures.timeout} ${el.retryLabel}`]);
+  });
+
+  it('"πίσω" goes back and repeats what was said there', () => {
+    const { state, effects } = run([...toLabel, HOLD, heard('πίσω')]);
+    expect(state.phase).toBe('CONFIRM');
+    expect(spoken(effects)).toEqual(spoken(run(toConfirm).effects));
+  });
+
+  it('not while the app is busy', () => {
+    const { state, effects } = run([...toAnalyzing, HOLD, heard('ετικέτα')]);
+    expect(state.phase).toBe('ANALYZING');
+    expect(spoken(effects)).toEqual([el.stillWorking]);
+  });
+
+  it('a label result after "τέλος" is ignored', () => {
+    const readId = run(toReading).state.pendingRequest!;
+    const ended = run([...toReading, HOLD, heard('τέλος')]).state;
+    expect(transition(ended, { type: 'LABEL_READ', requestId: readId, label: { ...LABEL, symbols: [] } }).effects).toEqual([]);
+  });
+});
