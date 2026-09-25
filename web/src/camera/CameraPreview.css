@@ -1,0 +1,14 @@
+/* The whole frame, as the model gets it (contain, never cropped), above the spoken text, which keeps the
+   bottom 35vh of the voice screen (VoiceScreen.css). Taps go through to the voice button underneath. */
+.camera-preview {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  width: calc(100% - 32px);
+  height: calc(65vh - 32px);
+  object-fit: contain;
+  background: #111;
+  border: 3px solid #ffd400;
+  border-radius: 12px;
+  pointer-events: none;
+}

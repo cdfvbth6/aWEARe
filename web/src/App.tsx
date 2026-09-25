@@ -2,6 +2,7 @@ import { api } from './api/client';
 import { createCall } from './call/call';
 import { captureCloseUp } from './camera/closeup';
 import { requestAccess, watchAccess } from './camera/access';
+import { CameraPreview } from './camera/CameraPreview';
 import { guide } from './camera/hand';
 import { pointStain } from './camera/stain';
 import { capture } from './camera/video';
@@ -35,5 +36,10 @@ const deps: VoiceDeps = {
 };
 
 export default function App() {
-  return <VoiceScreen deps={deps} lang={langFromUrl()} />;
+  return (
+    <>
+      <VoiceScreen deps={deps} lang={langFromUrl()} />
+      <CameraPreview />
+    </>
+  );
 }

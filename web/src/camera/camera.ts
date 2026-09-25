@@ -1,6 +1,7 @@
 import type { CaptureResult } from '../voice/deps';
 import type { CaptureFailure } from '../voice/types';
 import { VIDEO_IDEAL_HEIGHT, VIDEO_IDEAL_WIDTH } from './config';
+import { hidePreview, showPreview } from './preview';
 
 export interface Camera {
   readonly video: HTMLVideoElement;
@@ -42,6 +43,7 @@ export async function startCamera(video: HTMLVideoElement): Promise<StartResult>
     stopStream(stream, video);
     return { ok: false, reason: 'error' };
   }
+  showPreview(stream);
 
   const hasTorch = (track.getCapabilities?.() as TorchCapabilities | undefined)?.torch === true;
   return {
@@ -116,4 +118,5 @@ export function failureReason(err: unknown): CaptureFailure {
 function stopStream(stream: MediaStream, video: HTMLVideoElement): void {
   for (const t of stream.getTracks()) t.stop();
   video.srcObject = null;
+  hidePreview(stream);
 }
