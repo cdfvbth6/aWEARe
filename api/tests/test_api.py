@@ -38,7 +38,14 @@ def test_fixtures_are_consistent():
 
 
 def test_health(client: TestClient):
-    assert client.get("/api/health").json() == {"status": "ok", "mock": True, "commit": None}
+    assert client.get("/api/health").json() == {"status": "ok", "mock": True, "commit": None, "ai": None}
+
+
+def test_health_with_ai_asks_the_provider(client: TestClient, monkeypatch):
+    import main
+
+    monkeypatch.setattr(main, "check_ai", lambda: "no_credits")
+    assert client.get("/api/health?ai=1").json()["ai"] == "no_credits"
 
 
 def test_health_names_the_deployed_commit(monkeypatch):

@@ -20,7 +20,7 @@ from ai.care import plan_care
 from ai.care_label import read_care_label
 from ai.laundry import care_plan
 from ai.live import look
-from ai.llm import AiError
+from ai.llm import AiError, check_ai
 from ai.recommend import recommend_outfit
 from ai.schemas import LlmCare
 from ai.stain import locate_stain
@@ -155,9 +155,11 @@ def create_app(mock: bool | None = None, origins: list[str] | None = None) -> Fa
         return error_response(error.status_code, ErrorCode.BAD_REQUEST)
 
     @app.get("/api/health")
-    def health() -> Health:
+    def health(ai: bool = False) -> Health:
         # Set by Vercel on every deploy: tells which commit answers, e.g. after a push.
-        return Health(mock=mock, commit=(os.getenv("VERCEL_GIT_COMMIT_SHA") or "")[:7] or None)
+        commit = (os.getenv("VERCEL_GIT_COMMIT_SHA") or "")[:7] or None
+        # ?ai=1 also asks the model provider, so a missing key or credit shows without the Vercel logs.
+        return Health(mock=mock, commit=commit, ai=check_ai() if ai else None)
 
     @app.post("/api/analyze", response_model_exclude_none=True, responses=ERROR_RESPONSES)
     def analyze(request: AnalyzeRequest) -> Inventory:

@@ -157,6 +157,12 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * AiStatus
+         * @description Whether the model provider answers, for `/api/health?ai=1`. Codes only: never the provider's message.
+         * @enum {string}
+         */
+        AiStatus: "ok" | "no_key" | "invalid_key" | "no_credits" | "no_access" | "model_not_found" | "busy" | "bad_request" | "unreachable";
+        /**
          * AnalyzeRequest
          * @description Frames of the clothes; zones refer to the first frame.
          */
@@ -356,6 +362,11 @@ export interface components {
              */
             stain_care: string | null;
         };
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
+        };
         /** Health */
         Health: {
             /**
@@ -371,6 +382,8 @@ export interface components {
              * @description the deployed git commit, short; None when run locally
              */
             commit?: string | null;
+            /** @description only with ?ai=1: one tiny model call, cached for a minute */
+            ai?: components["schemas"]["AiStatus"] | null;
         };
         /** Inventory */
         Inventory: {
@@ -550,6 +563,19 @@ export interface components {
              */
             cleaning_tip: string | null;
         };
+        /** ValidationError */
+        ValidationError: {
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
+        };
         /**
          * WashGroup
          * @description Laundry colour group: a load never mixes groups, so whites never go in with darks. Spoken in this order.
@@ -614,7 +640,9 @@ export type $defs = Record<string, never>;
 export interface operations {
     health_api_health_get: {
         parameters: {
-            query?: never;
+            query?: {
+                ai?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -628,6 +656,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Health"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
