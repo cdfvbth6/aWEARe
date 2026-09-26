@@ -6,8 +6,10 @@
   The model is Google Gemini, key from `GEMINI_API_KEY` (whitespace cut; a missing key is `llm_failed` with a
   log line). Defaults: `gemini-3.8-flash` (`LLM_MODEL`), `gemini-3.7-flash` when it is busy
   (`LLM_FALLBACK_MODEL`), `gemini-3.5-flash-lite` for the live view (`LLM_LIVE_MODEL`). The JSON schema goes as
-  `response_json_schema`, since `response_schema` refuses enums of numbers such as formality. Every image goes
-  at high media resolution (`llm.DETAIL`), except in the live view (`effort=None`, fast, default resolution).
+  `response_json_schema`, since `response_schema` refuses enums of numbers such as formality, without the
+  keywords Gemini refuses (`REFUSED_SCHEMA_KEYWORDS`: a list's `maxItems` failed every live view with a 400);
+  Pydantic still checks the answer. Every image goes at high media resolution (`llm.DETAIL`), except in the live
+  view (`effort=None`, fast, default resolution).
   A 429 (quota) or 5xx (busy) counts as unavailable: after `BACKOFF_S`, one retry on the fallback model, then
   a typed error; the log keeps only the status, never Google's message. The first attempt leaves
   `FALLBACK_RESERVE_S` of the deadline for that retry, since a busy model can hang until the deadline. The
