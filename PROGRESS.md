@@ -25,8 +25,9 @@ The whole flow, in the order the user meets it. Not yet ticked in the Roadmap un
 - **Occasion, mood and place**: "δουλειά, κάτι άνετο" (mood with the occasion); then "σε ποια πόλη πας
   σήμερα" for today's weather (Open-Meteo, no key, no location permission), "παράλειψη" skips it.
 - **Filming**: rear camera, a short video with a guided scan (light, tilt, shake) and a live view from a fast
-  model that names each garment as it comes into view and checks the framing; the front, then the back of the
-  clothes. Our MediaPipe stain detector marks the first photo of each side on the phone. The screen shows what
+  model that names each garment as it comes into view and checks the framing; the front only (the back is off
+  for now, `BACK_SIDE`). After the list, "Έχεις κι άλλα ρούχα;": a second photo, analysed on its own, and the
+  outfit chosen from both. Our MediaPipe stain detector marks the first photo on the phone. The screen shows what
   the camera sees, for sighted people around.
 - **Analysis** (Gemini 3.8 Flash): the parts that tell a garment apart first (hood, front opening, collar,
   lapels, knit, denim, leg length), then category, colour, pattern, fabric, formality, tactile cue, zone,

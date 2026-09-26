@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { el } from '../i18n/el';
 import { en } from '../i18n/en';
-import { initialState, isBusy, transition, type Effect, type FlowEvent, type FlowState } from './flow';
+import { BACK_SIDE, initialState, isBusy, transition, type Effect, type FlowEvent, type FlowState } from './flow';
 import { DEFAULT_RATE } from './rate';
 import { DEMO_CARE_PLAN, DEMO_INVENTORY, DEMO_RECOMMENDATION } from './testData';
 import type { Inventory, Recommendation } from './types';
@@ -23,7 +23,8 @@ const find = <T extends Effect['type']>(effects: Effect[], type: T) =>
 const TAP: FlowEvent = { type: 'TAP' };
 const heard = (...alternatives: string[]): FlowEvent => ({ type: 'HEARD', alternatives });
 /** "ναι" to the list: then the outfit is asked for. */
-const YES: FlowEvent[] = [TAP, heard('ναι')];
+// "ναι" to the list, then "όχι" to more clothes: on to the outfit.
+const YES: FlowEvent[] = [TAP, heard('ναι'), TAP, heard('όχι')];
 /** After the outfit the demo's stained shirt is pointed at; "όχι" skips it on to finding the garments. */
 const SKIP_STAIN: FlowEvent[] = [{ type: 'LONG_PRESS' }, heard('όχι')];
 
@@ -32,7 +33,7 @@ const toCapture: FlowEvent[] = [...toPlace, TAP, heard('παράλειψη')];
 const FRONT: FlowEvent = { type: 'CAPTURED', framesB64: ['front1', 'front2'] };
 const BACK: FlowEvent = { type: 'CAPTURED', framesB64: ['back1', 'back2'] };
 /** Front, turn the clothes over, back: then the analysis. */
-const toAnalyzing: FlowEvent[] = [...toCapture, TAP, FRONT, TAP, BACK];
+const toAnalyzing: FlowEvent[] = [...toCapture, TAP, FRONT]; // the back is off (BACK_SIDE)
 const toConfirm: FlowEvent[] = [...toAnalyzing, { type: 'ANALYZED', requestId: 1, inventory: DEMO_INVENTORY }];
 const toLocate: FlowEvent[] = [
   ...toConfirm,
@@ -88,7 +89,7 @@ describe('happy path', () => {
 
     const { state, effects } = run(toAnalyzing);
     expect(state.phase).toBe('ANALYZING');
-    expect(find(effects, 'analyze')).toMatchObject({ frontB64: ['front1', 'front2'], backB64: ['back1', 'back2'] });
+    expect(find(effects, 'analyze')).toMatchObject({ frontB64: ['front1', 'front2'], backB64: [] }); // the back is off
     expect(JSON.stringify(state)).not.toContain('front1');
     expect(JSON.stringify(state)).not.toContain('back1');
     expect(spoken(effects)).toEqual([el.analyzing]);
@@ -285,7 +286,7 @@ describe('errors and stale results', () => {
   it('recommend failure returns to CONFIRM so "ναι" retries', () => {
     const { state } = run([...toConfirm, ...YES, { type: 'RECOMMEND_FAILED', requestId: 2, code: 'timeout' }]);
     expect(state.phase).toBe('CONFIRM');
-    expect(state.inventory).toEqual(DEMO_INVENTORY);
+    expect(state.inventory).toMatchObject(DEMO_INVENTORY);
     expect(state.lastSpoken).toEqual([el.failures.timeout, el.retryRecommend]);
   });
 
@@ -404,7 +405,7 @@ describe('care label', () => {
     const readId = run(toReading).state.pendingRequest!;
     const { state, effects } = run([...toReading, { type: 'LABEL_READ', requestId: readId, label: { ...LABEL, symbols: [...LABEL.symbols] } }]);
     expect(state.phase).toBe('CONFIRM');
-    expect(state.inventory).toEqual(DEMO_INVENTORY);
+    expect(state.inventory).toMatchObject(DEMO_INVENTORY);
     expect(state.labelReturn).toBeNull();
     expect(spoken(effects)).toEqual([
       'Η ετικέτα λέει: πλύσιμο έως 30 βαθμούς, πλύσιμο στο πλυντήριο και όχι χλωρίνη.',
@@ -719,7 +720,7 @@ describe('stain pointing', () => {
     expect(ready.state.stain?.step).toBe('ready');
     expect(spoken(ready.effects)).toEqual([el.stainCloseup(stained)]);
     const framing = run([TAP], ready.state);
-    expect(find(framing.effects, 'pointStain')).toEqual({ type: 'pointStain', garment: stained, lang: 'el' });
+    expect(find(framing.effects, 'pointStain')).toMatchObject({ type: 'pointStain', garment: stained, lang: 'el' });
     // Found by touch instead: a tap skips the guidance to the garment.
     expect(run([TAP], toGarment).state.stain?.step).toBe('ready');
   });
@@ -948,7 +949,7 @@ describe('garment numbers and the session memory', () => {
   });
 });
 
-describe('both sides', () => {
+describe.skipIf(!BACK_SIDE)('both sides (off for now: BACK_SIDE)', () => {
   const ask = (state: FlowState, ...words: string[]) => run([{ type: 'LONG_PRESS' }, heard(...words)], state);
   const flipping = () => run([...toCapture, TAP, FRONT]);
 
@@ -1010,7 +1011,7 @@ describe('scan memory', () => {
     expect(state.lastSpoken).toEqual(filming.state.lastSpoken); // "επανάλαβε" still repeats the instructions
   });
 
-  it('the back and the analysis get the memory, and the scan frames of the front', () => {
+  it.skipIf(!BACK_SIDE)('the back and the analysis get the memory, and the scan frames of the front', () => {
     const front: FlowEvent = { type: 'CAPTURED', framesB64: ['front1'], scanB64: ['scan1'] };
     const flipping = run([...toCapture, TAP, named(jeans, shirt), front]);
     expect(find(run([TAP], flipping.state).effects, 'capture')).toMatchObject({ seen: [jeans, shirt] });
@@ -1038,11 +1039,65 @@ describe('scan memory', () => {
 describe('noisy room', () => {
   it('"ναι" followed by other voices still confirms the list', () => {
     const { state } = run([...toConfirm, TAP, heard('ναι και μετά πάμε για φαγητό όλοι μαζί')]);
-    expect(state.phase).toBe('RECOMMEND');
+    expect(state.phase).toBe('ASK_MORE');
   });
 
   it('an occasion that starts like a command is still the occasion', () => {
     const { state } = run([TAP, TAP, heard('γρήγορα γιατί έχω δουλειά σε λίγο')]);
     expect(state.occasion).toBe('γρήγορα γιατί έχω δουλειά σε λίγο');
+  });
+});
+
+describe('more clothes, a photo at a time', () => {
+  const MORE: FlowEvent[] = [TAP, heard('ναι'), TAP, heard('ναι')]; // the list is right, and there are more clothes
+  const second = (): FlowState => run([...toConfirm, ...MORE, TAP, FRONT]).state;
+
+  it('after the list asks for more clothes, and "ναι" films the next ones with no scan memory', () => {
+    const asked = run([...toConfirm, TAP, heard('ναι')]);
+    expect(asked.state.phase).toBe('ASK_MORE');
+    expect(spoken(asked.effects)).toEqual([el.askMore]);
+    const { state, effects } = run([TAP, heard('ναι')], asked.state);
+    expect(state.phase).toBe('CAPTURE');
+    expect(spoken(effects)).toEqual([el.captureMore]);
+    expect(state.seen).toEqual([]); // the new clothes are never taken for the ones already seen
+    expect(state.earlier.map((g) => g.id)).toEqual(DEMO_INVENTORY.items.map((g) => g.id));
+  });
+
+  it('analyses the second photo on its own, says only its garments, and keeps the first photo too', () => {
+    const analyze = find(run([...toConfirm, ...MORE, TAP, FRONT]).effects, 'analyze');
+    expect(analyze?.seen).toEqual([]);
+    const { state, effects } = run([{ type: 'ANALYZED', requestId: 2, inventory: DEMO_INVENTORY }], second());
+    const items = state.inventory?.items ?? [];
+    expect(items).toHaveLength(DEMO_INVENTORY.items.length * 2);
+    expect(new Set(items.map((g) => g.id)).size).toBe(items.length); // g6… after g5: no id twice
+    expect(items.map((g) => g.photo)).toEqual([...DEMO_INVENTORY.items.map(() => 1), ...DEMO_INVENTORY.items.map(() => 2)]);
+    const listed = spoken(effects).filter((text) => text !== el.inventoryIntro && text !== el.confirmQuestion);
+    expect(listed).toHaveLength(DEMO_INVENTORY.items.length); // this photo's garments only
+    expect(listed.join(' ')).not.toContain('φωτογραφίας'); // within its own photo, the place is enough
+  });
+
+  it('then chooses from both photos, and says which photo each garment is in', () => {
+    const confirmed = run([{ type: 'ANALYZED', requestId: 2, inventory: DEMO_INVENTORY }], second()).state;
+    const { state, effects } = run([TAP, heard('ναι')], confirmed); // no third photo: straight to the outfit
+    expect(state.phase).toBe('RECOMMEND');
+    expect(find(effects, 'recommend')?.inventory.items).toHaveLength(DEMO_INVENTORY.items.length * 2);
+    const outfit = { ...DEMO_RECOMMENDATION, outfit: ['g2', 'g9'] };
+    const told = run([{ type: 'RECOMMENDED', requestId: 3, recommendation: outfit }], state);
+    expect(spoken(told.effects).join(' ')).toMatch(/της πρώτης φωτογραφίας.*της δεύτερης φωτογραφίας/);
+  });
+
+  it('"όχι" to more clothes goes to the outfit, and a retry after a failure does not ask again', () => {
+    const chose = run([...toConfirm, TAP, heard('ναι'), TAP, heard('όχι')]);
+    expect(chose.state.phase).toBe('RECOMMEND');
+    const failed = run([{ type: 'RECOMMEND_FAILED', requestId: 2, code: 'timeout' }, TAP, heard('ναι')], chose.state);
+    expect(failed.state.phase).toBe('RECOMMEND');
+  });
+
+  it('filming the second photo again keeps the first', () => {
+    const confirmed = run([{ type: 'ANALYZED', requestId: 2, inventory: DEMO_INVENTORY }], second()).state;
+    const { state } = run([TAP, heard('όχι')], confirmed);
+    expect(state.phase).toBe('CAPTURE');
+    expect(state.inventory?.items).toHaveLength(DEMO_INVENTORY.items.length);
+    expect(state.seen).toEqual([]);
   });
 });

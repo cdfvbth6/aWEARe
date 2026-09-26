@@ -82,6 +82,15 @@ export type FlowState = {
   frontOnly: boolean;
   /** The likeliest stain was pointed at right after the outfit, once a session. */
   stainShown: boolean;
+  /** Which photo of clothes this is: 1, then 2 after "έχεις κι άλλα ρούχα;" (up to MAX_PHOTOS). */
+  photo: number;
+  /**
+   * The garments of the photos already confirmed. Each photo is analysed on its own (the model never sees all the
+   * clothes at once); the outfit is chosen from all of them, as text.
+   */
+  earlier: Garment[];
+  /** The user said there are no more clothes: "ναι" to a list goes straight to the outfit. */
+  noMore: boolean;
 };
 
 export type CareState = {
@@ -190,6 +199,7 @@ const PHASE_COMMANDS: Partial<Record<Phase, readonly Command[]>> = {
   CAPTURE: ['shoot'],
   FLIP: ['shoot', 'skip'],
   CONFIRM: ['no', 'yes'],
+  ASK_MORE: ['no', 'yes'],
   LABEL: ['shoot', 'back'],
   ASK_PLACE: ['skip'],
   CALL: ['no'],
@@ -199,6 +209,13 @@ const PHASE_COMMANDS: Partial<Record<Phase, readonly Command[]>> = {
 };
 /** The second miss in a session offers a call: the analysis is not getting it right. */
 export const MISSES_BEFORE_CALL = 2;
+/** Photos of clothes in a session: after the first list, "έχεις κι άλλα ρούχα;" once. [PROVISIONAL] */
+export const MAX_PHOTOS = 2;
+/**
+ * The back of the clothes (FLIP: turn them over, a second capture, one analysis for both sides). Off for now, at the
+ * owner's request: the front alone is analysed and nothing is said about the back. `true` turns it on again.
+ */
+export const BACK_SIDE = false;
 
 /** A fresh session. `keep` carries what survives a wipe. */
 export function initialState(
@@ -237,6 +254,9 @@ export function initialState(
     frontOnly: false,
     stainShown: false,
     seen: [],
+    photo: 1,
+    earlier: [],
+    noMore: false,
   };
 }
 
@@ -647,6 +667,7 @@ function onTap(state: FlowState): Transition {
     case 'ASK_OCCASION':
     case 'ASK_PLACE':
     case 'CONFIRM':
+    case 'ASK_MORE':
       return listen(state, STOP_SPEECH);
     case 'CAPTURE':
     case 'FLIP':
@@ -731,6 +752,10 @@ function onHeard(state: FlowState, alternatives: string[]): Transition {
       return note({ ...state, rate }, [confirm, ...state.lastSpoken], { type: 'setRate', rate });
     }
     case 'yes':
+      if (state.phase === 'CONFIRM' && state.photo < MAX_PHOTOS && !state.noMore) {
+        return prompt({ ...state, phase: 'ASK_MORE' }, [s.askMore]);
+      }
+      if (state.phase === 'ASK_MORE') return captureMore(state);
       return askRecommendation(state);
     case 'call':
       return offerCall(state, s.callOffer);
@@ -746,8 +771,11 @@ function onHeard(state: FlowState, alternatives: string[]): Transition {
       return resume({ ...state, guiding: false });
     case 'no': {
       if (state.phase === 'STAIN' && state.stain) return leaveStain(state, state.stain);
+      if (state.phase === 'ASK_MORE') return askRecommendation({ ...state, noMore: true }); // choose from these
       const misses = state.phase === 'CONFIRM' ? state.misses + 1 : state.misses;
-      const next: FlowState = { ...state, phase: 'CAPTURE', inventory: null, misses };
+      // Filming this photo again: the garments of the earlier photos stay.
+      const next: FlowState = { ...state, phase: 'CAPTURE', inventory: kept(state), misses };
+      if (state.photo > 1) next.seen = [];
       if (state.phase === 'CONFIRM' && misses >= MISSES_BEFORE_CALL) {
         return offerCall(next, s.callOfferAfterMisses);
       }
@@ -828,7 +856,7 @@ function analyzeSides(state: FlowState, frontB64: string[], backB64: string[]): 
       phase: 'ANALYZING',
       frontFrames: null,
       frontScan: [],
-      frontOnly: backB64.length === 0,
+      frontOnly: BACK_SIDE && backB64.length === 0, // said only when the back could have been filmed
       seq: requestId,
       pendingRequest: requestId,
     },
@@ -838,19 +866,44 @@ function analyzeSides(state: FlowState, frontB64: string[], backB64: string[]): 
   );
 }
 
-function onAnalyzed(state: FlowState, inventory: Inventory): Transition {
+/** The garments of the photos confirmed before this one, as an inventory; null before the first. */
+function kept(state: FlowState): Inventory | null {
+  return state.earlier.length ? { items: state.earlier, frame_issues: [] } : null;
+}
+
+/**
+ * "Ναι, έχω κι άλλα": this photo's garments are kept, and the next photo starts with no scan memory, so the camera
+ * and the analysis never take the new clothes for the ones already seen.
+ */
+function captureMore(state: FlowState): Transition {
+  const s = strings(state.lang);
+  const next: FlowState = {
+    ...state,
+    phase: 'CAPTURE',
+    photo: state.photo + 1,
+    earlier: state.inventory?.items ?? [],
+    seen: [],
+    frontOnly: false,
+  };
+  return prompt(next, [s.captureMore]);
+}
+
+function onAnalyzed(state: FlowState, analysed: Inventory): Transition {
   const s = strings(state.lang);
   const next = { ...state, pendingRequest: null };
-  if (inventory.items.length === 0) {
-    const missed: FlowState = { ...next, phase: 'CAPTURE', misses: state.misses + 1 };
+  // This photo's garments, numbered after the earlier photos' (g4, g5…) and marked with their photo.
+  const fresh = analysed.items.map((item, i) => ({ ...item, id: `g${state.earlier.length + i + 1}`, photo: state.photo }));
+  const inventory: Inventory = { ...analysed, items: [...state.earlier, ...fresh] };
+  if (fresh.length === 0) {
+    const missed: FlowState = { ...next, phase: 'CAPTURE', inventory: kept(state), misses: state.misses + 1 };
     if (missed.misses >= MISSES_BEFORE_CALL) return offerCall(missed, s.callOfferAfterMisses);
     return prompt(missed, [s.noClothes], earcon('error'));
   }
 
-  // One by one, each by where it lies: no "I see three garments", no numbers.
+  // This photo's garments one by one, each by where it lies in it: no "I see three garments", no numbers.
   const texts = [
     s.inventoryIntro,
-    ...inventory.items.map((item, _, all) => s.inventoryItem(item, all)),
+    ...fresh.map((item, _, all) => s.inventoryItem(item, all)),
     ...(state.frontOnly ? [s.frontOnlyNote] : []),
     ...inventory.frame_issues.slice(0, 1).map((issue) => s.frameIssues[issue]),
     s.confirmQuestion,
@@ -859,7 +912,7 @@ function onAnalyzed(state: FlowState, inventory: Inventory): Transition {
   const seen = inventory.items
     .slice(0, MAX_SEEN)
     .map((item, i) => ({ number: i + 1, category: item.category, name: item.name, color: item.color }));
-  const first = likelyStain(inventory.items);
+  const first = likelyStain(fresh);
   const ready: Effect[] = first ? [{ type: 'prepare', texts: [s.stainIntro(first, inventory.items), s.stainCloseup(first)] }] : [];
   return prompt({ ...next, phase: 'CONFIRM', inventory, seen }, texts, earcon('done'), ...ready);
 }
@@ -938,6 +991,9 @@ export function transition(state: FlowState, event: FlowEvent): Transition {
         );
       }
       if (state.phase === 'CAPTURE') {
+        if (!BACK_SIDE) {
+          return analyzeSides({ ...state, capturing: false, frontScan: event.scanB64 ?? [] }, event.framesB64, []);
+        }
         // The front is in: now the back, since a stain can be behind.
         return prompt(
           { ...state, phase: 'FLIP', capturing: false, frontFrames: event.framesB64, frontScan: event.scanB64 ?? [] },

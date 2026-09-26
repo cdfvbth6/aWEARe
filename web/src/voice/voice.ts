@@ -164,6 +164,8 @@ export function fixedPhrases(s: Messages): string[] {
     s.stillWorking,
     s.inventoryIntro,
     s.confirmQuestion,
+    s.askMore,
+    s.captureMore,
     s.thinking,
     s.guideHere,
     s.garmentFound,

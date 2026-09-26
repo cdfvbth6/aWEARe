@@ -2,8 +2,9 @@
 import type { components } from './schema';
 
 type Schemas = components['schemas'];
-export type Garment = Schemas['Garment'];
-export type Inventory = Schemas['Inventory'];
+/** `photo`, web only: which photo the garment was in (1, 2), said with its place when there were two. */
+export type Garment = Schemas['Garment'] & { photo?: number };
+export type Inventory = Omit<Schemas['Inventory'], 'items'> & { items: Garment[] };
 export type Recommendation = Schemas['Recommendation'];
 export type AnalyzeRequest = Schemas['AnalyzeRequest'];
 export type RecommendRequest = Schemas['RecommendRequest'];

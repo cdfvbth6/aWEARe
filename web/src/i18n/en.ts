@@ -1,5 +1,5 @@
 import type { Category, Condition, Detergent, Garment, Iron, WashGroup, Zone } from '../api/client';
-import { aloneOnItsSide, capitalize, joinList, sideOf, type Side } from './format';
+import { aloneOnItsSide, capitalize, joinList, manyPhotos, photoOf, sideOf, type Side } from './format';
 import type { Messages } from './types';
 
 type Noun = { one: string; many: string; bare: string };
@@ -53,9 +53,13 @@ const ZONES: Record<Zone, string> = {
 };
 
 const SIDES: Record<Side, string> = { left: 'on the left', center: 'in the center', right: 'on the right' };
-/** Where a garment lies: the side alone when no other garment shares it, else the full zone. */
-const place = (item: Garment, laidOut: readonly Garment[]) =>
-  aloneOnItsSide(item, laidOut) ? SIDES[sideOf(item.zone)] : ZONES[item.zone];
+const PHOTOS = ['', 'in the first photo', 'in the second photo'];
+/** Where a garment lies: the side alone when no other garment shares it, else the full zone; and its photo too
+ * when the garments come from two. */
+const place = (item: Garment, laidOut: readonly Garment[]) => {
+  const where = aloneOnItsSide(item, laidOut) ? SIDES[sideOf(item.zone)] : ZONES[item.zone];
+  return manyPhotos(laidOut) ? `${where} ${PHOTOS[photoOf(item)]}` : where;
+};
 
 // How to allow camera and microphone in Chrome for Android, for a TalkBack user. [PROVISIONAL] check the
 // wording against the demo phone's Chrome.
@@ -122,6 +126,7 @@ export const en: Messages = {
     FLIP: 'Record the back',
     ANALYZING: 'Please wait, analyzing clothes',
     CONFIRM: 'Speak: yes or no',
+    ASK_MORE: 'Speak: more clothes?',
     RECOMMEND: 'Please wait, preparing a suggestion',
     LOCATE: 'Next item',
     LABEL: 'Take a photo of the label',
@@ -165,6 +170,7 @@ export const en: Messages = {
     FLIP: 'Turn every item over where it lies and tap for the second recording. To skip it, press and hold and say "skip".',
     ANALYZING: 'Analyzing the clothes, one moment.',
     CONFIRM: 'Tap and say "yes" if the list is right, or "no" to record again.',
+    ASK_MORE: 'Tap and say "yes" to photograph your other clothes too, or "no" and I will choose from these.',
     RECOMMEND: 'Preparing the suggestion, one moment.',
     LOCATE: 'Tap for the next item. Press and hold and say "repeat", "end" or "find" and the item.',
     LABEL: 'Hold the care label about a palm away from the camera, in good light, and tap the screen. Say "back" to return to where we were.',
@@ -250,6 +256,8 @@ export const en: Messages = {
   nowhereYet: 'We have not been to any item yet. Say "list" to hear them.',
   guideHere: 'That is it.',
   confirmQuestion: 'Right? Say yes or no.',
+  askMore: 'Do you have more clothes? Say yes or no.',
+  captureMore: 'Lay out the other clothes and tap.',
   yesOrNo: 'Say yes or no.',
   thinking: 'Thinking…',
   recommendation: (items, laidOut) =>

@@ -1,7 +1,16 @@
 # Voice & UX (A)
 
 ## App flow (`flow.ts`: pure transition function; `useVoiceFlow.ts` runs its effects)
-IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → FLIP → ANALYZING → CONFIRM → RECOMMEND → LOCATE → CARE → DONE
+IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → (FLIP) → ANALYZING → CONFIRM → ASK_MORE → (CAPTURE … CONFIRM of
+the next photo) → RECOMMEND → LOCATE → CARE → DONE
+- More clothes, a photo at a time (`MAX_PHOTOS`, 2): after "ναι" to a list, ASK_MORE "Έχεις κι άλλα ρούχα;". "ναι"
+  keeps this photo's garments (`earlier`) and films the next ones with an empty scan memory, so the camera and the
+  analysis never take the new clothes for the old; each photo is analysed on its own (the model never sees all the
+  clothes at once) and its list says only its own garments, with their flaws. Their ids go on after the earlier
+  ones (g4, g5…) and each garment keeps its `photo` (web only). "όχι" (`noMore`) goes to the outfit, chosen from
+  every photo's garments as text; a place then names its photo ("αριστερά της πρώτης φωτογραφίας").
+- The back of the clothes is off for now (`BACK_SIDE = false` in `flow.ts`): the front alone is analysed and
+  nothing is said about the back. The FLIP code and its tests stay, to turn it on again.
 - The first question comes after a welcome that says how to switch the language ("Welcome! If you want to
   proceed in Greek, say Greek."); "Greek" or "English", in any step, switches the voice, the listening and the
   screen (`switchLanguage`; one voice and listener per language in useVoiceFlow).

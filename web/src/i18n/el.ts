@@ -1,5 +1,5 @@
 import type { Category, Condition, Garment, GarmentCare, Iron, WashGroup, Zone } from '../api/client';
-import { aloneOnItsSide, capitalize, joinList, sideOf, type Side } from './format';
+import { aloneOnItsSide, capitalize, joinList, manyPhotos, photoOf, sideOf, type Side } from './format';
 import type { Messages } from './types';
 
 type Noun = {
@@ -99,9 +99,13 @@ const ZONES: Record<Zone, string> = {
 };
 
 const SIDES: Record<Side, string> = { left: 'αριστερά', center: 'στο κέντρο', right: 'δεξιά' };
-/** Where a garment lies: the side alone when no other garment shares it, else the full zone. */
-const place = (item: Garment, laidOut: readonly Garment[]) =>
-  aloneOnItsSide(item, laidOut) ? SIDES[sideOf(item.zone)] : ZONES[item.zone];
+const PHOTOS = ['', 'της πρώτης φωτογραφίας', 'της δεύτερης φωτογραφίας'];
+/** Where a garment lies: the side alone when no other garment shares it, else the full zone; and its photo too
+ * when the garments come from two. */
+const place = (item: Garment, laidOut: readonly Garment[]) => {
+  const where = aloneOnItsSide(item, laidOut) ? SIDES[sideOf(item.zone)] : ZONES[item.zone];
+  return manyPhotos(laidOut) ? `${where} ${PHOTOS[photoOf(item)]}` : where;
+};
 
 // How to allow camera and microphone in Chrome for Android, for a TalkBack user. [PROVISIONAL] check the
 // wording against the demo phone's Chrome.
@@ -167,6 +171,7 @@ export const el: Messages = {
     FLIP: 'Τράβηξε την πίσω πλευρά',
     ANALYZING: 'Περίμενε, αναλύω τα ρούχα',
     CONFIRM: 'Μίλα: ναι ή όχι',
+    ASK_MORE: 'Μίλα: έχεις κι άλλα ρούχα;',
     RECOMMEND: 'Περίμενε, ετοιμάζω πρόταση',
     LOCATE: 'Επόμενο ρούχο',
     LABEL: 'Βγάλε φωτογραφία της ετικέτας',
@@ -209,6 +214,7 @@ export const el: Messages = {
     FLIP: 'Γύρισε κάθε ρούχο από την άλλη πλευρά, στην ίδια θέση, και πάτα για τη δεύτερη λήψη. Αν θες να την προσπεράσεις, κράτα πατημένο και πες «προσπέρασε».',
     ANALYZING: 'Αναλύω τα ρούχα, περίμενε λίγο.',
     CONFIRM: 'Πάτα και πες «ναι» αν η λίστα είναι σωστή ή «όχι» για νέα λήψη. «Λίστα» τα ξαναλέει.',
+    ASK_MORE: 'Πάτα και πες «ναι» για να βγάλουμε και τα άλλα σου ρούχα, ή «όχι» και διαλέγω από αυτά.',
     RECOMMEND: 'Ετοιμάζω την πρόταση, περίμενε λίγο.',
     LOCATE: 'Πάτα για το επόμενο ρούχο. Κράτα πατημένο και πες «επανάλαβε», «τέλος» ή «βρες» και το ρούχο.',
     LABEL: 'Κράτα την ετικέτα του ρούχου περίπου μία παλάμη από την κάμερα, με καλό φως, και πάτα την οθόνη. Πες «πίσω» για να γυρίσεις εκεί που ήμασταν.',
@@ -298,6 +304,8 @@ export const el: Messages = {
   nowhereYet: 'Δεν έχουμε πιάσει ακόμα κάποιο ρούχο. Πες «λίστα» για να τα ακούσεις.',
   guideHere: 'Εκεί είναι.',
   confirmQuestion: 'Σωστά; Πες ναι ή όχι.',
+  askMore: 'Έχεις κι άλλα ρούχα; Πες ναι ή όχι.',
+  captureMore: 'Άπλωσε τα άλλα ρούχα και πάτα.',
   yesOrNo: 'Πες ναι ή όχι.',
   thinking: 'Σκέφτομαι…',
   recommendation: (items, laidOut) =>

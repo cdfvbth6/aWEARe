@@ -255,3 +255,7 @@ updated if shapes changed.
   for the same place in the outfit (a t-shirt for a shirt); a damaged one is never proposed (left out, said so);
   a stained or creased one with none to replace it stays, with "remove the stain / iron it before you wear it";
   when nothing can go out, a general idea for the occasion. At the owner's request. [PROVISIONAL]
+- 2026-09-27: more clothes, a photo at a time, at the owner's request: after the first list "Έχεις κι άλλα ρούχα;", a
+  second photo analysed on its own (never all the clothes in one call, so no mixing up), its own list and flaws,
+  then the outfit from both photos' garments as text; places name their photo. The back of the clothes is off
+  (`BACK_SIDE = false`), the code kept. [PROVISIONAL]

@@ -17,6 +17,7 @@ const STEP_OF: Partial<Record<Phase, Step>> = {
   FLIP: 'scan',
   ANALYZING: 'scan',
   CONFIRM: 'scan',
+  ASK_MORE: 'scan',
   CALL: 'scan',
   RECOMMEND: 'outfit',
   LOCATE: 'find',

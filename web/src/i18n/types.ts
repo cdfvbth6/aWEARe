@@ -70,6 +70,9 @@ export type Messages = {
   inventoryItem: (item: Garment, laidOut: readonly Garment[]) => string;
   frameIssues: Record<FrameIssue, string>;
   confirmQuestion: string;
+  /** After a list: another photo of other clothes (up to MAX_PHOTOS), or choose from these. */
+  askMore: string;
+  captureMore: string;
   yesOrNo: string;
   thinking: string;
   /** The outfit, what to pick and where: "Διάλεξε το πουλόβερ αριστερά, το τζιν στο κέντρο και τα παπούτσια δεξιά." */

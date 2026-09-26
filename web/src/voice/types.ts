@@ -11,6 +11,7 @@ export type Phase =
   | 'FLIP'
   | 'ANALYZING'
   | 'CONFIRM'
+  | 'ASK_MORE'
   | 'RECOMMEND'
   | 'LOCATE'
   | 'LABEL'
