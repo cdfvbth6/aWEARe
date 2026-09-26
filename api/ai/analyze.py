@@ -2,9 +2,10 @@
 
 import base64
 import binascii
+import time
 
-from ai import prompts
-from ai.llm import AiError, Image, complete
+from ai import detector, prompts
+from ai.llm import DEADLINE_S, AiError, Image, complete
 from ai.schemas import LlmAnalysis, analysis_texts, known_numbers, require_language, seen_line, to_detected
 from models import AnalyzeRequest, ErrorCode, Inventory, assign_ids
 
@@ -26,6 +27,7 @@ def decode_image(image_b64: str) -> Image:
 
 
 def analyze_frames(request: AnalyzeRequest) -> Inventory:
+    started = time.monotonic()
     front = [decode_image(frame) for frame in request.images_b64]  # every frame, before the model is called
     back = [decode_image(frame) for frame in request.back_images_b64]
     scan = [decode_image(frame) for frame in request.scan_images_b64]
@@ -35,12 +37,15 @@ def analyze_frames(request: AnalyzeRequest) -> Inventory:
     if scan:
         first = len(front) + len(back) + 1
         frames += f" Frames {first} to {first + len(scan) - 1}: small scan frames, taken while the phone moved."
+    # Version 2: the detector's second opinion on the first frame, inside the same deadline.
+    found = detector.hints(detector.detect(*front[0])) if detector.enabled() else ""
     analysis = complete(
         system=prompts.load("analyze", request.lang),
-        prompt=" ".join(filter(None, [frames, seen_line(request.seen), "List the garments."])),
+        prompt=" ".join(filter(None, [frames, found, seen_line(request.seen), "List the garments."])),
         output=LlmAnalysis,
         effort=EFFORT,
         images=[*front, *back, *scan],
+        deadline_s=DEADLINE_S - (time.monotonic() - started),
         check=lambda result: require_language(request.lang, analysis_texts(result)),
     )
     detected = [to_detected(g, back_seen=bool(back), lang=request.lang) for g in analysis.garments]

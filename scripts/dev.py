@@ -3,6 +3,7 @@
 Starts the api on :8000 and the web on :5173, installs what is missing the first time, and opens Chrome.
 It asks once for the Gemini key and checks it; without one, the app says there is no connection.
 The key is never read from or written to a file here. `--phone` serves HTTPS on the Wi-Fi for a phone instead.
+`--v2` (start-v2.cmd) adds the api4.ai garment detector as a second opinion, asking once for its key too.
 Ctrl+C stops both.
 """
 
@@ -63,32 +64,36 @@ def setup(npm: str) -> str:
     return api_python()
 
 
-def saved_key() -> str:
-    """The key setx saved, for a window opened before it (its environment is older than the key)."""
+def saved_key(name: str = "GEMINI_API_KEY") -> str:
+    """A key setx saved, for a window opened before it (its environment is older than the key)."""
     if os.name != "nt":
         return ""
     import winreg
 
     try:
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment") as key:
-            return str(winreg.QueryValueEx(key, "GEMINI_API_KEY")[0]).strip()
+            return str(winreg.QueryValueEx(key, name)[0]).strip()
     except OSError:
         return ""
 
 
-def ask_key(env: dict[str, str], question: str) -> None:
+def ask_key(env: dict[str, str], question: str, name: str = "GEMINI_API_KEY") -> None:
     """The user pastes the key into this window; on Windows it is kept in the user environment, never in the repo."""
     if not sys.stdin.isatty():
         return
     key = input(question).strip()
     if key:
-        env["GEMINI_API_KEY"] = key
+        env[name] = key
         if os.name == "nt":
-            subprocess.run(["setx", "GEMINI_API_KEY", key], stdout=subprocess.DEVNULL, check=False)
+            subprocess.run(["setx", name, key], stdout=subprocess.DEVNULL, check=False)
 
 
 def start_api(python: str, env: dict[str, str]) -> subprocess.Popen:
-    say("== api: Gemini" if env.get("GEMINI_API_KEY") else "== api: no Gemini key, the app will say there is no connection")
+    say(
+        "== api: Gemini"
+        if env.get("GEMINI_API_KEY")
+        else "== api: no Gemini key, the app will say there is no connection"
+    )
     return subprocess.Popen(
         [python, "-m", "uvicorn", "main:app", "--port", str(API_PORT), "--no-access-log"], cwd=API, env=env
     )
@@ -107,6 +112,7 @@ def ai_status() -> str | None:
 
 def main() -> int:
     phone = "--phone" in sys.argv[1:]
+    v2 = "--v2" in sys.argv[1:]
     npm = shutil.which("npm")
     if not npm:
         say("Node.js is missing: install it from https://nodejs.org, then run this again.")
@@ -114,10 +120,21 @@ def main() -> int:
     python = setup(npm)
 
     env = dict(os.environ)
-    if not env.get("GEMINI_API_KEY", "").strip() and saved_key():
-        env["GEMINI_API_KEY"] = saved_key()
+    for name in ("GEMINI_API_KEY", "API4AI_KEY", "RAPIDAPI_KEY"):
+        if not env.get(name, "").strip() and saved_key(name):
+            env[name] = saved_key(name)
     if not env.get("GEMINI_API_KEY", "").strip():
         ask_key(env, "Gemini key (paste it once and press Enter): ")
+    if v2:
+        env["FASHION_DETECTOR"] = "api4ai"
+        if not (env.get("API4AI_KEY", "").strip() or env.get("RAPIDAPI_KEY", "").strip()):
+            ask_key(env, "api4.ai key from portal.api4.ai (paste it once and press Enter): ", "API4AI_KEY")
+        detector = env.get("API4AI_KEY") or env.get("RAPIDAPI_KEY")
+        say(
+            "== Version 2: the api4.ai detector helps Gemini"
+            if detector
+            else "== Version 2 without an api4.ai key: as version 1"
+        )
     api = start_api(python, env)
     # A key Google refuses is asked for again here, instead of failing later in the middle of the flow.
     while env.get("GEMINI_API_KEY") and (status := ai_status()) in ("invalid_key", "malformed_key", "no_key"):

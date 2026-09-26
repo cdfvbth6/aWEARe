@@ -21,6 +21,7 @@ INVENTORY = load_fixtures().inventory.model_dump(mode="json", exclude_none=True)
 
 def raw_garment(zone: str, category: str = "shirt", score: float = 0.0, color: str = "γαλάζιο", **extra) -> dict:
     return {
+        "cues": ["shirt collar", "button placket"],
         "category": category,
         "color": color,
         "color_family": "blue",
