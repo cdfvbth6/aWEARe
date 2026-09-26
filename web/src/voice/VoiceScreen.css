@@ -131,7 +131,8 @@
   box-shadow:
     0 0 60px rgba(244, 197, 106, 0.35),
     inset 0 -12px 30px rgba(90, 45, 10, 0.35);
-  animation: breathe 5s ease-in-out infinite;
+  /* Once, then still: nothing moves on its own for more than five seconds (WCAG 2.2.2). */
+  animation: breathe 4.5s ease-in-out 1;
 }
 
 .orb-icon {
@@ -163,7 +164,7 @@
 
 .voice[data-mode='listening'] .orb-ring {
   border-color: var(--listen);
-  animation: ripple 1.8s ease-out infinite;
+  animation: ripple 1.8s ease-out 2;
 }
 
 .voice[data-mode='listening'] .orb-ring + .orb-ring {
@@ -176,6 +177,7 @@
   border: 3px solid transparent;
   border-top-color: var(--gold);
   border-right-color: rgba(244, 197, 106, 0.4);
+  /* A loading indicator while nothing can be done: essential, so allowed to turn on (WCAG 2.2.2). */
   animation: spin 1.1s linear infinite;
 }
 
@@ -272,6 +274,12 @@
 .garment[data-outfit] {
   border-color: var(--gold);
   background: var(--gold-soft);
+}
+
+/* In the outfit: a check mark too, not only the colour (WCAG 1.4.1). */
+.garment[data-outfit] .garment-name::after {
+  content: ' ✓';
+  color: var(--gold);
 }
 
 .garment[data-outfit] .garment-number {
