@@ -142,10 +142,17 @@ def test_upstream_timeout_is_a_typed_504(client, replies):
     assert response.json() == {"code": "timeout", "retryable": True}
 
 
-def test_unavailable_upstream_is_retried_once_on_the_fallback_model(client, replies, seen):
-    replies += [AiError(ErrorCode.UPSTREAM_UNAVAILABLE), {"garments": [], "frame_issues": []}]
+def test_a_busy_or_missing_model_hands_over_to_the_next_newest(client, replies, seen):
+    busy, gone = AiError(ErrorCode.UPSTREAM_UNAVAILABLE), AiError(ErrorCode.LLM_FAILED, "404 NOT_FOUND")
+    replies += [busy, gone, {"garments": [], "frame_issues": []}]
     assert client.post("/api/analyze", json={"images_b64": [JPEG]}).json() == {"items": [], "frame_issues": []}
-    assert [call["model"] for call in seen] == [llm.MODEL, llm.FALLBACK_MODEL]
+    assert [call["model"] for call in seen] == [llm.MODEL, *llm.FALLBACK_MODELS[:2]]
+
+
+def test_a_refused_request_is_not_handed_over(client, replies, seen):
+    replies.append(AiError(ErrorCode.LLM_FAILED, "400 INVALID_ARGUMENT"))
+    assert client.post("/api/analyze", json={"images_b64": [JPEG]}).json()["code"] == "llm_failed"
+    assert len(seen) == 1
 
 
 def test_recommend_applies_the_stylist_rules_to_the_proposal(client, replies):
@@ -175,18 +182,37 @@ def test_eval_scores_stains_per_category(monkeypatch, tmp_path):
     from models import Garment
 
     def found(gid, category, level):
-        return Garment(id=gid, category=category, color="μαύρο", color_family="black", pattern="solid",
-                       fabric="cotton", formality=3,
-                       tactile_cue="κουμπιά", zone="center", condition=[], stain={"level": level})
+        return Garment(
+            id=gid,
+            category=category,
+            color="μαύρο",
+            color_family="black",
+            pattern="solid",
+            fabric="cotton",
+            formality=3,
+            tactile_cue="κουμπιά",
+            zone="center",
+            condition=[],
+            stain={"level": level},
+        )
 
     items = [found("g1", "shirt", "likely"), found("g2", "jeans", "none")]
     monkeypatch.setattr(ev, "analyze_frames", lambda _: type("Result", (), {"items": items}))
     monkeypatch.setattr(ev, "FIXTURES", tmp_path)
     (tmp_path / "a.jpg").write_bytes(b"\xff\xd8\xff")
-    labels = {"a.jpg": [{"category": "shirt", "stained": True}, {"category": "shirt", "stained": False},
-                        {"category": "jeans", "stained": True}]}
-    assert ev.score(labels) == {"count_accuracy": 0.0, "category_accuracy": 2 / 3,
-                                "stain_precision": 1.0, "stain_recall": 0.5}
+    labels = {
+        "a.jpg": [
+            {"category": "shirt", "stained": True},
+            {"category": "shirt", "stained": False},
+            {"category": "jeans", "stained": True},
+        ]
+    }
+    assert ev.score(labels) == {
+        "count_accuracy": 0.0,
+        "category_accuracy": 2 / 3,
+        "stain_precision": 1.0,
+        "stain_recall": 0.5,
+    }
 
 
 def test_recommend_passes_the_whole_utterance_with_the_mood(client, monkeypatch):
@@ -212,8 +238,14 @@ def test_care_label_reads_with_the_model_and_validates_frames_first(client, repl
     assert response.json()["code"] == "bad_image"
     assert replies == []  # the bad frame never reached the model
 
+
 def test_live_asks_the_fast_model_without_reasoning(client, replies, seen):
-    replies.append({"garments": [{"category": "shirt", "color": "γαλάζιο", "zone": "center"}], "frame_issues": ["cut_off_left", "cosmic_rays"]})
+    replies.append(
+        {
+            "garments": [{"category": "shirt", "color": "γαλάζιο", "zone": "center"}],
+            "frame_issues": ["cut_off_left", "cosmic_rays"],
+        }
+    )
     body = client.post("/api/live", json={"image_b64": JPEG}).json()
     assert body == {
         "garments": [{"category": "shirt", "name": None, "color": "γαλάζιο", "zone": "center", "seen_as": None}],
@@ -228,7 +260,12 @@ def test_live_keeps_only_numbers_the_web_sent_and_each_once(client, replies):
     garments = [
         {"category": "shirt", "color": "γαλάζιο", "zone": "top-left", "seen_as": 7},  # never named: a new garment
         {"category": "jeans", "color": "σκούρο μπλε", "zone": "center", "seen_as": 1},
-        {"category": "jeans", "color": "μπλε", "zone": "bottom-left", "seen_as": 1},  # the same number twice: the second one is new
+        {
+            "category": "jeans",
+            "color": "μπλε",
+            "zone": "bottom-left",
+            "seen_as": 1,
+        },  # the same number twice: the second one is new
     ]
     replies.append({"garments": garments, "frame_issues": []})
     body = client.post("/api/live", json={"image_b64": JPEG, "seen": named}).json()
@@ -340,7 +377,9 @@ def test_every_output_schema_is_accepted_by_the_sdk():
     from models import CareLabel, LiveView
 
     for output in (LlmAnalysis, LlmProposal, CareLabel, LiveView):
-        types.GenerateContentConfig(response_mime_type="application/json", response_json_schema=output.model_json_schema())
+        types.GenerateContentConfig(
+            response_mime_type="application/json", response_json_schema=output.model_json_schema()
+        )
 
 
 @pytest.mark.parametrize(
@@ -441,11 +480,13 @@ def test_the_first_attempt_leaves_time_for_the_fallback_after_a_short_wait(monke
         llm.complete(system="s", prompt="p", output=LlmProposal, effort="low")
     assert timeouts[0] == round(llm.DEADLINE_S - llm.FALLBACK_RESERVE_S)
     assert timeouts[1] >= llm.MIN_RETRY_S
-    assert waits == [llm.BACKOFF_S]
+    assert waits == [llm.BACKOFF_S] * len(llm.FALLBACK_MODELS)  # every fallback tried, a short wait before each
 
 
 def test_the_defaults_are_the_newest_flash_the_previous_one_and_the_fast_lite(monkeypatch):
-    assert (llm.MODEL, llm.FALLBACK_MODEL, llm.LIVE_MODEL) == ("gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.5-flash-lite")
+    assert (llm.MODEL, llm.LIVE_MODEL) == ("gemini-3.8-flash", "gemini-3.5-flash-lite")
+    assert llm.FALLBACK_MODELS == ["gemini-3.7-flash", "gemini-3.6-flash", "gemini-3.5-flash"]
+    assert llm.TTS_MODEL == "gemini-3.8-flash-tts" and llm.TTS_FALLBACK_MODELS[0] == "gemini-3.8-flash-lite-tts"
 
 
 def test_a_missing_gemini_key_is_a_clear_failure(monkeypatch):
@@ -516,14 +557,18 @@ def test_the_key_hint_shows_only_what_ai_studio_shows(monkeypatch):
 
 
 def test_the_model_sees_the_front_then_the_back_and_says_the_side(client, replies, seen):
-    replies.append({"garments": [raw_garment("center", score=STAIN_LIKELY_FROM, stain_side="back")], "frame_issues": []})
+    replies.append(
+        {"garments": [raw_garment("center", score=STAIN_LIKELY_FROM, stain_side="back")], "frame_issues": []}
+    )
     body = client.post("/api/analyze", json={"images_b64": [JPEG], "back_images_b64": [PNG]}).json()
     assert seen[0]["images"] == [("image/jpeg", JPEG), ("image/png", PNG)]
     assert body["items"][0]["stain"]["side"] == "back"
 
 
 def test_without_the_back_no_stain_can_be_on_the_back(client, replies):
-    replies.append({"garments": [raw_garment("center", score=STAIN_LIKELY_FROM, stain_side="back")], "frame_issues": []})
+    replies.append(
+        {"garments": [raw_garment("center", score=STAIN_LIKELY_FROM, stain_side="back")], "frame_issues": []}
+    )
     body = client.post("/api/analyze", json={"images_b64": [JPEG]}).json()
     assert body["items"][0]["stain"]["side"] == "front"
 
@@ -533,11 +578,16 @@ def test_garments_named_while_filming_keep_their_numbers(client, replies, seen):
         {"number": 1, "category": "jeans", "color": "σκούρο μπλε"},
         {"number": 2, "category": "shoes", "color": "λευκά"},
     ]
-    replies.append({"garments": [
-        raw_garment("top-left", "tshirt"),  # new: after the named ones, whatever its zone
-        raw_garment("bottom-right", "shoes", seen_as=2),
-        raw_garment("center", "jeans", seen_as=1),
-    ], "frame_issues": []})
+    replies.append(
+        {
+            "garments": [
+                raw_garment("top-left", "tshirt"),  # new: after the named ones, whatever its zone
+                raw_garment("bottom-right", "shoes", seen_as=2),
+                raw_garment("center", "jeans", seen_as=1),
+            ],
+            "frame_issues": [],
+        }
+    )
     body = client.post("/api/analyze", json={"images_b64": [JPEG], "scan_images_b64": [PNG], "seen": named}).json()
     assert [(g["id"], g["category"]) for g in body["items"]] == [("g1", "jeans"), ("g2", "shoes"), ("g3", "tshirt")]
     assert "seen_as" not in body["items"][0]
@@ -553,11 +603,15 @@ def test_a_garment_without_a_stain_has_no_side(client, replies):
 def test_a_stain_always_comes_with_a_tip(client, replies):
     from ai.schemas import FALLBACK_TIP
 
-    replies.append({"garments": [
-        raw_garment("top-left", score=STAIN_LIKELY_FROM),  # the model gave no tip
-        raw_garment("top-right", score=STAIN_LIKELY_FROM, cleaning_tip="Κρύο νερό από την ανάποδη."),
-        raw_garment("center", score=0.0, cleaning_tip="Τίποτα."),  # no stain, no tip
-    ], "frame_issues": []})
+    replies.append(
+        {
+            "garments": [
+                raw_garment("top-left", score=STAIN_LIKELY_FROM),  # the model gave no tip
+                raw_garment("top-right", score=STAIN_LIKELY_FROM, cleaning_tip="Κρύο νερό από την ανάποδη."),
+                raw_garment("center", score=0.0, cleaning_tip="Τίποτα."),  # no stain, no tip
+            ],
+            "frame_issues": [],
+        }
+    )
     items = client.post("/api/analyze", json={"images_b64": [JPEG], "lang": "el"}).json()["items"]
     assert [g.get("cleaning_tip") for g in items] == [FALLBACK_TIP["el"], "Κρύο νερό από την ανάποδη.", None]
-

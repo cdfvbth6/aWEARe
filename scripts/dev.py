@@ -3,7 +3,7 @@
 Starts the api on :8000 and the web on :5173, installs what is missing the first time, and opens Chrome.
 It asks once for the Gemini key and checks it; without one, the app says there is no connection.
 The key is never read from or written to a file here. `--phone` serves HTTPS on the Wi-Fi for a phone instead.
-`--v2` (start-v2.cmd) adds the api4.ai garment detector as a second opinion, asking once for its key too.
+`--key` asks for a new Gemini key (another account). `--v2` (start-v2.cmd) adds the api4.ai garment detector as a second opinion, asking once for its key too.
 Ctrl+C stops both.
 """
 
@@ -113,6 +113,7 @@ def ai_status() -> str | None:
 def main() -> int:
     phone = "--phone" in sys.argv[1:]
     v2 = "--v2" in sys.argv[1:]
+    new_key = "--key" in sys.argv[1:]  # another account: asks for its key and keeps it instead of the old one
     npm = shutil.which("npm")
     if not npm:
         say("Node.js is missing: install it from https://nodejs.org, then run this again.")
@@ -123,7 +124,7 @@ def main() -> int:
     for name in ("GEMINI_API_KEY", "API4AI_KEY", "RAPIDAPI_KEY"):
         if not env.get(name, "").strip() and saved_key(name):
             env[name] = saved_key(name)
-    if not env.get("GEMINI_API_KEY", "").strip():
+    if new_key or not env.get("GEMINI_API_KEY", "").strip():
         ask_key(env, "Gemini key (paste it once and press Enter): ")
     if v2:
         env["FASHION_DETECTOR"] = "api4ai"

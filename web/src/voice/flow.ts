@@ -171,6 +171,8 @@ export type Transition = { state: FlowState; effects: Effect[] };
 // "call" before "help": "βοήθεια από άνθρωπο" asks for a person.
 const GLOBAL_COMMANDS: readonly Command[] = [
   'end',
+  'greek',
+  'english',
   'call',
   'stain',
   // Before "label": "πλύσιμο" is about the clothes seen, not one label.
@@ -385,8 +387,21 @@ function start(state: FlowState): Transition {
   return { state: next, effects: [...effects, { type: 'requestAccess' }] };
 }
 
+/** The first question of a session, after the welcome that says how to switch the language. */
 function askOccasion(state: FlowState, ...before: Effect[]): Transition {
-  return prompt({ ...state, phase: 'ASK_OCCASION' }, [strings(state.lang).askOccasion], ...before);
+  const s = strings(state.lang);
+  return prompt({ ...state, phase: 'ASK_OCCASION' }, [s.welcome, s.askOccasion], ...before);
+}
+
+/**
+ * "Greek" or "English": the whole app goes on in that language, voice, listening and screen. At the first
+ * question it is asked again in the new language; anywhere else what to do in this step.
+ */
+function switchLanguage(state: FlowState, lang: Lang): Transition {
+  const next: FlowState = { ...state, lang };
+  const s = strings(lang);
+  if (state.phase === 'ASK_OCCASION') return prompt(next, [s.askOccasion], STOP_SPEECH);
+  return prompt(next, [s.help[state.phase]], STOP_SPEECH);
 }
 
 /**
@@ -686,6 +701,9 @@ function onHeard(state: FlowState, alternatives: string[]): Transition {
   switch (command) {
     case 'end':
       return finish(state, s.goodbye);
+    case 'greek':
+    case 'english':
+      return switchLanguage(state, command === 'greek' ? 'el' : 'en');
     case 'repeat':
       return note(state, state.lastSpoken.length ? state.lastSpoken : [s.help[state.phase]]);
     case 'help':

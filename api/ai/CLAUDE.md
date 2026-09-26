@@ -14,8 +14,10 @@
   a typed error; the log keeps only the status, never Google's message. The first attempt leaves
   `FALLBACK_RESERVE_S` of the deadline for that retry, since a busy model can hang until the deadline. The
   deadline declared to Gemini is at least 10 s (a shorter one is a 400); how long we wait stays our own.
-- `llm.synthesize`: the app's voice, `LLM_TTS_MODEL` (`gemini-3.8-flash-tts`), and `LLM_TTS_FALLBACK_MODEL`
-  (`gemini-3.8-flash-lite-tts`) when it is busy (each has its own daily limit), with the prebuilt voice
+- Model chains: a busy (rate or daily limit) or missing (404) model hands over to the next newest, while time
+  allows: `FALLBACK_MODELS` (3.7, 3.6, 3.5 Flash) after `MODEL`, `TTS_FALLBACK_MODELS` after `TTS_MODEL`; each
+  model has its own limits. A refused request (400) is not handed over.
+- `llm.synthesize`: the app's voice, `LLM_TTS_MODEL` (`gemini-3.8-flash-tts`), then `LLM_TTS_FALLBACK_MODELS`, with the prebuilt voice
   `LLM_VOICE` (Sulafat, warm); the text alone goes to the model (an instruction before it was read aloud too),
   raw PCM becomes WAV and the silence around the speech is cut. Its rate limit is about ten calls a minute.
 - `schemas.py`: what the model returns (`LlmAnalysis`, `LlmProposal`), the stain thresholds (defined

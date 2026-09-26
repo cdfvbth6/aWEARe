@@ -38,8 +38,17 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang, reader = false) {
   const depsRef = useRef(deps);
   depsRef.current = deps;
 
-  const io = useRef<ReturnType<typeof createIo> | null>(null);
-  io.current ??= createIo(lang, deps.voice);
+  /** Voice, listening and earcons per language, made when that language is first used ("Greek", "English"). */
+  const ios = useRef(new Map<Lang, ReturnType<typeof createIo>>());
+  const ioFor = useCallback((l: Lang) => {
+    let io = ios.current.get(l);
+    if (!io) {
+      io = createIo(l, depsRef.current.voice);
+      ios.current.set(l, io);
+    }
+    return io;
+  }, []);
+  ioFor(lang);
   /** The running capture; aborted as soon as the flow stops capturing, so the camera never stays on. */
   const filming = useRef<AbortController | null>(null);
   /** The running hand guidance in LOCATE; aborted on the next item or when guidance ends. */
@@ -75,7 +84,7 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang, reader = false) {
 
   const run = useCallback(
     (effect: Effect) => {
-      const { speaker, listener, earcons, fixed } = io.current!;
+      const { speaker, listener, earcons, fixed } = ioFor(stateRef.current.lang);
       const api = depsRef.current;
       switch (effect.type) {
         case 'speak':
@@ -87,7 +96,8 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang, reader = false) {
           if (!reader) speaker.prepare?.(effect.texts);
           break;
         case 'stopSpeech':
-          speaker.cancel();
+          // Every language's voice: after a switch, the old one may still be speaking.
+          ios.current.forEach((io) => io.speaker.cancel());
           break;
         case 'setRate':
           speaker.setRate(effect.rate);
@@ -108,7 +118,7 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang, reader = false) {
           );
           break;
         case 'stopListening':
-          listener.abort();
+          ios.current.forEach((io) => io.listener.abort());
           break;
         case 'capture':
           startCamera((signal) =>
@@ -239,9 +249,9 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang, reader = false) {
   const busy = isBusy(state);
   useEffect(() => {
     if (!busy) return;
-    const id = setInterval(() => io.current!.earcons.play('working'), WORKING_TICK_MS);
+    const id = setInterval(() => ioFor(stateRef.current.lang).earcons.play('working'), WORKING_TICK_MS);
     return () => clearInterval(id);
-  }, [busy]);
+  }, [busy, ioFor]);
 
   // Know the permission before the first tap, so a user who already allowed it is never asked again.
   useEffect(() => depsRef.current.watchAccess((access) => dispatch({ type: 'ACCESS_STATE', access })), [dispatch]);
@@ -280,18 +290,20 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang, reader = false) {
     const warning =
       state.phase === 'DONE'
         ? undefined
-        : setTimeout(() => run({ type: 'speak', texts: [strings(lang).timeoutWarning] }), IDLE_TIMEOUT_MS - IDLE_WARNING_MS);
+        : setTimeout(() => run({ type: 'speak', texts: [strings(stateRef.current.lang).timeoutWarning] }), IDLE_TIMEOUT_MS - IDLE_WARNING_MS);
     const id = setTimeout(() => dispatch({ type: 'IDLE_TIMEOUT' }), IDLE_TIMEOUT_MS);
     return () => {
       clearTimeout(warning);
       clearTimeout(id);
     };
-  }, [state, dispatch, run, lang]);
+  }, [state, dispatch, run]);
 
   useEffect(
     () => () => {
-      io.current?.speaker.cancel();
-      io.current?.listener.abort();
+      ios.current.forEach((io) => {
+        io.speaker.cancel();
+        io.listener.abort();
+      });
       filming.current?.abort();
       guiding.current?.abort();
       pointing.current?.abort();

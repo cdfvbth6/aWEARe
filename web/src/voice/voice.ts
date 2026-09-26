@@ -136,6 +136,7 @@ export function createVoice(
 /** What the app says often, whatever the clothes: ready before the first tap needs it. */
 export function fixedPhrases(s: Messages): string[] {
   return [
+    s.welcome,
     s.accessPrompt,
     s.accessDenied,
     s.noCamera,

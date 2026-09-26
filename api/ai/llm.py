@@ -26,18 +26,28 @@ from logs import log_model_call
 from models import AiStatus, ErrorCode, Lang
 
 T = TypeVar("T", bound=BaseModel)
+
+
+def _models(name: str, default: str) -> list[str]:
+    return [m.strip() for m in os.getenv(name, default).split(",") if m.strip()]
+
+
 Image = tuple[str, str]  # (media type, base64 data)
 
 # The newest stable Flash sees garments and stains best; the previous one takes over when it is busy. A view
 # that arrives late is useless, so live is the fastest model. [PROVISIONAL]
 MODEL = os.getenv("LLM_MODEL", "gemini-3.8-flash")
-FALLBACK_MODEL = os.getenv("LLM_FALLBACK_MODEL", "gemini-3.7-flash")
+# When a model is busy (its rate or daily limit) or gone, the next newest takes over, as long as time allows:
+# every current stable Flash, newest first. Comma-separated in the env.
+FALLBACK_MODELS = _models("LLM_FALLBACK_MODELS", "gemini-3.7-flash,gemini-3.6-flash,gemini-3.5-flash")
 LIVE_MODEL = os.getenv("LLM_LIVE_MODEL", "gemini-3.5-flash-lite")
 # The app's voice (/api/speak): Gemini's speech model, instead of the browser's robotic one. Each speech model has
 # its own daily limit (the lite one ran out in a day of testing), so a busy one hands over to the other.
 # [PROVISIONAL] voice and models, by ear on the demo phone.
 TTS_MODEL = os.getenv("LLM_TTS_MODEL", "gemini-3.8-flash-tts")
-TTS_FALLBACK_MODEL = os.getenv("LLM_TTS_FALLBACK_MODEL", "gemini-3.8-flash-lite-tts")
+TTS_FALLBACK_MODELS = _models(
+    "LLM_TTS_FALLBACK_MODELS", "gemini-3.8-flash-lite-tts,gemini-2.5-flash-preview-tts,gemini-3.1-flash-tts-preview"
+)
 VOICE = os.getenv("LLM_VOICE", "Sulafat")  # "warm", one of Gemini's prebuilt voices
 TTS_TIMEOUT_S = 10.0
 LANGUAGE_CODES = {"el": "el-GR", "en": "en-US"}
@@ -86,21 +96,24 @@ def complete(
     deadline_s: float = DEADLINE_S,
     retry: bool = True,
 ) -> T:
-    """One structured answer, validated against `output` and `check`, retried once within `deadline_s`
-    unless `retry` is False. A retry after a busy upstream goes to FALLBACK_MODEL.
+    """One structured answer, validated against `output` and `check`, within `deadline_s`. With `retry`, an
+    invalid answer is asked again once, and a busy or missing model hands over to the next of FALLBACK_MODELS.
 
     `effort` ("low", "medium", "high") sets the thinking level where the model takes one; None leaves it to
     the model, for the fast live view, whose images also go at the default resolution.
     """
     deadline = time.monotonic() + deadline_s
     failure = ErrorCode.LLM_INVALID_JSON
-    attempts = 2 if retry else 1
-    for attempt in range(attempts):
+    fallbacks = list(FALLBACK_MODELS) if retry else []
+    asked_again = not retry  # an invalid answer is asked again once
+    attempt = 0
+    while True:
         remaining = deadline - time.monotonic()
         if attempt and remaining < MIN_RETRY_S:
             break
+        attempt += 1
         started, outcome = time.monotonic(), "ok"
-        timeout = remaining - FALLBACK_RESERVE_S if retry and not attempt else remaining
+        timeout = remaining - FALLBACK_RESERVE_S if retry and attempt == 1 else remaining
         try:
             result = _call(system, prompt, output, model, effort, images, timeout)
             if check:
@@ -108,16 +121,24 @@ def complete(
             return result
         except InvalidOutput:
             outcome, failure = "invalid_output", ErrorCode.LLM_INVALID_JSON
+            if asked_again:
+                break
+            asked_again = True
+            continue
         except AiError as error:
             outcome, failure = f"{error.code.value} {error.upstream}".rstrip(), error.code
-            if error.code != ErrorCode.UPSTREAM_UNAVAILABLE:
+            if not _hand_over(error) or not fallbacks:
                 raise
         finally:
             log_model_call(model, outcome, (time.monotonic() - started) * 1000)
-        if failure == ErrorCode.UPSTREAM_UNAVAILABLE and attempt + 1 < attempts:
-            model = FALLBACK_MODEL
-            _sleep(max(0.0, min(BACKOFF_S, deadline - time.monotonic() - MIN_RETRY_S)))
+        model = fallbacks.pop(0)
+        _sleep(max(0.0, min(BACKOFF_S, deadline - time.monotonic() - MIN_RETRY_S)))
     raise AiError(failure)
+
+
+def _hand_over(error: AiError) -> bool:
+    """Worth another model: this one is busy (rate or daily limit, overload) or gone (404: retired, renamed)."""
+    return error.code == ErrorCode.UPSTREAM_UNAVAILABLE or error.upstream.startswith("404")
 
 
 def _call(
@@ -237,12 +258,14 @@ def _call_gemini(
 def synthesize(text: str, lang: Lang) -> bytes:
     """One utterance in Gemini's voice, as a WAV file in memory; the other speech model when the first is busy
     (its rate or daily limit). The text is never logged."""
-    try:
-        return _synthesize(TTS_MODEL, text, lang)
-    except AiError as error:
-        if error.code != ErrorCode.UPSTREAM_UNAVAILABLE:
-            raise
-        return _synthesize(TTS_FALLBACK_MODEL, text, lang)
+    models = [TTS_MODEL, *TTS_FALLBACK_MODELS]
+    for model in models[:-1]:
+        try:
+            return _synthesize(model, text, lang)
+        except AiError as error:
+            if not _hand_over(error):
+                raise
+    return _synthesize(models[-1], text, lang)
 
 
 def _synthesize(model: str, text: str, lang: Lang) -> bytes:

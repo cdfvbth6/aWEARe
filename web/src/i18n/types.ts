@@ -41,6 +41,8 @@ export type Messages = {
   accessPrompt: string;
   /** Camera and microphone refused: how to allow them. */
   accessDenied: string;
+  /** Said once, before the first question: how to switch to the other language. */
+  welcome: string;
   askOccasion: string;
   askPlace: string;
   weatherSummary: (weather: Weather) => string;

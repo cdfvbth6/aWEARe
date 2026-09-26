@@ -14,6 +14,9 @@ For the real model, put your own Gemini key in your computer's environment once,
 - Windows (PowerShell): `setx GEMINI_API_KEY "your key"`, then open a new window.
 - Mac or Linux: add `export GEMINI_API_KEY="your key"` to `~/.zshrc` or `~/.bashrc`.
 
+Another account's key: `start.cmd --key` (or `python scripts/dev.py --key`) asks for it and keeps it instead.
+On Vercel: project a-wea-re-api, Settings, Environment Variables, change `GEMINI_API_KEY`, then Redeploy.
+
 On a phone: `python scripts/dev.py --phone`, then open the `https://` Network address it prints, on the same Wi-Fi.
 
 ## Deploying (read before you push)

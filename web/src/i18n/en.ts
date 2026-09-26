@@ -178,6 +178,8 @@ export const en: Messages = {
   commands: {
     end: ['end', 'quit', 'exit', 'goodbye', 'finish'],
     repeat: ['repeat', 'again', 'say again', 'say that again', 'what'],
+    greek: ['greek', 'in greek', 'greek please', 'ελληνικά'],
+    english: ['english', 'in english'],
     help: ['help', 'what do i do'],
     stop: ['stop', 'quiet', 'be quiet', 'silence'],
     slower: ['slower', 'slow down', 'more slowly'],
@@ -200,6 +202,7 @@ export const en: Messages = {
 
   accessPrompt: 'Your phone will ask for the camera and microphone: choose allow.',
   accessDenied: `I have no access to the camera and microphone. ${ALLOW_STEPS}`,
+  welcome: 'Welcome! If you want to proceed in Greek, say Greek.',
   askOccasion: 'What are you dressing for? Tap and tell me.',
   askPlace: 'Which city are you going to? Or say "skip".',
   weatherSummary: (w) => `${w.place}: ${w.min_c} to ${w.max_c} degrees.`,

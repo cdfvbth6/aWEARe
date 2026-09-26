@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { el } from '../i18n/el';
+import { en } from '../i18n/en';
 import { initialState, isBusy, transition, type Effect, type FlowEvent, type FlowState } from './flow';
 import { DEFAULT_RATE } from './rate';
 import { DEMO_CARE_PLAN, DEMO_INVENTORY, DEMO_RECOMMENDATION } from './testData';
@@ -41,10 +42,23 @@ const toLocate: FlowEvent[] = [
 ];
 
 describe('happy path', () => {
+  it('welcomes in English and says how to go on in Greek; "Greek" switches the whole app', () => {
+    const english = initialState('en', { seq: 0, rate: DEFAULT_RATE, access: 'granted' });
+    const asked = run([TAP], english);
+    expect(spoken(asked.effects)).toEqual([en.welcome, en.askOccasion]);
+    expect(en.welcome).toBe('Welcome! If you want to proceed in Greek, say Greek.');
+    const greek = run([TAP, heard('Greek')], asked.state);
+    expect(greek.state.lang).toBe('el');
+    expect(greek.state.phase).toBe('ASK_OCCASION');
+    expect(spoken(greek.effects)).toEqual([el.askOccasion]);
+    const back = run([{ type: 'LONG_PRESS' }, heard('English')], greek.state);
+    expect(back.state.lang).toBe('en');
+  });
+
   it('first tap asks for the occasion', () => {
     const { state, effects } = run([TAP]);
     expect(state.phase).toBe('ASK_OCCASION');
-    expect(spoken(effects)).toEqual([el.askOccasion]);
+    expect(spoken(effects)).toEqual([el.welcome, el.askOccasion]);
   });
 
   it('a tap in ASK_OCCASION opens the mic and stops TTS first', () => {
@@ -447,7 +461,7 @@ describe('access', () => {
     const { state, effects } = run([TAP, { type: 'ACCESS_RESULT', granted: true }], unknown);
     expect(state.phase).toBe('ASK_OCCASION');
     expect(state.access).toBe('granted');
-    expect(spoken(effects)).toEqual([el.askOccasion]);
+    expect(spoken(effects)).toEqual([el.welcome, el.askOccasion]);
   });
 
   it('refused: says how to allow it, and a tap asks the browser again', () => {
@@ -478,7 +492,7 @@ describe('access', () => {
       unknown,
     );
     expect(state.phase).toBe('ASK_OCCASION');
-    expect(spoken(effects)).toEqual([el.askOccasion]);
+    expect(spoken(effects)).toEqual([el.welcome, el.askOccasion]);
   });
 
   it('already allowed: never asks, even after "τέλος" wipes the session', () => {

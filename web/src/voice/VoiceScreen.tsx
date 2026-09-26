@@ -18,8 +18,8 @@ const isActivation = (key: string) => key === 'Enter' || key === ' ';
  * 2.5.3). After it, for screen readers, ReaderView; over it, for the people around, the Stage.
  */
 export function VoiceScreen({ deps, lang, reader }: Props) {
-  const s = strings(lang);
   const { state, live, said, tap, longPress } = useVoiceFlow(deps, lang, reader);
+  const s = strings(state.lang); // "Greek" or "English" switches it
   const timer = useRef<number | undefined>(undefined);
   const longPressed = useRef(false);
   /** When a key ended a press: the click the browser may add right after is not a second tap. */
@@ -76,8 +76,8 @@ export function VoiceScreen({ deps, lang, reader }: Props) {
         }}
       />
 
-      <ReaderView state={state} live={live} said={said} lang={lang} reader={reader} />
-      <Stage state={state} label={label} live={live} lang={lang} />
+      <ReaderView state={state} live={live} said={said} lang={state.lang} reader={reader} />
+      <Stage state={state} label={label} live={live} lang={state.lang} />
     </main>
   );
 }

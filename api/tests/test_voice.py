@@ -118,5 +118,5 @@ def test_a_busy_speech_model_hands_over_to_the_other(monkeypatch):
 
     monkeypatch.setattr(llm, "_gemini_client", type("Client", (), {"models": Busy()})())
     assert llm.synthesize("Ναι.", "el")[:4] == b"RIFF"
-    assert calls == [llm.TTS_MODEL, llm.TTS_FALLBACK_MODEL]
+    assert calls == [llm.TTS_MODEL, llm.TTS_FALLBACK_MODELS[0]]
 

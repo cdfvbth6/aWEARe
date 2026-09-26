@@ -2,6 +2,9 @@
 
 ## App flow (`flow.ts`: pure transition function; `useVoiceFlow.ts` runs its effects)
 IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → FLIP → ANALYZING → CONFIRM → RECOMMEND → LOCATE → CARE → DONE
+- The first question comes after a welcome that says how to switch the language ("Welcome! If you want to
+  proceed in Greek, say Greek."); "Greek" or "English", in any step, switches the voice, the listening and the
+  screen (`switchLanguage`; one voice and listener per language in useVoiceFlow).
 - ASK_PLACE: "σε ποια πόλη πας σήμερα"; the words go to `/api/recommend` as `place` for the weather,
   "παράλειψη" skips it. The recommendation then starts with the day's weather (`weatherSummary`), or says it
   was not found.
