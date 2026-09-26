@@ -216,7 +216,13 @@ updated if shapes changed.
   opening, collar, lapels, knit, denim, fly, leg length), written before the category, and the analyze prompt
   has a guide per category built on the Fashionpedia ontology's parts. Version 2 (`start-v2.cmd`): the
   api4.ai Fashion detector gives Gemini a second opinion on the first frame; off unless switched on. [PROVISIONAL]
-- 2026-09-26: contract v0.22, holes and tears, since a sock with a hole went unnoticed in the team's test:
+- 2026-09-26: our MediaPipe stain detector also looks at the analysis photos, on the phone, and its marks go to
+  the model as spots to check (contract v0.22 `stain_marks`), at the owner's request: before, it ran only on
+  "βρες τον λεκέ". The model decides. [PROVISIONAL]
+- 2026-09-26: Gemini judges the whole photo on its own; MediaPipe is only extra protection, at the owner's
+  request. Its marks come after the model's own judgment, as a last check, and a very sure mark on a garment the
+  model called unstained makes it "πιθανός λεκές", never more. [PROVISIONAL]
+- 2026-09-26: contract v0.23, holes and tears, since a sock with a hole went unnoticed in the team's test:
   `Garment.damage` says what and where ("τρύπα στη φτέρνα"), the list says it at once with "better not wear it",
   and the stylist rules put damage before any stain: a damaged garment gives way to an undamaged one of its kind,
   a damaged accessory, pair of socks or tights stays out, said so, and a main garment with no other stays with a

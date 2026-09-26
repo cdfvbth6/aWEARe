@@ -18,6 +18,7 @@ from models import (
     SeenGarment,
     Stain,
     StainLevel,
+    StainMark,
     StainSide,
     Wear,
 )
@@ -25,6 +26,10 @@ from models import (
 # Raw score → spoken level. The only definition of these thresholds [PROVISIONAL]: tune them with eval.py.
 STAIN_POSSIBLE_FROM = 0.35
 STAIN_LIKELY_FROM = 0.7
+# A mark of our on-device stain detector this sure is a safety net: where the model saw no stain on the one garment
+# lying in that zone, it becomes a possible stain. Never more than possible, and never less than what the model
+# saw. [PROVISIONAL] tune with eval_stain once we have our own photos.
+STAIN_MARK_SURE_FROM = 0.8
 # Said for a stain the model gave no tip for (8 in 11 in the first stain eval): right for any stain on any fabric.
 FALLBACK_TIP: dict[Lang, str] = {
     "el": "Πριν το πλύσιμο, ταμπόναρε απαλά τον λεκέ με ένα πανί και κρύο νερό, χωρίς να τον τρίψεις.",
@@ -113,6 +118,23 @@ def to_detected(garment: LlmGarment, back_seen: bool, lang: Lang) -> DetectedGar
         ),
         cleaning_tip=(garment.cleaning_tip.strip() or FALLBACK_TIP[lang]) if stained else None,
     )
+
+
+def apply_marks(
+    garments: list[DetectedGarment], marks: list[StainMark], back_seen: bool, lang: Lang
+) -> list[DetectedGarment]:
+    """The safety net after the model's own judgment: a sure mark on the only garment in its zone, which the model
+    judged unstained, makes it a possible stain ("πιθανός λεκές"). A zone with two garments is left alone."""
+    result = list(garments)
+    for mark in marks:
+        if mark.score < STAIN_MARK_SURE_FROM or (mark.side == StainSide.BACK and not back_seen):
+            continue
+        here = [i for i, g in enumerate(result) if g.zone == mark.zone]
+        if len(here) == 1 and result[here[0]].stain.level == StainLevel.NONE:
+            result[here[0]] = result[here[0]].model_copy(
+                update={"stain": Stain(level=StainLevel.POSSIBLE, side=mark.side), "cleaning_tip": FALLBACK_TIP[lang]}
+            )
+    return result
 
 
 _LATIN = re.compile(r"[A-Za-z]")

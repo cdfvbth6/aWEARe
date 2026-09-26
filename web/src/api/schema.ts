@@ -171,6 +171,8 @@ export interface components {
             scan_images_b64?: string[];
             /** Seen */
             seen?: components["schemas"]["SeenGarment"][];
+            /** Stain Marks */
+            stain_marks?: components["schemas"]["StainMark"][];
         };
         /**
          * ApiError
@@ -548,6 +550,21 @@ export interface components {
          * @enum {string}
          */
         StainLevel: "none" | "possible" | "likely";
+        /**
+         * StainMark
+         * @description A stain our own detector (MediaPipe, on the phone) marked on the first frame of a side. A hint for the model,
+         *     which decides: the detector is often wrong, and misses faint stains.
+         */
+        StainMark: {
+            side: components["schemas"]["StainSide"];
+            /** @description where the mark is, on the first frame of that side */
+            zone: components["schemas"]["Zone"];
+            /**
+             * Score
+             * @description how sure the detector is
+             */
+            score: number;
+        };
         /** StainRequest */
         StainRequest: {
             /**
