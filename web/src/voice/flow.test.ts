@@ -974,7 +974,7 @@ describe('scan memory', () => {
   });
 
   it('a garment of kind "other" keeps its name in the memory, and the list is not said "from the top left"', () => {
-    const watch = { ...DEMO_INVENTORY.items[0], category: 'other', name: 'ρολόι', color: 'χρυσό' } as const;
+    const watch = { ...DEMO_INVENTORY.items[0], category: 'other', name: 'ρολόι', color: 'χρυσό', stain: { level: 'none' } } as const;
     const inventory: Inventory = { ...DEMO_INVENTORY, items: [watch] };
     const { state, effects } = run([...toAnalyzing, { type: 'ANALYZED', requestId: 1, inventory }]);
     expect(state.seen).toEqual([{ number: 1, category: 'other', name: 'ρολόι', color: 'χρυσό' }]);
