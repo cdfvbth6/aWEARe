@@ -76,12 +76,12 @@ def to_coco(samples: list[StainSample]) -> dict:
 
 
 def export_coco(out: Path, folder: Path = FIXTURES) -> int:
-    """Writes OUT/data/*.jpg and OUT/labels.json, the layout of Model Maker's `Dataset.from_coco_folder` (it reads
-    the images from `data/`). Returns the count."""
+    """Writes OUT/images/*.jpg and OUT/labels.json, the layout Model Maker 0.2.1.4's `Dataset.from_coco_folder`
+    reads (its online guide says data/, but the code reads images/). Returns the count."""
     samples = load(folder)
-    (out / "data").mkdir(parents=True, exist_ok=True)
+    (out / "images").mkdir(parents=True, exist_ok=True)
     for sample in samples:
-        shutil.copy2(folder / sample.image, out / "data" / sample.image)
+        shutil.copy2(folder / sample.image, out / "images" / sample.image)
     (out / "labels.json").write_text(json.dumps(to_coco(samples), ensure_ascii=False, indent=1), encoding="utf-8")
     return len(samples)
 
@@ -89,7 +89,7 @@ def export_coco(out: Path, folder: Path = FIXTURES) -> int:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Export the stain close-ups for training a detector.")
     parser.add_argument("command", choices=["coco"])
-    parser.add_argument("out", type=Path, help="folder to write data/ and labels.json into")
+    parser.add_argument("out", type=Path, help="folder to write images/ and labels.json into")
     args = parser.parse_args()
     count = export_coco(args.out)
     print(f"{count} close-ups exported to {args.out}")  # noqa: T201  command-line report, not a log
