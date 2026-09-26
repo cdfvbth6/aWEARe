@@ -77,11 +77,10 @@ def test_unknown_and_repeated_ids_are_dropped():
     assert outfit[0] == "g2" and outfit.count("g2") == 1 and "g99" not in outfit
 
 
-def test_a_forced_stained_item_gets_a_warning():
+def test_a_forced_stained_item_stays_when_there_is_no_other():
     inventory = Inventory(items=[garment("g1", "shirt", stain="likely"), garment("g2", "jeans")], frame_issues=[])
     result = enforce(inventory, ["g1", "g2"], "", "el", Occasion(2, 4))
-    assert result.outfit == ["g1", "g2"]
-    assert result.warnings and "λεκές" in result.warnings[0]
+    assert result.outfit == ["g1", "g2"]  # the web says its stain with the outfit (outfitNote)
 
 
 def test_formality_alone_never_overrules_the_model():
@@ -278,11 +277,21 @@ def test_rules_outfit_picks_colours_that_go_together():
     assert rules_outfit(inventory, "el", Occasion(2, 4)).outfit == ["g1", "g3"]
 
 
-def test_a_stain_on_the_back_is_said_to_be_there():
-    item = garment("g1", "shirt", stain="likely", color="γαλάζιο")
-    back = item.model_copy(update={"stain": item.stain.model_copy(update={"side": "back"})})
-    assert "πίσω πλευρά" in stylist.stain_warning(back, "el")
-    assert "πίσω" not in stylist.stain_warning(item, "el")
+def test_a_garments_flaws_are_not_said_here_but_by_the_web_with_the_outfit():
+    # The web has the words for each kind of garment (outfitNote); here they came out as "το ρούχο χρώματος μπλε".
+    items = [garment("g1", "shirt", stain="likely"), garment("g2", "jeans", damage="σκίσιμο στο γόνατο")]
+    result = enforce(Inventory(items=items, frame_issues=[]), ["g1", "g2"], "Ταιριάζει.", "el", Occasion(2, 4))
+    assert result.outfit == ["g1", "g2"] and result.warnings == []
+
+
+def test_of_two_identical_garments_the_one_that_needs_no_ironing_and_the_rationale_says_so():
+    items = [garment("g1", "shirt", condition=["wrinkled"]), garment("g2", "shirt"), garment("g3", "jeans")]
+    result = enforce(Inventory(items=items, frame_issues=[]), ["g1", "g3"], "Ταιριάζει.", "el", Occasion(2, 4))
+    assert result.outfit == ["g2", "g3"]
+    assert result.rationale == stylist.RATIONALES["twin_wrinkled"]["el"]
+    alone = [garment("g1", "shirt", condition=["wrinkled"]), garment("g3", "jeans")]
+    kept = enforce(Inventory(items=alone, frame_issues=[]), ["g1", "g3"], "Ταιριάζει.", "el", Occasion(2, 4))
+    assert kept.outfit == ["g1", "g3"] and kept.rationale == "Ταιριάζει."  # no twin: it stays, the web says it
 
 
 def test_pyjamas_never_go_out_for_coffee():
@@ -405,7 +414,7 @@ def test_a_sock_with_a_hole_is_left_out_and_said_so():
     items = [garment("g1", "shirt"), garment("g2", "jeans"), garment("g3", "shoes"), socks]
     result = enforce(Inventory(items=items, frame_issues=[]), ["g1", "g2", "g3", "g4"], "Ταιριάζει.", "el", Occasion(2, 4))
     assert result.outfit == ["g1", "g2", "g3"]
-    assert result.warnings == ["Άφησα έξω το ρούχο χρώματος λευκό: έχει τρύπα στη φτέρνα."]
+    assert result.warnings == ["Άφησα έξω ένα ρούχο με φθορά: τρύπα στη φτέρνα."]
 
 
 def test_a_damaged_garment_gives_way_to_its_twin_and_the_rationale_says_why():
@@ -422,7 +431,6 @@ def test_damage_weighs_more_than_a_stain():
     items.append(garment("g3", "jeans"))
     result = enforce(Inventory(items=items, frame_issues=[]), ["g1", "g3"], "", "el", Occasion(2, 4))
     assert result.outfit == ["g2", "g3"]
-    assert "πιθανός λεκές" in result.warnings[0]
     rules = rules_outfit(Inventory(items=items, frame_issues=[]), "el", Occasion(2, 4))
     assert rules.outfit == ["g2", "g3"]
 
@@ -431,5 +439,5 @@ def test_a_damaged_garment_with_no_other_of_its_kind_stays_with_a_warning():
     items = [garment("g1", "shirt"), garment("g2", "jeans", color="μπλε", damage="σκίσιμο στο γόνατο")]
     result = enforce(Inventory(items=items, frame_issues=[]), ["g1", "g2"], "Ταιριάζει.", "el", Occasion(2, 4))
     assert result.outfit == ["g1", "g2"]
-    assert result.warnings == ["Προσοχή, το ρούχο χρώματος μπλε έχει σκίσιμο στο γόνατο."]
+    assert result.warnings == []  # the web says the tear with the outfit (outfitNote)
 

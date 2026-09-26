@@ -2,9 +2,11 @@
 
 The model proposes an outfit (ai/recommend.py) with its own taste; these rules decide only what must hold:
 - a damaged garment (a hole, a tear) gives way to an undamaged one of the same category, and a stained one to
-  an unstained one (`_flaw`: damage weighs more than any stain); when there is none, a warning, and a damaged
-  accessory, pair of socks or tights, which no outfit needs, is left out and said so;
-- a wrinkled garment gives way to its unwrinkled twin, which looks the same;
+  an unstained one (`_flaw`: damage weighs more than any stain); when there is none it stays, and the web says
+  its flaw with the outfit (`outfitNote` in web/src/i18n/, which has the words for each kind of garment); a
+  damaged accessory, pair of socks or tights, which no outfit needs, is left out and said so here;
+- a wrinkled garment gives way to its unwrinkled twin, which looks the same, and the rationale says why; one
+  with no twin stays, and the web says it may need ironing;
 - one garment per category, and a top gets a bottom, and shoes, when there are any;
 - no clash: at most one patterned garment and one strong colour (neutrals and denim go with anything),
   fixed with another garment of the same category when one is free, said as a warning otherwise;
@@ -31,7 +33,6 @@ from models import (
     Pattern,
     Recommendation,
     StainLevel,
-    StainSide,
     Wear,
     Weather,
 )
@@ -115,6 +116,10 @@ RATIONALES: dict[str, dict[Lang, str]] = {
     "twin_damage": {
         "el": "Από δύο παρόμοια ρούχα διάλεξα αυτό που δεν έχει φθορά.",
         "en": "Of two similar items I chose the one with no damage I can see.",
+    },
+    "twin_wrinkled": {
+        "el": "Από δύο ίδια ρούχα διάλεξα αυτό που δεν θέλει σιδέρωμα.",
+        "en": "Of two identical items I chose the one that needs no ironing.",
     },
     "other_damage": {
         "el": "Ένα ρούχο που είχα διαλέξει έχει φθορά, οπότε το άλλαξα με άλλο της ίδιας κατηγορίας.",
@@ -264,32 +269,16 @@ def _unclash(outfit: list[Garment], inventory: Inventory, occasion: Occasion) ->
     return outfit, repaired
 
 
-def stain_warning(garment: Garment, lang: Lang) -> str:
-    likely = garment.stain.level == StainLevel.LIKELY
-    where = f": {garment.stain.location}" if garment.stain.location else ""
-    back = garment.stain.side == StainSide.BACK
+def left_out_warning(garment: Garment, lang: Lang) -> str:
+    """A damaged accessory, pair of socks or tights the rules left out of the outfit. The flaws of the garments in
+    the outfit are said by the web (`outfitNote`), which has the words for each kind of garment."""
     if lang == "el":
-        on = "στην πίσω πλευρά του ρούχου" if back else "στο ρούχο"
-        return f"Προσοχή, {'λεκές' if likely else 'πιθανός λεκές'} {on} χρώματος {garment.color}{where}."
-    on = "on the back of the" if back else "on the"
-    return f"Note: {'a stain' if likely else 'a possible stain'} {on} {garment.color} item{where}."
-
-
-def damage_warning(garment: Garment, lang: Lang, *, left_out: bool = False) -> str:
-    """Said for a damaged garment in the outfit (there was no other of its kind), or one left out of it."""
-    if lang == "el":
-        if left_out:
-            return f"Άφησα έξω το ρούχο χρώματος {garment.color}: έχει {garment.damage}."
-        return f"Προσοχή, το ρούχο χρώματος {garment.color} έχει {garment.damage}."
-    if left_out:
-        return f"I left out the {garment.color} item: it has {garment.damage}."
-    return f"Note: the {garment.color} item has {garment.damage}."
+        return f"Άφησα έξω ένα ρούχο με φθορά: {garment.damage}."
+    return f"I left out an item with damage: {garment.damage}."
 
 
 def _finish(outfit: list[Garment], rationale: str, lang: Lang, left_out: tuple[Garment, ...] = ()) -> Recommendation:
-    warnings = [damage_warning(g, lang, left_out=True) for g in left_out]
-    warnings += [damage_warning(g, lang) for g in outfit if g.damage]
-    warnings += [stain_warning(g, lang) for g in outfit if g.stain.level != StainLevel.NONE]
+    warnings = [left_out_warning(g, lang) for g in left_out]
     warnings += [CLASH_WARNINGS[kind][lang] for kind in clashes(outfit)]
     return Recommendation(outfit=[g.id for g in outfit], rationale=rationale, warnings=warnings)
 
@@ -318,7 +307,9 @@ def enforce(
             smooth = [
                 g for g in free if _twins(g, garment) and not _wrinkled(g) and g.stain == garment.stain and not g.damage
             ]
-            choice = smooth[0] if smooth else garment
+            if smooth:
+                choice = smooth[0]
+                reason = reason or "twin_wrinkled"
         outfit.append(choice)
     outfit, repaired = _unclash(_complete(outfit, usable, occasion), usable, occasion)
     # No outfit needs an accessory, socks or tights: a damaged one stays out rather than go out with a hole.
@@ -414,8 +405,6 @@ def day_rules(
                 if lang == "el"
                 else f"It will drop to {coldest} degrees, so I added something warm to wear on top."
             )
-            if layer.stain.level != StainLevel.NONE:
-                warnings.append(stain_warning(layer, lang))
         elif coldest <= COOL_EVENING_C and not has_layer:
             gaps.append(Gap(kind=GapKind.WARM_LAYER))
             warnings.append(

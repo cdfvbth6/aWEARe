@@ -83,9 +83,12 @@ empty list.
   stain_location (for example the right sleeve), stain_kind (for example coffee) and always a one-sentence
   cleaning_tip for that kind of stain on that fabric; leave cleaning_tip empty when the score is 0.
 
-- condition: add "wrinkled" when creases are clear enough that it needs ironing, and "inside_out" when
-  you see what belongs inside: exposed seams, a care label, a lining. Only what is clearly visible;
-  leave it empty when unsure. It is spoken to the user when they pick the garment up.
+- condition: add "wrinkled" when it needs ironing: sharp fold lines, or many small creases that break the light
+  across a woven fabric (shirts, blouses, linen, cotton trousers, skirts and dresses), on either side. Not the
+  soft drape of a knit or jersey, not pleats, gathers, ribbing or a crinkled fabric that belong to the design,
+  and not the shadows of how it lies. Add "inside_out" when you see what belongs inside: exposed seams, a care
+  label, a lining. Only what is clearly visible; leave it empty when unsure. The user hears it with the list,
+  with the outfit and when they pick the garment up.
 - damage: a hole, a tear, a burst seam, fraying, a missing button or a broken zip, what and where in a few
   words ("τρύπα στη φτέρνα", "ξήλωμα στη ραφή του μανικιού"). Look for it where clothes wear through: the
   heel and the toes of socks and tights, elbows, knees, cuffs, collars, the crotch, seams, hems and pockets. A

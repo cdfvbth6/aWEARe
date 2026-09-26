@@ -6,9 +6,10 @@ export const VIDEO_IDEAL_WIDTH = 1920;
 export const VIDEO_IDEAL_HEIGHT = 1080;
 
 /**
- * Long edge of the JPEGs sent to the model (analysis, stain close-up, care label), in px. Never upscaled. Claude
- * Sonnet 5 takes up to 2576 px without shrinking (Anthropic's high-resolution tier), so the phone's 1920 px video
- * frame reaches it whole: a small stain is only a few pixels. [PROVISIONAL] see CLAUDE.md here.
+ * Long edge of the JPEGs sent to the model (analysis, stain close-up, care label), in px. Never upscaled. Gemini
+ * sees every image at a fixed token budget (1120 tokens at high media resolution, api/ai/llm.py DETAIL), so more
+ * pixels than it keeps add upload time, not detail; the phone's 1920 px video frame is kept whole since a small
+ * stain is only a few pixels. [PROVISIONAL] compare 1280 and 1920 px with eval_stain, see CLAUDE.md here.
  */
 export const MAX_LONG_EDGE = 1920;
 /** The sharpest frame always goes: when it alone is over its upload budget, the shot is sent at this long edge. */

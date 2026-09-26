@@ -106,6 +106,12 @@ const stainSaid = (item: Garment) => {
   return `${item.stain.level === 'likely' ? 'a stain' : 'a possible stain'}${where ? `, ${where}` : ''}`;
 };
 
+/** What is wrong with a garment, as clauses: "it has a hole at the heel and a stain", "it may need ironing". */
+const flaws = (item: Garment): string[] => {
+  const has = [item.damage ?? '', stainSaid(item)].filter(Boolean);
+  return [...(has.length ? [`it has ${joinList(has, 'and')}`] : []), ...item.condition.map((code) => CONDITIONS[code])];
+};
+
 export const en: Messages = {
   speechLang: 'en-US',
   buttonLabel: {
@@ -144,6 +150,7 @@ export const en: Messages = {
       chip.current && 'the one we are finding',
       chip.damaged && 'is damaged',
       chip.stained && 'may have a stain',
+      chip.wrinkled && 'may need ironing',
     ];
     const name = `${capitalize(garmentName(chip.number))}: the ${chip.color} ${noun(chip).bare}`;
     return `${[name, ...marks.filter(Boolean)].join(', ')}.`;
@@ -219,9 +226,9 @@ export const en: Messages = {
   inventoryIntro: 'Here they are one by one.',
   inventoryItem: (item, n, laidOut) => {
     const where = `${capitalize(garmentName(n))}: ${named(item)}, ${place(item, laidOut)}.`;
-    const stain = stainSaid(item);
-    if (item.damage) return `${where} It has ${item.damage}${stain ? ` and ${stain}` : ''}, so better not wear it.`;
-    return stain ? `${where} It has ${stain}.` : where;
+    const said = flaws(item);
+    if (!said.length) return where;
+    return `${where} ${capitalize(joinList(said, 'and'))}${item.damage ? ', so better not wear it' : ''}.`;
   },
   frameIssues: {
     cut_off_left: 'Note: an item is cut off on the left.',
@@ -327,6 +334,10 @@ export const en: Messages = {
   callUnsupported: 'This browser cannot send the link. Press and hold and say "no" to go on.',
   callJoining: 'Opening the call. Hold the phone above the clothes.',
   allDone: 'That is everything. Have a great day!',
+  outfitNote: (item, laidOut) => {
+    const said = flaws(item);
+    return said.length ? `Note, the ${noun(item).bare} ${place(item, laidOut)}: ${joinList(said, 'and')}.` : null;
+  },
   noOutfit: 'I could not find a matching outfit with these clothes. Tap to try again.',
   failures: {
     bad_request: 'There is no connection.',

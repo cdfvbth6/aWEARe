@@ -126,6 +126,11 @@ const stainSaid = (item: Garment) => {
 /** What "διάλεξε" and "από" take: "το πουλόβερ", "τη φούστα", "τα παπούτσια"; a named "other" by its name. */
 const picked = (item: Garment) =>
   item.category === 'other' && item.name ? item.name : `${noun(item).it} ${noun(item).bare}`;
+/** What is wrong with a garment, as clauses: "έχει τρύπα στη φτέρνα και λεκέ, στο μανίκι", "ίσως θέλει σιδέρωμα". */
+const flaws = (item: Garment): string[] => {
+  const has = [item.damage ?? '', stainSaid(item)].filter(Boolean);
+  return [...(has.length ? [`έχει ${joinList(has, 'και')}`] : []), ...item.condition.map((code) => CONDITIONS[code])];
+};
 /** "τζιν σκούρο μπλε"; a garment of unknown kind by its colour alone: its number already says "ρούχο". */
 const described = (g: { category: Category; name?: string | null; color: string }) =>
   g.category === 'other' && !g.name ? g.color : `${noun(g).bare} ${g.color}`;
@@ -197,6 +202,7 @@ export const el: Messages = {
       chip.current && 'αυτό ψάχνουμε τώρα',
       chip.damaged && 'έχει φθορά',
       chip.stained && 'ίσως έχει λεκέ',
+      chip.wrinkled && 'ίσως θέλει σιδέρωμα',
     ];
     return `${[`${capitalize(garmentName(chip.number))}: ${described(chip)}`, ...marks.filter(Boolean)].join(', ')}.`;
   },
@@ -274,11 +280,12 @@ export const el: Messages = {
   inventoryIntro: 'Σου τα λέω ένα ένα.',
   inventoryItem: (item, n, laidOut) => {
     const where = `${capitalize(garmentName(n))}: ${described(item)}, ${place(item, laidOut)}.`;
-    const stain = stainSaid(item);
-    // Said at once and plainly: the user cannot see the hole, and the outfit never picks the garment.
-    if (item.damage) return `${where} Έχει ${item.damage}${stain ? ` και ${stain}` : ''}, οπότε καλύτερα να μην ${noun(item).it} φορέσεις.`;
-    // A stain is said at once too, hedged when only possible; nothing is said when none is seen.
-    return stain ? `${where} Έχει ${stain}.` : where;
+    // A hole, a stain (hedged when only possible), a need for ironing: said at once, since the user cannot see
+    // them; nothing when none is seen. With a hole, not to wear it: the outfit never picks it.
+    const said = flaws(item);
+    if (!said.length) return where;
+    const advice = item.damage ? `, οπότε καλύτερα να μην ${noun(item).it} φορέσεις` : '';
+    return `${where} ${capitalize(joinList(said, 'και'))}${advice}.`;
   },
   frameIssues: {
     cut_off_left: 'Προσοχή: ένα ρούχο κόβεται αριστερά.',
@@ -387,6 +394,11 @@ export const el: Messages = {
   callUnsupported: 'Αυτός ο browser δεν μπορεί να στείλει τον σύνδεσμο. Κράτα πατημένο και πες «όχι» για να συνεχίσουμε.',
   callJoining: 'Ανοίγω την κλήση. Κράτα το κινητό πάνω από τα ρούχα.',
   allDone: 'Αυτά ήταν όλα. Καλή σου μέρα!',
+  outfitNote: (item, laidOut) => {
+    const said = flaws(item);
+    // "στο πουκάμισο δεξιά: έχει λεκέ", impersonal, so it reads right for "στα παπούτσια" too.
+    return said.length ? `Προσοχή, ${noun(item).at} ${place(item, laidOut)}: ${joinList(said, 'και')}.` : null;
+  },
   noOutfit: 'Δεν βρήκα κατάλληλο σύνολο με αυτά τα ρούχα. Πάτα για να ξαναδοκιμάσουμε.',
   failures: {
     bad_request: 'Δεν υπάρχει σύνδεση.',

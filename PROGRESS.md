@@ -10,56 +10,60 @@ so keep it short: history goes to CHANGELOG.md.
   the Decision log in CLAUDE.md.
 - Every change also gets one line in CHANGELOG.md (use `/progress` in Claude Code).
 
-## Status board (updated 2026-09-25)
+## Status board (updated 2026-09-26)
 | Role | Area | Current task | Branch | State |
 |---|---|---|---|---|
-| A | Voice & UX | Steps 1, 2, 4 built | `main` | Everything in "What is built" below is in main and on Vercel. Next: phone test |
-| B | Camera | Holes and tears (contract v0.22, for A, C, D) | `b/garment-damage` | Built and up to date with main, all checks pass (202 api, 264 web tests), not yet tried with the real model: a sock with a hole passed unnoticed in the team's test. v0.19, sharper frames and washing for stained garments are in main. Next: the sock again, then weather and mood (`b/weather-mood`), phone test with TalkBack |
-| C (same person as A and D, for now) | AI & stylist | Steps 1, 2 built | `main` | Gemini 3.8 Flash (paid key), day rules with gaps, outfit harmony, garment condition, stain cell, care plan in main. Next: a real run once the key is in Vercel |
-| D (same person as A) | Backend | Step 4 built | `main` | Contract v0.21 (7 endpoints) in main and on Vercel; `/api/health` names the deployed commit |
+| A | Voice & UX | Steps 1, 2 built | `main` | Everything in "What is built" below is in main and on Vercel. Next: phone test with TalkBack |
+| B | Camera | Holes and tears (contract v0.23, for A, C, D) | `main` | In main, not yet tried with the real model: a sock with a hole passed unnoticed in the team's test. Next: the sock again, then weather and mood (`b/weather-mood`), phone test with TalkBack |
+| C (same person as A and D, for now) | AI & stylist | Steps 1, 2 built | `main` | Gemini 3.8 Flash (paid key, in Vercel and `start.cmd`), garments told apart by their parts, stains, holes, ironing, outfit rules. Next: our own photos of stained and creased clothes, `eval.py` and `eval_stain` |
+| D (same person as A) | Backend | Step 1 built | `main` | Contract v0.23 (7 endpoints) in main and on Vercel (only `main` deploys); `start.cmd` for the computer |
 
-## What is built (2026-09-25, all in `main` and on Vercel)
+## What is built (2026-09-26, all in `main` and on Vercel)
 The whole flow, in the order the user meets it. Not yet ticked in the Roadmap until the phone test.
 - **Start and permission**: one full-screen button, TalkBack double tap; a spoken permission step before the
   browser asks once for camera and microphone; skipped when already allowed.
-- **Occasion, mood and place**: "δουλειά, κάτι άνετο" (mood with the occasion); then "σε ποια πόλη θα είσαι
+- **Occasion, mood and place**: "δουλειά, κάτι άνετο" (mood with the occasion); then "σε ποια πόλη πας
   σήμερα" for today's weather (Open-Meteo, no key, no location permission), "παράλειψη" skips it.
 - **Filming**: rear camera, a short video with a guided scan (light, tilt, shake) and a live view from a fast
-  model (garment count, cut off, overlap, blur) spoken while filming; up to 4 sharp frames are sent. The
-  screen shows what the camera sees, for sighted people around, whenever the camera is on.
-- **Analysis**: category, colour, pattern, formality, tactile cue, zone, stain level (possible or likely,
-  never "clean"), wrinkled or inside out; the list is read grouped by category, "ναι" or "όχι".
-- **Recommendation**: the model proposes, code decides: occasion formality, the unstained twin, the
-  unwrinkled twin, known ids only; without the model, rules alone. Then the day: today's weather first, a
-  layer for a cool evening, an umbrella for rain, and what the clothes cannot cover ("δεν βλέπω κάτι πιο
-  επίσημο", "δεν βλέπω πανωφόρι") as `gaps`.
-- **Finding each item**: zone, tactile cue and condition ("Ίσως θέλει σιδέρωμα"), then MediaPipe hand
+  model that names each garment as it comes into view and checks the framing; the front, then the back of the
+  clothes. Our MediaPipe stain detector marks the first photo of each side on the phone. The screen shows what
+  the camera sees, for sighted people around.
+- **Analysis** (Gemini 3.8 Flash): the parts that tell a garment apart first (hood, front opening, collar,
+  lapels, knit, denim, leg length), then category, colour, pattern, fabric, formality, tactile cue, zone,
+  stain level (possible or likely, never "clean"; the phone's marks only as a last check and a safety net),
+  holes and tears, wrinkled or inside out. The list is read one by one, by number, with the side ("αριστερά",
+  "στο κέντρο", "δεξιά") and every flaw at once; "ναι" or "όχι".
+- **Recommendation**: the model proposes, code decides: occasion, the undamaged and unstained twin, the one
+  that needs no ironing, one per category, no clash, known ids only; without the model, rules alone. "Διάλεξε
+  το πουλόβερ αριστερά, το τζιν στο κέντρο και τα παπούτσια δεξιά.", then each chosen garment's flaw. Then the
+  day: today's weather, a layer for a cool evening, an umbrella for rain, and what the clothes cannot cover.
+- **Finding each item**: side, tactile cue and condition ("Ίσως θέλει σιδέρωμα"), then MediaPipe hand
   guidance on the phone ("πιο αριστερά" … "εκεί είναι").
-- **Commands from any step**: "επανάλαβε", "βοήθεια", "τέλος", "πιο αργά" / "πιο γρήγορα" (kept), "σταμάτα",
-  "βρες …" / "πού είναι …", vibration next to the earcons.
+- **Commands from any step**: "επανάληψη" (heard even in a noisy room), "βοήθεια", "τέλος", "πιο αργά" / "πιο
+  γρήγορα", "σταμάτα", "βρες …" / "πού είναι …", "ετικέτα", "πλύσιμο", "θέλω άνθρωπο"; vibration next to the
+  earcons. A noisy recording goes on with what was heard.
 - **Care label**: "ετικέτα": close-up, washing temperature and care symbols spoken, back where it was said.
-- **Stain pointing**: "βρες τον λεκέ": hand to the garment, a close-up with a 5 by 5 grid, the model names
-  the cell once, then the fingertip is guided there with a quickening beep, and the tip is spoken.
-- **Washing instructions**: after the outfit, or on "πώς τα πλένω" / "πλυντήριο", only for the garments with a
-  stain: how many washes, each load (colour group, temperature, detergent, garments), what stays out of the
-  machine, stain advice, ironing. With no stain seen, nothing about washing.
+- **Stain pointing**: "βρες τον λεκέ": hand to the garment, a close-up, our MediaPipe detector first (when sure,
+  straight there), else Gemini names a cell of a 5 by 5 grid; then the fingertip is guided there with a
+  quickening beep, and the tip is spoken.
+- **Washing instructions**: after the outfit, or on "πλύσιμο", only for the garments with a stain: each load
+  (colour group, temperature, detergent, garments), what stays out of the machine, stain advice, ironing.
 - **A person helps**: "θέλω άνθρωπο", or after the second miss (an "όχι" to the list, or no clothes seen):
   a fresh video call link sent with the phone's share menu to someone the user chooses.
-- **Session end**: "τέλος", the last step or 10 minutes idle wipes everything but the speech rate. Screen kept on during a session.
-- **Backend** (`api/`): 7 endpoints (analyze, recommend, care-label, live, stain, care, health), one
-  Pydantic contract (v0.10), typed errors, logs with timings and codes only. Gemini only
-  (`gemini-3.8-flash`, fallback `gemini-3.5-flash`, live `gemini-3.5-flash-lite`), one retry after a short
-  wait with time kept for the fallback. Stain eval (`ai.eval_stain`) and COCO export for our own detector.
-- **Quality and deploy**: `python scripts/check.py` (130 api, 200 web tests, text rules), edit hooks, two
-  Vercel projects deploying the owner's commits from `main`.
+- **Session end**: "τέλος", the last step or 10 minutes idle wipes everything but the speech rate.
+- **Backend** (`api/`): 7 endpoints (analyze, recommend, care-label, live, stain, care, health), contract
+  v0.23, typed errors (any failure is said as "Δεν υπάρχει σύνδεση."), logs with timings and codes only, no
+  sample answers. Gemini only (`gemini-3.8-flash`, fallback `gemini-3.7-flash`, live `gemini-3.5-flash-lite`).
+  Version 2 (`start-v2.cmd`): api4.ai's garment detector as a second opinion.
+- **Quality and deploy**: `python scripts/check.py` (206 api, 272 web tests, text rules), edit hooks; Vercel
+  deploys only `main` (web and api); `start.cmd` runs the whole app on a computer.
 
 ## Next up (in order, each one unblocks others)
-1. All: test on the phone with TalkBack: the permission dialog, filming, the list, the day's weather, finding
-   items, "ετικέτα", "βρες τον λεκέ", "πώς τα πλένω", the call. Then tick.
-2. A, C, D: review and merge `b/garment-categories` (contract v0.15, 22 garment categories), then film
-   sweaters, shorts, coats and accessories in the phone test.
-3. B, C: label 30 or more close-ups of our own stained (and clean) clothes on the dataset page, run
-   `python -m ai.eval_stain` with a real key, and tune the grid, the effort and the moved threshold.
+1. All: test on the phone with TalkBack, three garments in a row: the permission dialog, filming, the list, the
+   day's weather, finding items, "ετικέτα", "βρες τον λεκέ", "πλύσιμο", the call. Then tick.
+2. B, C: photos of our own stained, creased and holed clothes; run `python -m ai.eval` and
+   `python -m ai.eval_stain`, then tune the stain thresholds and the MediaPipe safety net (0.8).
+3. C: try the live view at medium media resolution (half the cost) on real filming.
 
 ## Pending
 - Stains (C): thresholds 0.35 / 0.7, effort, and `eval.py` on our own photos are parked until the team picks

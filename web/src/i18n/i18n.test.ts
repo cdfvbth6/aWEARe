@@ -187,6 +187,7 @@ describe('for screen readers', () => {
     current: true,
     damaged: false,
     stained: true,
+    wrinkled: false,
   } as const;
 
   it('says a garment with its number and every mark the screen shows, never by colour alone', () => {
@@ -199,6 +200,9 @@ describe('for screen readers', () => {
     expect(el.garmentFull(watch)).toBe('Ρούχο δύο: ρολόι χρυσό, ίσως έχει λεκέ.');
     expect(el.garmentFull({ ...chip, inOutfit: false, current: false, damaged: true, stained: false })).toBe(
       'Ρούχο δύο: πουκάμισο γαλάζιο, έχει φθορά.',
+    );
+    expect(el.garmentFull({ ...chip, inOutfit: false, current: false, stained: false, wrinkled: true })).toBe(
+      'Ρούχο δύο: πουκάμισο γαλάζιο, ίσως θέλει σιδέρωμα.',
     );
   });
 
@@ -234,5 +238,17 @@ describe('socks and underwear', () => {
     );
     expect(el.inventoryItem({ ...shirt, stain: { level: 'none' } }, 1, [])).toBe('Ρούχο ένα: πουκάμισο λευκό, στο κέντρο.');
     expect(en.inventoryItem({ ...garment('g1', 'shirt', 'white'), stain: { level: 'possible' } }, 1, [])).toContain('It has a possible stain.');
+  });
+
+  it('says a need for ironing with the list, and every flaw of a chosen garment with the outfit', () => {
+    const shirt = garment('g1', 'shirt', 'λευκό', { zone: 'top-right', condition: ['wrinkled'] });
+    expect(el.inventoryItem(shirt, 1, [shirt])).toBe('Ρούχο ένα: πουκάμισο λευκό, δεξιά. Ίσως θέλει σιδέρωμα.');
+    const both = { ...shirt, stain: { level: 'likely', location: 'στο μανίκι' } } as const;
+    expect(el.inventoryItem(both, 1, [both])).toBe('Ρούχο ένα: πουκάμισο λευκό, δεξιά. Έχει λεκέ, στο μανίκι και ίσως θέλει σιδέρωμα.');
+    expect(el.outfitNote(shirt, [shirt])).toBe('Προσοχή, στο πουκάμισο δεξιά: ίσως θέλει σιδέρωμα.');
+    const shoes = garment('g2', 'shoes', 'λευκά', { zone: 'center', damage: 'σκισμένη σόλα' });
+    expect(el.outfitNote(shoes, [shoes])).toBe('Προσοχή, στα παπούτσια στο κέντρο: έχει σκισμένη σόλα.');
+    expect(el.outfitNote(garment('g3', 'jeans', 'μπλε'), [])).toBeNull();
+    expect(en.outfitNote({ ...shirt, color: 'white' }, [shirt])).toBe('Note, the shirt on the right: it may need ironing.');
   });
 });

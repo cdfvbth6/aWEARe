@@ -31,7 +31,7 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → FLIP → ANALYZ
 - CONFIRM: the garments one by one in the order of their numbers, each with its number, what it is and where it lies
   ("Ρούχο ένα: πουκάμισο γαλάζιο, πάνω αριστερά."), and a hole or a tear at once, plainly ("Έχει τρύπα στη
   φτέρνα, οπότε καλύτερα να μην τις φορέσεις."), and a stain at once too ("Έχει λεκέ, στο δεξί μανίκι.", or
-  "Έχει πιθανό λεκέ" when only possible), never "I see five garments"; "ναι" continues, "όχι"
+  "Έχει πιθανό λεκέ" when only possible) and a need for ironing ("Ίσως θέλει σιδέρωμα."), in one sentence, never "I see five garments"; "ναι" continues, "όχι"
   re-captures.
 - Garment numbers: a garment's number is its place in the inventory (the backend's reading order), the same
   all session, and said the same way everywhere so the user can keep it in mind: "ρούχο τρία" (live count,
@@ -39,7 +39,8 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → FLIP → ANALYZ
   such as "μάλλον" on a garment: the fast model names a kind only when it can tell, else the garment is said by
   its colour alone ("ρούχο δύο, λευκό με μπλε ρίγες") until the analysis names it. A garment of kind "other" is
   said by the name the model gave it ("γυαλιά ηλίου"). The outfit says what to pick and where: "Διάλεξε το
-  πουλόβερ αριστερά, το τζιν στο κέντρο και τα παπούτσια δεξιά.", and the hand guidance
+  πουλόβερ αριστερά, το τζιν στο κέντρο και τα παπούτσια δεξιά.", then each chosen garment's flaw
+  (`outfitNote`: "Προσοχή, στο πουκάμισο δεξιά: ίσως θέλει σιδέρωμα."), and the hand guidance
   starts from its first garment and names each one again when the fingertip reaches it. "λίστα" reads them
   one by one again; "ρούχο τρία", "το τρίτο", "νούμερο τρία" or "3ο" goes to that garment (in LOCATE and CARE the walk carries on from it). A bare cardinal is not a
   number ("βρες ένα τζιν"). The session remembers the garment the user is on (`current`): "πού ήμασταν"

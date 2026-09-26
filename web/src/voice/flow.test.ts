@@ -124,6 +124,8 @@ describe('happy path', () => {
     expect(spoken(effects)).toEqual([
       // Two garments on each side of the demo's five: the full place tells them apart.
       `Διάλεξε το πουκάμισο πάνω δεξιά, το τζιν κάτω αριστερά και τα παπούτσια κάτω δεξιά. ${DEMO_RECOMMENDATION.rationale}`,
+      // The chosen shirt is the unstained twin, but creased: said right after the outfit.
+      'Προσοχή, στο πουκάμισο πάνω δεξιά: ίσως θέλει σιδέρωμα.',
       el.locatePrompt(DEMO_INVENTORY.items[1]),
     ]);
 
@@ -495,7 +497,8 @@ describe('place and weather', () => {
     const { effects } = run([...toAsked, { type: 'RECOMMENDED', requestId: 2, recommendation }]);
     const texts = spoken(effects);
     expect(texts[0]).toBe('Καιρός, Θεσσαλονίκη: σήμερα από 12 έως 21 βαθμούς, το βράδυ 13.');
-    expect(texts[2]).toBe('Πάρε ομπρέλα.');
+    expect(texts[2]).toBe('Προσοχή, στο πουκάμισο πάνω δεξιά: ίσως θέλει σιδέρωμα.');
+    expect(texts[3]).toBe('Πάρε ομπρέλα.');
   });
 
   it('a city whose weather was not found is said, and the outfit still comes', () => {

@@ -126,6 +126,8 @@ export type Messages = {
   callNotShared: string;
   callUnsupported: string;
   callJoining: string;
+  /** After the outfit, for a garment in it with a flaw (hole, stain, needs ironing, inside out); null without. */
+  outfitNote: (item: Garment, laidOut: readonly Garment[]) => string | null;
   noOutfit: string;
   /** What went wrong, per api failure code; followed by retryAnalyze or retryRecommend. */
   failures: Record<FailureCode, string>;

@@ -42,6 +42,7 @@ describe('chips', () => {
         current: false,
         damaged: false,
         stained: false,
+        wrinkled: false,
       },
     ]);
   });

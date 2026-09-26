@@ -50,6 +50,8 @@ export type Chip = {
   /** A hole or a tear the analysis saw: the list tells the user not to wear it. */
   damaged: boolean;
   stained: boolean;
+  /** The analysis saw creases: it may need ironing. */
+  wrinkled: boolean;
 };
 
 /**
@@ -69,6 +71,7 @@ export function chips(state: FlowState): Chip[] {
       current: state.guiding && item.id === state.current,
       damaged: Boolean(item.damage),
       stained: item.stain.level !== 'none',
+      wrinkled: item.condition.includes('wrinkled'),
     }));
   }
   return state.seen.map((garment) => ({
@@ -78,6 +81,7 @@ export function chips(state: FlowState): Chip[] {
     current: false,
     damaged: false,
     stained: false,
+    wrinkled: false,
   }));
 }
 

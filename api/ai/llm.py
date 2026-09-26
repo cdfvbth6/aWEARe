@@ -30,8 +30,9 @@ Image = tuple[str, str]  # (media type, base64 data)
 MODEL = os.getenv("LLM_MODEL", "gemini-3.8-flash")
 FALLBACK_MODEL = os.getenv("LLM_FALLBACK_MODEL", "gemini-3.7-flash")
 LIVE_MODEL = os.getenv("LLM_LIVE_MODEL", "gemini-3.5-flash-lite")
-# Garments, stains and label symbols are small details: every image at high resolution (1120 tokens instead of
-# 560), except the small live frame, which must be fast.
+# Garments, stains and label symbols are small details: every image at high media resolution, 1120 tokens. That
+# is also Gemini 3's default today; set here so a change of the default never lowers it. The live view keeps the
+# default: [PROVISIONAL] medium (560 tokens) would halve its cost and speed it up, once checked on real filming.
 DETAIL = genai_types.PartMediaResolution(level=genai_types.PartMediaResolutionLevel.MEDIA_RESOLUTION_HIGH)
 # The web client gives up at 30 s (API_TIMEOUT_MS in web/src/api/client.ts): answer, even with an error, before.
 DEADLINE_S = 25.0

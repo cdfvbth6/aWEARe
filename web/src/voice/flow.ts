@@ -831,14 +831,17 @@ function onRecommended(state: FlowState, recommendation: Recommendation): Transi
   // No outfit: the rationale says why (for example, all the clothes are for home) before the usual line.
   if (items.length === 0) return finish(next, [recommendation.rationale, s.noOutfit].filter(Boolean).join(' '));
 
-  const summary = [s.recommendation(items, next.inventory?.items ?? []), recommendation.rationale].filter(Boolean).join(' ');
+  const laidOut = next.inventory?.items ?? [];
+  const summary = [s.recommendation(items, laidOut), recommendation.rationale].filter(Boolean).join(' ');
+  // Each chosen garment's flaw right after the outfit: a hole, a stain, a need for ironing (the web has the words).
+  const notes = items.map((item) => s.outfitNote(item, laidOut)).filter((note): note is string => note !== null);
   // The day's weather first, when a place was given: the warnings after the outfit build on it.
   const weather = recommendation.weather
     ? [s.weatherSummary(recommendation.weather)]
     : state.place
       ? [s.weatherUnknown]
       : [];
-  const texts = [...weather, summary, ...recommendation.warnings, s.locatePrompt(items[0])];
+  const texts = [...weather, summary, ...notes, ...recommendation.warnings, s.locatePrompt(items[0])];
   const validated = { ...recommendation, outfit: items.map((item) => item.id) };
   return prompt({ ...next, phase: 'LOCATE', recommendation: validated }, texts, earcon('done'));
 }
