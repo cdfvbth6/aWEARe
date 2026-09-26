@@ -17,24 +17,28 @@ export function normalize(text: string): string {
 }
 
 /**
- * Returns the first allowed command whose phrase appears as whole words in any STT alternative.
- * `allowed` is in priority order.
+ * Returns the first allowed command whose phrase appears as whole words in any STT alternative. A longer
+ * alternative is content; with `trailing`, it still counts when it starts with the command, since in a noisy
+ * room other voices trail after it ("ναι" and what the next table said). Off where the user says content (the
+ * occasion, the place): "γρήγορα, για δουλειά" is an occasion. `allowed` is in priority order.
  */
 export function matchCommand(
   alternatives: string[],
   vocabulary: Record<Command, string[]>,
   allowed: readonly Command[],
+  trailing = false,
 ): Command | null {
-  const texts = alternatives
-    .map(normalize)
-    .filter((text) => text && text.split(' ').length <= MAX_COMMAND_WORDS)
-    .map((text) => ` ${text} `);
+  const texts = alternatives.map(normalize).filter(Boolean);
   if (texts.length === 0) return null;
+  const found = (text: string, needle: string) =>
+    text.split(' ').length <= MAX_COMMAND_WORDS
+      ? ` ${text} `.includes(` ${needle} `)
+      : trailing && `${text} `.startsWith(`${needle} `);
 
   for (const command of allowed) {
     for (const phrase of vocabulary[command]) {
-      const needle = ` ${normalize(phrase)} `;
-      if (texts.some((text) => text.includes(needle))) return command;
+      const needle = normalize(phrase);
+      if (texts.some((text) => found(text, needle))) return command;
     }
   }
   return null;

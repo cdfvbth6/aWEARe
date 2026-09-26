@@ -108,7 +108,7 @@ const numbered = (item: Garment, n: number) => `${garmentName(n)}, ${named(item)
 export const en: Messages = {
   speechLang: 'en-US',
   buttonLabel: {
-    IDLE: 'aWEARe. Start',
+    IDLE: 'Let us get dressed: tap to start',
     ACCESS: 'Camera and microphone access',
     ASK_OCCASION: 'Speak: say the occasion',
     ASK_PLACE: 'Speak: say the city',
@@ -128,13 +128,22 @@ export const en: Messages = {
   },
   listening: 'Listening…',
   screen: {
-    start: 'Let us get dressed',
     tagline: 'Your voice stylist',
     steps: { occasion: 'Occasion', scan: 'Clothes', outfit: 'Outfit', find: 'Find', care: 'Care' },
     tap: 'Tap anywhere',
     hold: 'Press and hold for a command',
+    stepOf: (n, total, name) => `Step ${number(n)} of ${number(total)}: ${name}.`,
+    garments: 'Your clothes, by number',
+    readerOn: 'Screen reader mode: the app goes quiet and your screen reader reads everything',
+    readerOff: 'Leave screen reader mode: the app speaks again',
   },
   garmentShort: (category, color, name) => capitalize(`${color} ${noun({ category, name }).bare}`),
+  garmentFull: (chip) => {
+    const marks = [chip.inOutfit && 'in the outfit', chip.current && 'the one we are finding', chip.stained && 'may have a stain'];
+    const name = `${capitalize(garmentName(chip.number))}: the ${chip.color} ${noun(chip).bare}`;
+    return `${[name, ...marks.filter(Boolean)].join(', ')}.`;
+  },
+  timeoutWarning: 'The session will close in half a minute, for your privacy. Tap anywhere to carry on.',
   help: {
     IDLE: 'Tap the screen to start. At any time, press and hold and say "slower", "faster" or "stop".',
     ACCESS: 'I need access to the camera and microphone. Tap the screen and your phone will ask again.',

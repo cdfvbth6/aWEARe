@@ -1,6 +1,6 @@
 import type { CarePlan, CareSymbol, FailureCode, FrameIssue, Garment, GarmentCare, Offer, SeenGarment, Weather } from '../api/client';
 import type { SearchVocabulary } from '../voice/search';
-import type { Step } from '../voice/screen';
+import type { Chip, Step } from '../voice/screen';
 import type { Command, DeviceIssue, GuideHint, Phase } from '../voice/types';
 
 /**
@@ -16,9 +16,23 @@ export type Messages = {
   buttonLabel: Record<Phase, string>;
   listening: string;
   /** What the screen shows the people around (VoiceScreen), never announced: it is all spoken anyway. */
-  screen: { start: string; tagline: string; steps: Record<Step, string>; tap: string; hold: string };
+  screen: {
+    tagline: string;
+    steps: Record<Step, string>;
+    tap: string;
+    hold: string;
+    /** For screen readers only (ReaderView): the step as text, the list's name, the reader mode switch. */
+    stepOf: (n: number, total: number, name: string) => string;
+    garments: string;
+    readerOn: string;
+    readerOff: string;
+  };
   /** A garment on the screen, in a few words: "Τζιν σκούρο μπλε". `name` says a garment of kind "other". */
   garmentShort: (category: Garment['category'], color: string, name?: string | null) => string;
+  /** A garment for a screen reader: its number, what it is, and whether it is in the outfit, being found, stained. */
+  garmentFull: (chip: Chip) => string;
+  /** Said half a minute before the session is wiped for inactivity (WCAG 2.2.1): a tap carries on. */
+  timeoutWarning: string;
   help: Record<Phase, string>;
   /** Spoken phrases the user can say; matched after normalize() in voice/commands.ts. */
   commands: Record<Command, string[]>;

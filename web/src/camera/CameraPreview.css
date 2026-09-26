@@ -1,5 +1,5 @@
 /* The whole frame, as the model gets it (contain, never cropped), in the orb's place between the steps and the
-   garments (VoiceScreen.css), with a quiet recording light. Taps go through to the voice button underneath. */
+   garments (VoiceScreen.css), with a steady recording light. Taps go through to the voice button underneath. */
 .camera-preview {
   position: fixed;
   top: calc(88px + env(safe-area-inset-top));
@@ -32,18 +32,5 @@
   height: 12px;
   border-radius: 50%;
   background: #ff5a4f;
-  box-shadow: 0 0 0 4px rgba(255, 90, 79, 0.25);
-  animation: rec 1.6s ease-in-out infinite;
-}
-
-@keyframes rec {
-  50% {
-    opacity: 0.35;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .camera-rec {
-    animation: none;
-  }
+  box-shadow: 0 0 0 4px rgba(255, 90, 79, 0.25); /* steady, never blinking (WCAG 2.2.2) */
 }

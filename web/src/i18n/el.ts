@@ -159,7 +159,7 @@ const numbered = (item: Garment, n: number) => `το ${garmentName(n)}, ${noun(i
 export const el: Messages = {
   speechLang: 'el-GR',
   buttonLabel: {
-    IDLE: 'aWEARe. Ξεκίνα',
+    IDLE: 'Ας ντυθούμε μαζί: πάτα για να ξεκινήσουμε',
     ACCESS: 'Άδεια για κάμερα και μικρόφωνο',
     ASK_OCCASION: 'Μίλα: πες την περίσταση',
     ASK_PLACE: 'Μίλα: πες την πόλη',
@@ -179,13 +179,21 @@ export const el: Messages = {
   },
   listening: 'Σε ακούω…',
   screen: {
-    start: 'Ας ντυθούμε μαζί',
     tagline: 'Ο φωνητικός σου στυλίστας',
     steps: { occasion: 'Περίσταση', scan: 'Ρούχα', outfit: 'Πρόταση', find: 'Εύρεση', care: 'Φροντίδα' },
     tap: 'Πάτα οπουδήποτε',
     hold: 'Κράτα πατημένο για εντολή',
+    stepOf: (n, total, name) => `Βήμα ${number(n, 'n')} από ${number(total, 'n')}: ${name}.`,
+    garments: 'Τα ρούχα σου, με τους αριθμούς τους',
+    readerOn: 'Λειτουργία αναγνώστη οθόνης: η εφαρμογή σωπαίνει και σου τα διαβάζει ο αναγνώστης οθόνης σου',
+    readerOff: 'Έξοδος από τη λειτουργία αναγνώστη οθόνης: μιλάει ξανά η εφαρμογή',
   },
   garmentShort: (category, color, name) => capitalize(described({ category, name, color })),
+  garmentFull: (chip) => {
+    const marks = [chip.inOutfit && 'στο σύνολο', chip.current && 'αυτό ψάχνουμε τώρα', chip.stained && 'ίσως έχει λεκέ'];
+    return `${[`${capitalize(garmentName(chip.number))}: ${described(chip)}`, ...marks.filter(Boolean)].join(', ')}.`;
+  },
+  timeoutWarning: 'Η συνεδρία θα κλείσει σε μισό λεπτό, για το απόρρητό σου. Πάτα οπουδήποτε για να συνεχίσουμε.',
   help: {
     IDLE: 'Πάτα την οθόνη για να ξεκινήσουμε. Όποτε θες, κράτα πατημένο και πες «πιο αργά», «πιο γρήγορα» ή «σταμάτα».',
     ACCESS: 'Χρειάζομαι άδεια για την κάμερα και το μικρόφωνο. Πάτα την οθόνη για να σου τη ζητήσει ξανά το κινητό.',

@@ -14,7 +14,7 @@ so keep it short: history goes to CHANGELOG.md.
 | Role | Area | Current task | Branch | State |
 |---|---|---|---|---|
 | A | Voice & UX | Steps 1, 2, 4 built | `main` | Everything in "What is built" below is in main and on Vercel. Next: phone test |
-| B | Camera | Contract v0.19: more garment kinds, a name for "other", honest live names (for A, C, D) | `b/more-garment-kinds` | Built, all checks pass (196 api, 253 web tests), not yet tried with the real model. Camera preview and garment categories in main; `b/care-stained-only` waits for review. Next: phone test with TalkBack, stain photos |
+| B | Camera | Contract v0.19: more garment kinds, a name for "other", honest live names (for A, C, D) | `b/more-garment-kinds` | Built and up to date with main, all checks pass (200 api, 263 web tests), not yet tried with the real model. Camera preview and garment categories in main; `b/care-stained-only` waits for review. Next: phone test with TalkBack, stain photos |
 | C (same person as A and D, for now) | AI & stylist | Steps 1, 2 built | `main` | Claude Haiku 4.5 by default (Gemini by env), day rules with gaps, outfit harmony, garment condition, stain cell, care plan in main. Next: a real run once the key is in Vercel |
 | D (same person as A) | Backend | Step 4 built | `main` | Contract v0.10 (8 endpoints) in main and on Vercel; `/api/health` names the deployed commit |
 
@@ -115,7 +115,7 @@ The whole flow, in the order the user meets it. Not yet ticked in the Roadmap un
 - [ ] Wrinkled → "θέλει σιδέρωμα"; inside-out via seams (C). Brings back `Garment.condition`. In main, not tested on real photos
 - [ ] Own dataset (Roboflow, our flat-lay photos) + fine-tune (B). Started: `ml/stain_detector.ipynb` trains a
   MediaPipe stain detector in Colab on the CC0 Fabric Stain Dataset (plus our close-ups when we have them); the app
-  tries it before the model in stain pointing once `stain_detector.tflite` is hosted. Next: run it, host the file
+  tries it before the model in stain pointing: first model in `web/public/models/` (AP50 0.52). Next: phone test, our own close-ups
 - [ ] Low confidence → offer a volunteer video call via Jitsi Meet iframe API (D, A). In main as a shared meet.jit.si link (the iframe ends after 5 min), offered on "θέλω άνθρωπο" or the second miss ("όχι" to the list, or no clothes seen); not tested on a phone
 - [ ] Hand guidance to the chosen item: MediaPipe HandLandmarker, VIDEO mode, on-device (B). In main (zone level), not tested on a phone
 
@@ -134,8 +134,6 @@ from the user's own clothes must never be influenced by sponsored content.
 ## Open questions
 - Provider: Claude Haiku 4.5 is the default since 2026-09-25 (`ANTHROPIC_API_KEY` in the Vercel dashboard).
   Gemini stays as `LLM_PROVIDER=gemini`; its free tier is Unpaid Services, not allowed for EEA users.
-- Hosting our own models: the hand model now loads from Google's URL, and the stain detector will be a
-  `.tflite` that `scripts/guard_paths.py` keeps out of the repo. Our own URL, or allow it in `web/public/models/`?
 - Handwritten notes: "wrinkled / needs ironing" and "inside-out / seams" were read with some doubt, and
   "Μαζί όλα και…" was unreadable. Clarify and fix the Roadmap.
 - A: a tap takes the photo in CAPTURE and moves to the next item in LOCATE, so voice commands there need
