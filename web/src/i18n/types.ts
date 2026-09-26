@@ -62,19 +62,19 @@ export type Messages = {
   analyzing: string;
   stillWorking: string;
   noClothes: string;
-  /** CONFIRM: the garments one by one, each with its number and where it lies. */
+  /** CONFIRM: the garments one by one, each with its number and where it lies among `laidOut`. */
   inventoryIntro: string;
-  inventoryItem: (item: Garment, n: number) => string;
+  inventoryItem: (item: Garment, n: number, laidOut: readonly Garment[]) => string;
   frameIssues: Record<FrameIssue, string>;
   confirmQuestion: string;
   yesOrNo: string;
   thinking: string;
-  /** The outfit by number and name: "το ρούχο ένα, … ταιριάζει με το ρούχο τρία, …". `numbers[i]` is items[i]'s. */
-  recommendation: (items: Garment[], numbers: number[]) => string;
-  /** Then the hand guidance, starting with garment `first`. */
-  locatePrompt: (first: number) => string;
+  /** The outfit, what to pick and where: "Διάλεξε το πουλόβερ αριστερά, το τζιν στο κέντρο και τα παπούτσια δεξιά." */
+  recommendation: (items: Garment[], laidOut: readonly Garment[]) => string;
+  /** Then the hand guidance, starting with the garment `first`. */
+  locatePrompt: (first: Garment) => string;
   /** Garment number `n` (its place in the inventory, counted from the top left) and where it is. */
-  locateItem: (item: Garment, n: number) => string;
+  locateItem: (item: Garment, n: number, laidOut: readonly Garment[]) => string;
   /** The session's numbering: said once with the inventory, then "λίστα" and a number work everywhere. */
   numbers: NumberWords;
   numberingNote: string;
@@ -110,7 +110,7 @@ export type Messages = {
   careNoStain: string;
   careLabelNote: string;
   /** Where the garment is and how to wash it: at most two sentences. */
-  careItem: (item: Garment, care: GarmentCare, n: number) => string;
+  careItem: (item: Garment, care: GarmentCare, n: number, laidOut: readonly Garment[]) => string;
   /** Only for a stained garment: the model's treatment, then whether to rub it. */
   careStain: (care: GarmentCare) => string;
   careFindStain: (item: Garment) => string;

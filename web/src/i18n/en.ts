@@ -1,5 +1,5 @@
 import type { Category, Condition, Detergent, Garment, Iron, WashGroup, Zone } from '../api/client';
-import { capitalize, joinList } from './format';
+import { aloneOnItsSide, capitalize, joinList, sideOf, type Side } from './format';
 import type { Messages } from './types';
 
 type Noun = { one: string; many: string; bare: string };
@@ -51,6 +51,11 @@ const ZONES: Record<Zone, string> = {
   'bottom-center': 'bottom middle',
   'bottom-right': 'bottom right',
 };
+
+const SIDES: Record<Side, string> = { left: 'on the left', center: 'in the center', right: 'on the right' };
+/** Where a garment lies: the side alone when no other garment shares it, else the full zone. */
+const place = (item: Garment, laidOut: readonly Garment[]) =>
+  aloneOnItsSide(item, laidOut) ? SIDES[sideOf(item.zone)] : ZONES[item.zone];
 
 // How to allow camera and microphone in Chrome for Android, for a TalkBack user. [PROVISIONAL] check the
 // wording against the demo phone's Chrome.
@@ -212,8 +217,8 @@ export const en: Messages = {
   stillWorking: 'Still working, one moment.',
   noClothes: 'I do not see any clothes. Lay them under the phone and tap again.',
   inventoryIntro: 'Here they are one by one.',
-  inventoryItem: (item, n) => {
-    const where = `${capitalize(garmentName(n))}: ${named(item)}, ${ZONES[item.zone]}.`;
+  inventoryItem: (item, n, laidOut) => {
+    const where = `${capitalize(garmentName(n))}: ${named(item)}, ${place(item, laidOut)}.`;
     const stain = stainSaid(item);
     if (item.damage) return `${where} It has ${item.damage}${stain ? ` and ${stain}` : ''}, so better not wear it.`;
     return stain ? `${where} It has ${stain}.` : where;
@@ -240,15 +245,13 @@ export const en: Messages = {
   confirmQuestion: 'Is that right? Tap and say yes or no.',
   yesOrNo: 'I did not understand. Tap and say yes or no.',
   thinking: 'Great. Thinking about what you could wear…',
-  recommendation: (items, numbers) => {
-    const [first, ...rest] = items.map((item, i) => numbered(item, numbers[i]));
-    return rest.length ? `${capitalize(first)}, goes with ${joinList(rest, 'and')}.` : `I suggest ${first}.`;
-  },
+  recommendation: (items, laidOut) =>
+    `Pick ${joinList(items.map((item) => `the ${noun(item).bare} ${place(item, laidOut)}`), 'and')}.`,
   locatePrompt: (first) =>
-    `Tap the screen and let us find them, starting with ${garmentName(first)}. Hold the phone above them and I will guide your hand.`,
-  locateItem: (item, n) => {
+    `Tap the screen and let us find them, starting with the ${noun(first).bare}. Hold the phone above them and I will guide your hand.`,
+  locateItem: (item, n, laidOut) => {
     const cue = item.tactile_cue ? `, with ${item.tactile_cue}` : '';
-    const where = `${capitalize(garmentName(n))}: ${named(item)}, ${ZONES[item.zone]}${cue}.`;
+    const where = `${capitalize(garmentName(n))}: ${named(item)}, ${place(item, laidOut)}${cue}.`;
     const condition = item.condition.map((code) => CONDITIONS[code]);
     return condition.length ? `${where} ${capitalize(joinList(condition, 'and'))}.` : where;
   },
@@ -281,8 +284,8 @@ export const en: Messages = {
   careIntro: 'Let us go one by one through the clothes that may have a stain, for washing. One moment while I get the advice ready…',
   careNoStain: 'I saw no stain on the clothes, so I have no washing instructions for today.',
   careLabelNote: 'A small note before we start: if a care label says something different, do what the label says.',
-  careItem: (item, care, n) => {
-    const where = `${capitalize(garmentName(n))}, ${named(item)}, ${ZONES[item.zone]}.`;
+  careItem: (item, care, n, laidOut) => {
+    const where = `${capitalize(garmentName(n))}, ${named(item)}, ${place(item, laidOut)}.`;
     if (!care.machine_washable) return `${where} It does not go in the washing machine: wipe it with a damp cloth.`;
     return `${where} Wash it at ${care.temperature_c} degrees with ${DETERGENT[care.detergent]}, together with ${GROUP[care.wash_group].with}, ${IRON[care.iron]}.`;
   },

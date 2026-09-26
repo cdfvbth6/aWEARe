@@ -102,7 +102,7 @@ describe('happy path', () => {
     expect(state.phase).toBe('CONFIRM');
     expect(spoken(effects)).toEqual([
       el.inventoryIntro,
-      ...DEMO_INVENTORY.items.map((item, i) => el.inventoryItem(item, i + 1)),
+      ...DEMO_INVENTORY.items.map((item, i) => el.inventoryItem(item, i + 1, DEMO_INVENTORY.items)),
       el.numberingNote,
       el.confirmQuestion,
     ]);
@@ -122,8 +122,9 @@ describe('happy path', () => {
     const { state, effects } = run(toLocate);
     expect(state.phase).toBe('LOCATE');
     expect(spoken(effects)).toEqual([
-      `Το ρούχο δύο, πουκάμισο γαλάζιο, ταιριάζει με το ρούχο τέσσερα, τζιν σκούρο μπλε και το ρούχο πέντε, παπούτσια λευκά. ${DEMO_RECOMMENDATION.rationale}`,
-      el.locatePrompt(2),
+      // Two garments on each side of the demo's five: the full place tells them apart.
+      `Διάλεξε το πουκάμισο πάνω δεξιά, το τζιν κάτω αριστερά και τα παπούτσια κάτω δεξιά. ${DEMO_RECOMMENDATION.rationale}`,
+      el.locatePrompt(DEMO_INVENTORY.items[1]),
     ]);
 
     const first = run([TAP], state);
@@ -295,7 +296,7 @@ describe('voice search', () => {
   it('"βρες" reads where the garment is, and "επανάλαβε" repeats it', () => {
     const { state, effects } = run([...toLocate, HOLD, heard('βρες τα παπούτσια')]);
     expect(state.phase).toBe('LOCATE');
-    expect(spoken(effects)).toEqual([el.locateItem(DEMO_INVENTORY.items[4], 5)]);
+    expect(spoken(effects)).toEqual([el.locateItem(DEMO_INVENTORY.items[4], 5, DEMO_INVENTORY.items)]);
     const again = run([HOLD, heard('επανάλαβε')], state);
     expect(spoken(again.effects)).toEqual(spoken(effects));
   });
@@ -771,7 +772,7 @@ describe('care', () => {
     const { state, effects } = cared();
     const [g1] = DEMO_INVENTORY.items; // the stained shirt
     const care = DEMO_CARE_PLAN.garments[0];
-    expect(spoken(effects)).toEqual([el.careLabelNote, el.careItem(g1, care, 1), el.careStain(care), el.careFindStain(g1)]);
+    expect(spoken(effects)).toEqual([el.careLabelNote, el.careItem(g1, care, 1, DEMO_INVENTORY.items), el.careStain(care), el.careFindStain(g1)]);
     expect(find(effects, 'guide')).toMatchObject({ type: 'guide', zone: g1.zone });
     expect(state.care).toMatchObject({ step: 'item', index: 0 });
   });
@@ -780,7 +781,7 @@ describe('care', () => {
     let { state } = cared();
     for (let i = 1; i < DEMO_CARE_PLAN.garments.length; i++) {
       const next = run([TAP], state);
-      expect(spoken(next.effects)[0]).toBe(el.careItem(DEMO_INVENTORY.items[i], DEMO_CARE_PLAN.garments[i], i + 1));
+      expect(spoken(next.effects)[0]).toBe(el.careItem(DEMO_INVENTORY.items[i], DEMO_CARE_PLAN.garments[i], i + 1, DEMO_INVENTORY.items));
       state = next.state;
     }
     const loads = run([TAP], state);
@@ -844,12 +845,12 @@ describe('garment numbers and the session memory', () => {
 
   it('"λίστα" reads the garments one by one with their numbers', () => {
     const { effects } = ask(run(toConfirm).state, 'λίστα');
-    expect(spoken(effects)).toEqual(items.map((item, i) => el.inventoryItem(item, i + 1)));
+    expect(spoken(effects)).toEqual(items.map((item, i) => el.inventoryItem(item, i + 1, items)));
   });
 
   it('a number in CONFIRM says that garment and guides the hand to it', () => {
     const { state, effects } = ask(run(toConfirm).state, 'το τρίτο');
-    expect(spoken(effects)).toEqual([el.locateItem(items[2], 3)]);
+    expect(spoken(effects)).toEqual([el.locateItem(items[2], 3, items)]);
     expect(find(effects, 'guide')).toMatchObject({ type: 'guide', zone: items[2].zone });
     expect(state.current).toBe(items[2].id);
     expect(state.phase).toBe('CONFIRM');
@@ -865,24 +866,24 @@ describe('garment numbers and the session memory', () => {
   it('in CARE a number moves the walk to that garment, and a tap carries on from there', () => {
     const at4 = ask(caring(), 'γύρνα στο τέταρτο');
     expect(at4.state.care).toMatchObject({ step: 'item', index: 3 });
-    expect(spoken(at4.effects)[0]).toBe(el.careItem(items[3], DEMO_CARE_PLAN.garments[3], 4));
-    expect(spoken(run([TAP], at4.state).effects)[0]).toBe(el.careItem(items[4], DEMO_CARE_PLAN.garments[4], 5));
+    expect(spoken(at4.effects)[0]).toBe(el.careItem(items[3], DEMO_CARE_PLAN.garments[3], 4, items));
+    expect(spoken(run([TAP], at4.state).effects)[0]).toBe(el.careItem(items[4], DEMO_CARE_PLAN.garments[4], 5, items));
   });
 
   it('in LOCATE a garment outside the outfit is shown, and said to be outside it', () => {
     const locating = run([...toLocate, TAP]).state; // outfit g2, g4, g5
     const { effects } = ask(locating, 'το πρώτο');
-    expect(spoken(effects)).toEqual([el.locateItem(items[0], 1), el.notInOutfit]);
+    expect(spoken(effects)).toEqual([el.locateItem(items[0], 1, items), el.notInOutfit]);
   });
 
   it('"πού ήμασταν" and the end of a detour go back to the garment the user was on', () => {
     const onThird = ask(run(toConfirm).state, 'το τρίτο').state;
-    expect(spoken(ask(onThird, 'πού ήμασταν').effects)).toEqual([el.locateItem(items[2], 3)]);
+    expect(spoken(ask(onThird, 'πού ήμασταν').effects)).toEqual([el.locateItem(items[2], 3, items)]);
     // From CARE on the first garment to the stain and back: the first garment again.
     const stain = ask(caring(), 'βρες τον λεκέ').state;
     const back = ask(stain, 'όχι');
     expect(back.state.phase).toBe('CARE');
-    expect(spoken(back.effects)[0]).toBe(el.careItem(items[0], DEMO_CARE_PLAN.garments[0], 1));
+    expect(spoken(back.effects)[0]).toBe(el.careItem(items[0], DEMO_CARE_PLAN.garments[0], 1, items));
   });
 
   it('before any garment, "πού ήμασταν" says so', () => {
@@ -978,7 +979,7 @@ describe('scan memory', () => {
     const inventory: Inventory = { ...DEMO_INVENTORY, items: [watch] };
     const { state, effects } = run([...toAnalyzing, { type: 'ANALYZED', requestId: 1, inventory }]);
     expect(state.seen).toEqual([{ number: 1, category: 'other', name: 'ρολόι', color: 'χρυσό' }]);
-    expect(spoken(effects).slice(0, 2)).toEqual(['Σου τα λέω ένα ένα.', 'Ρούχο ένα: ρολόι χρυσό, πάνω αριστερά.']);
+    expect(spoken(effects).slice(0, 2)).toEqual(['Σου τα λέω ένα ένα.', 'Ρούχο ένα: ρολόι χρυσό, αριστερά.']);
   });
 });
 

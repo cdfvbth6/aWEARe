@@ -1,5 +1,5 @@
 import type { Category, Condition, Detergent, Garment, GarmentCare, Iron, WashGroup, Zone } from '../api/client';
-import { capitalize, joinList } from './format';
+import { aloneOnItsSide, capitalize, joinList, sideOf, type Side } from './format';
 import type { Messages } from './types';
 
 type Noun = {
@@ -98,6 +98,11 @@ const ZONES: Record<Zone, string> = {
   'bottom-right': 'κάτω δεξιά',
 };
 
+const SIDES: Record<Side, string> = { left: 'αριστερά', center: 'στο κέντρο', right: 'δεξιά' };
+/** Where a garment lies: the side alone when no other garment shares it, else the full zone. */
+const place = (item: Garment, laidOut: readonly Garment[]) =>
+  aloneOnItsSide(item, laidOut) ? SIDES[sideOf(item.zone)] : ZONES[item.zone];
+
 // How to allow camera and microphone in Chrome for Android, for a TalkBack user. [PROVISIONAL] check the
 // wording against the demo phone's Chrome.
 const ALLOW_STEPS =
@@ -118,6 +123,9 @@ const stainSaid = (item: Garment) => {
   const where = [item.stain.side === 'back' ? 'στην πίσω πλευρά' : '', item.stain.location ?? ''].filter(Boolean).join(', ');
   return `${item.stain.level === 'likely' ? 'λεκέ' : 'πιθανό λεκέ'}${where ? `, ${where}` : ''}`;
 };
+/** What "διάλεξε" and "από" take: "το πουλόβερ", "τη φούστα", "τα παπούτσια"; a named "other" by its name. */
+const picked = (item: Garment) =>
+  item.category === 'other' && item.name ? item.name : `${noun(item).it} ${noun(item).bare}`;
 /** "τζιν σκούρο μπλε"; a garment of unknown kind by its colour alone: its number already says "ρούχο". */
 const described = (g: { category: Category; name?: string | null; color: string }) =>
   g.category === 'other' && !g.name ? g.color : `${noun(g).bare} ${g.color}`;
@@ -264,8 +272,8 @@ export const el: Messages = {
   stillWorking: 'Δουλεύω ακόμα, περίμενε λίγο.',
   noClothes: 'Δεν βλέπω ρούχα. Άπλωσέ τα κάτω από το κινητό και πάτα ξανά.',
   inventoryIntro: 'Σου τα λέω ένα ένα.',
-  inventoryItem: (item, n) => {
-    const where = `${capitalize(garmentName(n))}: ${described(item)}, ${ZONES[item.zone]}.`;
+  inventoryItem: (item, n, laidOut) => {
+    const where = `${capitalize(garmentName(n))}: ${described(item)}, ${place(item, laidOut)}.`;
     const stain = stainSaid(item);
     // Said at once and plainly: the user cannot see the hole, and the outfit never picks the garment.
     if (item.damage) return `${where} Έχει ${item.damage}${stain ? ` και ${stain}` : ''}, οπότε καλύτερα να μην ${noun(item).it} φορέσεις.`;
@@ -294,15 +302,13 @@ export const el: Messages = {
   confirmQuestion: 'Σωστά; Πάτα και πες ναι ή όχι.',
   yesOrNo: 'Δεν κατάλαβα. Πάτα και πες ναι ή όχι.',
   thinking: 'Ωραία. Σκέφτομαι τι να φορέσεις…',
-  recommendation: (items, numbers) => {
-    const [first, ...rest] = items.map((item, i) => `το ${garmentName(numbers[i])}, ${noun(item).bare} ${item.color}`);
-    return rest.length ? `${capitalize(first)}, ταιριάζει με ${joinList(rest, 'και')}.` : `Σου προτείνω ${first}.`;
-  },
+  recommendation: (items, laidOut) =>
+    `Διάλεξε ${joinList(items.map((item) => `${picked(item)} ${place(item, laidOut)}`), 'και')}.`,
   locatePrompt: (first) =>
-    `Πάτα την οθόνη και πάμε να τα βρεις, ξεκινώντας από το ${garmentName(first)}. Κράτα το κινητό από πάνω τους και θα οδηγώ το χέρι σου.`,
-  locateItem: (item, n) => {
+    `Πάτα την οθόνη και πάμε να τα βρεις, ξεκινώντας από ${picked(first)}. Κράτα το κινητό από πάνω τους και θα οδηγώ το χέρι σου.`,
+  locateItem: (item, n, laidOut) => {
     const cue = item.tactile_cue ? `, με ${item.tactile_cue}` : '';
-    const where = `${capitalize(garmentName(n))}: ${noun(item).the}, ${item.color}, ${ZONES[item.zone]}${cue}.`;
+    const where = `${capitalize(garmentName(n))}: ${noun(item).the}, ${item.color}, ${place(item, laidOut)}${cue}.`;
     const condition = item.condition.map((code) => CONDITIONS[code]);
     return condition.length ? `${where} ${capitalize(joinList(condition, 'και'))}.` : where;
   },
@@ -335,9 +341,9 @@ export const el: Messages = {
   careIntro: 'Πάμε ένα ένα τα ρούχα που ίσως έχουν λεκέ, για το πλύσιμο. Μια στιγμή να ετοιμάσω τις οδηγίες…',
   careNoStain: 'Δεν είδα λεκέ στα ρούχα, οπότε δεν έχω οδηγίες πλυσίματος για σήμερα.',
   careLabelNote: 'Μια μικρή σημείωση πριν ξεκινήσουμε: αν η ετικέτα κάποιου ρούχου λέει κάτι άλλο, κάνε ό,τι λέει η ετικέτα.',
-  careItem: (item, care, number) => {
+  careItem: (item, care, number, laidOut) => {
     const n = noun(item);
-    const where = `${capitalize(garmentName(number))}, ${n.the}, ${item.color}, είναι ${ZONES[item.zone]}.`;
+    const where = `${capitalize(garmentName(number))}, ${n.the}, ${item.color}, είναι ${place(item, laidOut)}.`;
     if (!care.machine_washable) return `${where} Δεν ${n.it} βάζουμε στο πλυντήριο: καθάρισέ ${n.it} με ένα υγρό πανί.`;
     const wash = `στους ${DEGREES[care.temperature_c]} με ${DETERGENT[care.detergent]}, μαζί με ${GROUP[care.wash_group].with}`;
     return `${where} Βάλ' ${n.it} στο πλυντήριο ${wash}, ${IRON[care.iron]}.`;

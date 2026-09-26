@@ -227,3 +227,6 @@ updated if shapes changed.
   and the stylist rules put damage before any stain: a damaged garment gives way to an undamaged one of its kind,
   a damaged accessory, pair of socks or tights stays out, said so, and a main garment with no other stays with a
   warning. [PROVISIONAL]
+- 2026-09-26: at most three garments per view on the demo's stage, so a garment's place is its side ("αριστερά",
+  "στο κέντρο", "δεξιά"), the full zone only when another garment shares that side; the outfit says what to pick:
+  "Διάλεξε το πουλόβερ αριστερά, το τζιν στο κέντρο και τα παπούτσια δεξιά." At the owner's request.

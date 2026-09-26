@@ -38,8 +38,8 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → FLIP → ANALYZ
   list, outfit, hand guidance, care, loads with the garment's name: "το ρούχο ένα, το τζιν"). Never a hedge
   such as "μάλλον" on a garment: the fast model names a kind only when it can tell, else the garment is said by
   its colour alone ("ρούχο δύο, λευκό με μπλε ρίγες") until the analysis names it. A garment of kind "other" is
-  said by the name the model gave it ("γυαλιά ηλίου"). The outfit says
-  what goes with what by number ("Το ρούχο ένα, … ταιριάζει με το ρούχο τρία, …"), and the hand guidance
+  said by the name the model gave it ("γυαλιά ηλίου"). The outfit says what to pick and where: "Διάλεξε το
+  πουλόβερ αριστερά, το τζιν στο κέντρο και τα παπούτσια δεξιά.", and the hand guidance
   starts from its first garment and names each one again when the fingertip reaches it. "λίστα" reads them
   one by one again; "ρούχο τρία", "το τρίτο", "νούμερο τρία" or "3ο" goes to that garment (in LOCATE and CARE the walk carries on from it). A bare cardinal is not a
   number ("βρες ένα τζιν"). The session remembers the garment the user is on (`current`): "πού ήμασταν"
@@ -103,6 +103,9 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → FLIP → ANALYZ
 - No hard-coded strings: everything goes through `web/src/i18n/`. Default lang `el-GR` [PROVISIONAL].
 - Numbers are spoken as words with the right gender: Greek TTS reads "3 μπλούζες" as "τρία μπλούζες".
 - Garments one at a time, by number, never a count ("Βλέπω επτά ρούχα"): the user asked for a narrative.
+- Where a garment lies: at most three are laid in a row on the demo's stage, so the side alone ("αριστερά", "στο
+  κέντρο", "δεξιά") when no other garment shares it, else the full zone ("πάνω αριστερά"); `place` in the i18n,
+  the same in the list, the outfit, the hand guidance and the washing.
 - Never comment on the user's body or appearance.
 - Tone: natural and warm, like a friend helping out, speaking to the user directly. Never gendered words for
   the user ("Ντύθηκες, μπράβο!", not "Έτοιμος!"); garments get their own pronoun ("βάλ' το", "βάλ' τη").

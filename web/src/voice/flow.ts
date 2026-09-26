@@ -325,7 +325,8 @@ function guideTo(state: FlowState, garment: Garment): Effect {
 function showGarment(state: FlowState, item: Garment, extra: string[], ...before: Effect[]): Transition {
   const s = strings(state.lang);
   const next: FlowState = { ...state, guiding: true, current: item.id };
-  const { state: after, effects } = prompt(next, [s.locateItem(item, numberOf(state, item.id)), ...extra], ...before);
+  const laidOut = state.inventory?.items ?? [];
+  const { state: after, effects } = prompt(next, [s.locateItem(item, numberOf(state, item.id), laidOut), ...extra], ...before);
   return { state: after, effects: [...effects, guideTo(state, item)] };
 }
 
@@ -547,7 +548,7 @@ function careItem(state: FlowState, plan: CarePlan, index: number, ...before: Ef
   const advice: GarmentCare | undefined = plan.garments[index];
   const garment = state.inventory?.items.find((item) => item.id === advice?.id);
   if (!advice || !garment) return careLoads({ ...state, guiding: false }, plan, ...before);
-  const texts = [s.careItem(garment, advice, numberOf(state, garment.id))];
+  const texts = [s.careItem(garment, advice, numberOf(state, garment.id), state.inventory?.items ?? [])];
   if (advice.stain_care) texts.push(s.careStain(advice), s.careFindStain(garment));
   const next: FlowState = { ...state, guiding: true, current: garment.id, care: { step: 'item', plan, index } };
   const { state: after, effects } = prompt(next, texts, ...before);
@@ -652,7 +653,9 @@ function onSearch(state: FlowState, query: string): Transition {
   if (!state.inventory) return note(state, [s.nothingSeenYet], earcon('error'));
   const found = findGarments(state.inventory.items, query, s.search);
   if (found.length === 0) return note(state, [s.foundNone], earcon('error'));
-  const places = found.slice(0, MAX_SEARCH_RESULTS).map((item) => s.locateItem(item, numberOf(state, item.id)));
+  const places = found
+    .slice(0, MAX_SEARCH_RESULTS)
+    .map((item) => s.locateItem(item, numberOf(state, item.id), state.inventory?.items ?? []));
   return prompt(state, found.length > 1 ? [s.foundMany(found.length), ...places] : places, earcon('done'));
 }
 
@@ -697,7 +700,7 @@ function onHeard(state: FlowState, alternatives: string[]): Transition {
       return state.phase === 'CARE' ? note(state, state.lastSpoken) : startCare(state, s.careIntro);
     case 'list':
       if (!state.inventory) return note(state, [s.needsInventory], earcon('error'));
-      return prompt(state, state.inventory.items.map((item, i) => s.inventoryItem(item, i + 1)));
+      return prompt(state, state.inventory.items.map((item, i, all) => s.inventoryItem(item, i + 1, all)));
     case 'where':
       if (!state.current && state.phase !== 'CARE' && state.phase !== 'LOCATE') return note(state, [s.nowhereYet]);
       return resume({ ...state, guiding: false });
@@ -807,7 +810,7 @@ function onAnalyzed(state: FlowState, inventory: Inventory): Transition {
   // One by one, each with the number it keeps all session: no "I see three garments".
   const texts = [
     s.inventoryIntro,
-    ...inventory.items.map((item, i) => s.inventoryItem(item, i + 1)),
+    ...inventory.items.map((item, i, all) => s.inventoryItem(item, i + 1, all)),
     ...(state.frontOnly ? [s.frontOnlyNote] : []),
     s.numberingNote,
     ...inventory.frame_issues.slice(0, 1).map((issue) => s.frameIssues[issue]),
@@ -828,15 +831,14 @@ function onRecommended(state: FlowState, recommendation: Recommendation): Transi
   // No outfit: the rationale says why (for example, all the clothes are for home) before the usual line.
   if (items.length === 0) return finish(next, [recommendation.rationale, s.noOutfit].filter(Boolean).join(' '));
 
-  const numbers = items.map((item) => numberOf(next, item.id));
-  const summary = [s.recommendation(items, numbers), recommendation.rationale].filter(Boolean).join(' ');
+  const summary = [s.recommendation(items, next.inventory?.items ?? []), recommendation.rationale].filter(Boolean).join(' ');
   // The day's weather first, when a place was given: the warnings after the outfit build on it.
   const weather = recommendation.weather
     ? [s.weatherSummary(recommendation.weather)]
     : state.place
       ? [s.weatherUnknown]
       : [];
-  const texts = [...weather, summary, ...recommendation.warnings, s.locatePrompt(numbers[0])];
+  const texts = [...weather, summary, ...recommendation.warnings, s.locatePrompt(items[0])];
   const validated = { ...recommendation, outfit: items.map((item) => item.id) };
   return prompt({ ...next, phase: 'LOCATE', recommendation: validated }, texts, earcon('done'));
 }
