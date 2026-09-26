@@ -257,10 +257,19 @@ describe('socks and underwear', () => {
     expect(el.inventoryItem(shirt, [shirt])).toBe('Δεξιά: πουκάμισο λευκό. Ίσως θέλει σιδέρωμα.');
     const both = { ...shirt, stain: { level: 'likely', location: 'στο μανίκι' } } as const;
     expect(el.inventoryItem(both, [both])).toBe('Δεξιά: πουκάμισο λευκό. Έχει λεκέ, στο μανίκι και ίσως θέλει σιδέρωμα.');
-    expect(el.outfitNote(shirt, [shirt])).toBe('Προσοχή, στο πουκάμισο δεξιά: ίσως θέλει σιδέρωμα.');
+    expect(el.outfitNote(shirt, [shirt])).toBe('Προσοχή, στο πουκάμισο δεξιά: ίσως θέλει σιδέρωμα. Σιδέρωσέ το πριν το φορέσεις.');
+    expect(el.outfitNote(both, [both])).toBe(
+      'Προσοχή, στο πουκάμισο δεξιά: έχει λεκέ, στο μανίκι και ίσως θέλει σιδέρωμα. Καθάρισε τον λεκέ και σιδέρωσέ το πριν το φορέσεις.',
+    );
+    const jeans = garment('g4', 'jeans', 'μπλε', { zone: 'center', condition: ['wrinkled'] });
+    expect(el.outfitNote(jeans, [jeans])).toMatch(/Σιδέρωσέ το πριν το φορέσεις\.$/);
+    const trousers = garment('g5', 'trousers', 'μαύρο', { zone: 'center', stain: { level: 'possible' } });
+    expect(el.outfitNote(trousers, [trousers])).toMatch(/Καθάρισε τον λεκέ πριν το φορέσεις\.$/);
     const shoes = garment('g2', 'shoes', 'λευκά', { zone: 'center', damage: 'σκισμένη σόλα' });
     expect(el.outfitNote(shoes, [shoes])).toBe('Προσοχή, στα παπούτσια στο κέντρο: έχει σκισμένη σόλα.');
     expect(el.outfitNote(garment('g3', 'jeans', 'μπλε'), [])).toBeNull();
-    expect(en.outfitNote({ ...shirt, color: 'white' }, [shirt])).toBe('Note, the shirt on the right: it may need ironing.');
+    expect(en.outfitNote({ ...shirt, color: 'white' }, [shirt])).toBe(
+      'Note, the shirt on the right: it may need ironing. Iron it before you wear it.',
+    );
   });
 });

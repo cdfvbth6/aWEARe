@@ -1,10 +1,12 @@
 """Hard stylist rules (golden rule: in code, not prompts). Pure functions: no network, no model.
 
 The model proposes an outfit (ai/recommend.py) with its own taste; these rules decide only what must hold:
-- a damaged garment (a hole, a tear) gives way to an undamaged one of the same category, and a stained one to
-  an unstained one (`_flaw`: damage weighs more than any stain); when there is none it stays, and the web says
-  its flaw with the outfit (`outfitNote` in web/src/i18n/, which has the words for each kind of garment); a
-  damaged accessory, pair of socks or tights, which no outfit needs, is left out and said so here;
+- a damaged garment (a hole, a tear) gives way to an undamaged one, and a stained one to an unstained one
+  (`_flaw`: damage weighs more than any stain): first one of the same category, else one for the same place in
+  the outfit (`_role`: a top for a top, a bottom for a bottom) that suits the occasion at least as well;
+- a damaged garment is never proposed: with none to take its place it is left out, and said so here; a stained
+  one with none stays, and the web says its flaw with the outfit and to clean it first (`outfitNote` in
+  web/src/i18n/, which has the words for each kind of garment);
 - a wrinkled garment gives way to its unwrinkled twin, which looks the same, and the rationale says why; one
   with no twin stays, and the web says it may need ironing;
 - one garment per category, and a top gets a bottom, and shoes, when there are any;
@@ -110,8 +112,8 @@ RATIONALES: dict[str, dict[Lang, str]] = {
         "en": "I took the twin with no visible stain.",
     },
     "other_stain": {
-        "el": "Άλλαξα ένα ρούχο με λεκέ με άλλο ίδιου είδους.",
-        "en": "I swapped a stained item for another of its kind.",
+        "el": "Άλλαξα ένα ρούχο με λεκέ με άλλο που ταιριάζει εξίσου.",
+        "en": "I swapped a stained item for another that suits it as well.",
     },
     "twin_damage": {
         "el": "Πήρα το ίδιο ρούχο χωρίς φθορά.",
@@ -122,8 +124,8 @@ RATIONALES: dict[str, dict[Lang, str]] = {
         "en": "I took the twin that needs no ironing.",
     },
     "other_damage": {
-        "el": "Άλλαξα ένα ρούχο με φθορά με άλλο ίδιου είδους.",
-        "en": "I swapped a damaged item for another of its kind.",
+        "el": "Άλλαξα ένα ρούχο με φθορά με άλλο που ταιριάζει εξίσου.",
+        "en": "I swapped a damaged item for another that suits it as well.",
     },
     "clash": {
         "el": "Διάλεξα ρούχα που δένουν μεταξύ τους.",
@@ -136,6 +138,10 @@ RATIONALES: dict[str, dict[Lang, str]] = {
     "all_home_only": {
         "el": "Βλέπω μόνο ρούχα για το σπίτι.",
         "en": "I only see clothes for home.",
+    },
+    "all_damaged": {
+        "el": "Όλα τα ρούχα που βλέπω έχουν φθορά.",
+        "en": "Every item I see is damaged.",
     },
     "rules": {
         "el": "Διάλεξα ρούχα που ταιριάζουν, χωρίς ορατό λεκέ όπου γινόταν.",
@@ -216,6 +222,11 @@ def clashes(outfit: list[Garment]) -> list[str]:
     return found
 
 
+def _role(category: Category) -> set[Category]:
+    """The categories that take the same place in an outfit: any top for a top, any bottom for a bottom."""
+    return next((group for group in (TOPS, BOTTOMS, ONE_PIECES, WARM_LAYERS) if category in group), {category})
+
+
 def _flaw(garment: Garment) -> int:
     """What speaks against wearing it as it is: damage first, then how likely a stain is."""
     return DAMAGE_RANK * bool(garment.damage) + STAIN_RANK[garment.stain.level]
@@ -235,7 +246,7 @@ def _complete(outfit: list[Garment], inventory: Inventory, occasion: Occasion) -
     outfit = list(outfit)
 
     def free(categories: set[Category]) -> list[Garment]:
-        return [g for g in inventory.items if g.category in categories and g not in outfit]
+        return [g for g in inventory.items if g.category in categories and g not in outfit and not g.damage]
 
     has = {g.category for g in outfit}
     if not has & ONE_PIECES:
@@ -270,8 +281,8 @@ def _unclash(outfit: list[Garment], inventory: Inventory, occasion: Occasion) ->
 
 
 def left_out_warning(garment: Garment, lang: Lang) -> str:
-    """A damaged accessory, pair of socks or tights the rules left out of the outfit. The flaws of the garments in
-    the outfit are said by the web (`outfitNote`), which has the words for each kind of garment."""
+    """A damaged garment the rules left out of the outfit, with none to take its place. The flaws of the garments
+    in the outfit are said by the web (`outfitNote`), which has the words for each kind of garment."""
     if lang == "el":
         return f"Άφησα έξω ένα ρούχο με φθορά: {garment.damage}."
     return f"I left out an item with damage: {garment.damage}."
@@ -298,6 +309,18 @@ def enforce(
         free = [g for g in usable.items if g.category == garment.category and g is not garment and g not in outfit]
         choice = garment
         better = [g for g in free if _flaw(g) < _flaw(garment)]
+        if not better and _flaw(garment):
+            # None of its kind: another for the same place in the outfit, suiting the occasion at least as well.
+            taken = {g.category for g in outfit}
+            better = [
+                g
+                for g in usable.items
+                if g.category in _role(garment.category)
+                and g.category not in taken
+                and g.id not in proposal
+                and _flaw(g) < _flaw(garment)
+                and mismatch(g, occasion) <= mismatch(garment, occasion)
+            ]
         if better:
             twins = [g for g in better if _twins(g, garment)]
             choice = twins[0] if twins else _pick(better, outfit, occasion)
@@ -312,8 +335,8 @@ def enforce(
                 reason = reason or "twin_wrinkled"
         outfit.append(choice)
     outfit, repaired = _unclash(_complete(outfit, usable, occasion), usable, occasion)
-    # No outfit needs an accessory, socks or tights: a damaged one stays out rather than go out with a hole.
-    left_out = tuple(g for g in outfit if g.damage and g.category in ACCESSORIES)
+    # A damaged garment never goes out: with none to take its place, it stays out and the user hears why.
+    left_out = tuple(g for g in outfit if g.damage)
     outfit = [g for g in outfit if g not in left_out]
     if not outfit:
         return rules_outfit(inventory, lang, occasion)  # nothing the model chose can go out
@@ -330,7 +353,11 @@ def rules_outfit(inventory: Inventory, lang: Lang, occasion: Occasion) -> Recomm
     if inventory.items and not wearable(inventory, occasion).items:
         return _finish([], RATIONALES["all_home_only"][lang], lang)
     usable = wearable(inventory, occasion).items
-    inventory = inventory.model_copy(update={"items": [g for g in usable if g.category not in NEVER_PROPOSED]})
+    if usable and all(g.damage for g in usable):
+        return _finish([], RATIONALES["all_damaged"][lang], lang)
+    # A damaged garment is never proposed.
+    items = [g for g in usable if g.category not in NEVER_PROPOSED and not g.damage]
+    inventory = inventory.model_copy(update={"items": items})
 
     def of(categories: set[Category]) -> list[Garment]:
         return [g for g in inventory.items if g.category in categories]
@@ -358,7 +385,26 @@ def rules_outfit(inventory: Inventory, lang: Lang, occasion: Occasion) -> Recomm
     return _finish(outfit, RATIONALES["rules"][lang], lang)
 
 
-def _gap_warning(kind: GapKind, lang: Lang) -> str:
+def idea(occasion: Occasion, lang: Lang) -> str:
+    """What usually suits the occasion, as a general idea when the user's clothes cannot cover it."""
+    if occasion.wear == Wear.SPORT:
+        return "Θα ταίριαζε μια φόρμα με αθλητικά." if lang == "el" else "A tracksuit and trainers would suit it."
+    if occasion.low >= 4:
+        return (
+            "Θα ταίριαζε ένα πουκάμισο με σακάκι, ή ένα φόρεμα."
+            if lang == "el"
+            else "A shirt with a blazer, or a dress, would suit it."
+        )
+    if occasion.low >= 3:
+        return (
+            "Θα ταίριαζε ένα πουκάμισο ή μια μπλούζα με υφασμάτινο παντελόνι."
+            if lang == "el"
+            else "A shirt or a top with smart trousers would suit it."
+        )
+    return "Θα ταίριαζε ένα τζιν με μια μπλούζα." if lang == "el" else "Jeans and a top would suit it."
+
+
+def _gap_warning(kind: GapKind, lang: Lang, occasion: Occasion) -> str:
     el = {
         GapKind.MORE_FORMAL: "Δεν βλέπω κάτι πιο επίσημο.",
         GapKind.MORE_CASUAL: "Δεν βλέπω κάτι πιο άνετο.",
@@ -367,7 +413,7 @@ def _gap_warning(kind: GapKind, lang: Lang) -> str:
         GapKind.MORE_FORMAL: "I see nothing more formal.",
         GapKind.MORE_CASUAL: "I see nothing more relaxed.",
     }
-    return (el if lang == "el" else en)[kind]
+    return f"{(el if lang == 'el' else en)[kind]} {idea(occasion, lang)}"
 
 
 def day_rules(
@@ -385,12 +431,15 @@ def day_rules(
     # closer was there; and no outfit from clothes that were all for home means something to wear out is
     # missing (the rationale says so, no warning).
     main = [g for g in outfit if g.category != Category.SHOES and g.category not in ACCESSORIES]
-    if not outfit and inventory.items and not wearable(inventory, occasion).items:
-        gaps.append(Gap(kind=GapKind.MORE_FORMAL))
+    if not outfit and inventory.items:
+        # Nothing to wear out (all for home, or all damaged): a general idea of what would suit the occasion.
+        if not wearable(inventory, occasion).items:
+            gaps.append(Gap(kind=GapKind.MORE_FORMAL))
+        warnings.append(idea(occasion, lang))
     if main and all(distance(g, occasion) > 0 for g in main):
         kind = GapKind.MORE_FORMAL if all(g.formality < occasion.low for g in main) else GapKind.MORE_CASUAL
         gaps.append(Gap(kind=kind))
-        warnings.append(_gap_warning(kind, lang))
+        warnings.append(_gap_warning(kind, lang, occasion))
 
     if weather is not None:
         coldest = min(weather.evening_c, weather.min_c)

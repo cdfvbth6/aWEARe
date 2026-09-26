@@ -251,3 +251,7 @@ updated if shapes changed.
   stain is there, and the detector never guides a hand alone. Test with look-alikes (the phone's shadow, glare,
   prints, folds, hairs) and a mark on every garment: 0 of 27 garments with no stain reported (the old rule: 27),
   4 of 9 real stains found (3 before). [PROVISIONAL]
+- 2026-09-27: a stained or damaged garment gives way to another that suits the occasion as well, of its kind or
+  for the same place in the outfit (a t-shirt for a shirt); a damaged one is never proposed (left out, said so);
+  a stained or creased one with none to replace it stays, with "remove the stain / iron it before you wear it";
+  when nothing can go out, a general idea for the occasion. At the owner's request. [PROVISIONAL]

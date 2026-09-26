@@ -144,7 +144,7 @@ def test_nothing_formal_enough_is_said_and_becomes_a_gap():
     base = Recommendation(outfit=["g2", "g4", "g5"], rationale="", warnings=[])
     result = day_rules(base, INVENTORY, None, "el", Occasion(4, 5))  # a wedding; the shirt is 3, the jeans 2
     assert [gap.kind for gap in result.gaps] == ["more_formal"]
-    assert result.warnings == ["Δεν βλέπω κάτι πιο επίσημο."]
+    assert result.warnings == ["Δεν βλέπω κάτι πιο επίσημο. Θα ταίριαζε ένα πουκάμισο με σακάκι, ή ένα φόρεμα."]
     gym = day_rules(base, INVENTORY, None, "el", Occasion(1, 1))
     assert [gap.kind for gap in gym.gaps] == ["more_casual"]
 
@@ -277,9 +277,9 @@ def test_rules_outfit_picks_colours_that_go_together():
     assert rules_outfit(inventory, "el", Occasion(2, 4)).outfit == ["g1", "g3"]
 
 
-def test_a_garments_flaws_are_not_said_here_but_by_the_web_with_the_outfit():
+def test_a_stain_is_not_said_here_but_by_the_web_with_the_outfit():
     # The web has the words for each kind of garment (outfitNote); here they came out as "το ρούχο χρώματος μπλε".
-    items = [garment("g1", "shirt", stain="likely"), garment("g2", "jeans", damage="σκίσιμο στο γόνατο")]
+    items = [garment("g1", "shirt", stain="likely"), garment("g2", "jeans")]
     result = enforce(Inventory(items=items, frame_issues=[]), ["g1", "g2"], "Ταιριάζει.", "el", Occasion(2, 4))
     assert result.outfit == ["g1", "g2"] and result.warnings == []
 
@@ -435,9 +435,43 @@ def test_damage_weighs_more_than_a_stain():
     assert rules.outfit == ["g2", "g3"]
 
 
-def test_a_damaged_garment_with_no_other_of_its_kind_stays_with_a_warning():
+def test_a_damaged_garment_with_none_to_take_its_place_is_never_proposed():
     items = [garment("g1", "shirt"), garment("g2", "jeans", color="μπλε", damage="σκίσιμο στο γόνατο")]
     result = enforce(Inventory(items=items, frame_issues=[]), ["g1", "g2"], "Ταιριάζει.", "el", Occasion(2, 4))
-    assert result.outfit == ["g1", "g2"]
-    assert result.warnings == []  # the web says the tear with the outfit (outfitNote)
+    assert result.outfit == ["g1"]
+    assert result.warnings == ["Άφησα έξω ένα ρούχο με φθορά: σκίσιμο στο γόνατο."]
+
+
+def test_a_flawed_garment_gives_way_to_another_for_the_same_place_that_suits_as_well():
+    # The only shirt has a stain; a clean t-shirt of the same formality takes its place, a hoodie for home does not.
+    items = [
+        garment("g1", "shirt", stain="likely"),
+        garment("g2", "tshirt", formality=3),
+        garment("g3", "jeans"),
+        garment("g4", "hoodie", formality=1),
+    ]
+    result = enforce(Inventory(items=items, frame_issues=[]), ["g1", "g3"], "Ταιριάζει.", "el", Occasion(3, 4))
+    assert result.outfit == ["g2", "g3"]
+    assert result.rationale == stylist.RATIONALES["other_stain"]["el"]
+    torn = [garment("g1", "jeans", damage="τρύπα στο γόνατο"), garment("g2", "trousers"), garment("g3", "shirt")]
+    swapped = enforce(Inventory(items=torn, frame_issues=[]), ["g3", "g1"], "Ταιριάζει.", "el", Occasion(2, 4))
+    assert swapped.outfit == ["g3", "g2"] and swapped.warnings == []
+
+
+def test_a_stained_garment_that_fits_less_well_is_kept_over_a_worse_fit():
+    # A clean t-shirt for home only does not suit an office: the stained shirt stays, and the web says to clean it.
+    items = [garment("g1", "shirt", stain="likely", formality=3), garment("g2", "tshirt", formality=1)]
+    result = enforce(Inventory(items=items, frame_issues=[]), ["g1"], "Ταιριάζει.", "el", Occasion(3, 4))
+    assert result.outfit == ["g1"]
+
+
+def test_without_anything_to_wear_out_a_general_idea_is_said():
+    from models import Recommendation
+
+    torn = Inventory(items=[garment("g1", "shirt", damage="σκίσιμο"), garment("g2", "jeans", damage="τρύπα")], frame_issues=[])
+    empty = rules_outfit(torn, "el", Occasion(3, 4))
+    assert empty.outfit == [] and empty.rationale == stylist.RATIONALES["all_damaged"]["el"]
+    day = day_rules(Recommendation(outfit=[], rationale="", warnings=[]), torn, None, "el", Occasion(3, 4))
+    assert day.warnings == ["Θα ταίριαζε ένα πουκάμισο ή μια μπλούζα με υφασμάτινο παντελόνι."]
+    assert stylist.idea(Occasion(1, 2, stylist.Wear.SPORT), "en") == "A tracksuit and trainers would suit it."
 

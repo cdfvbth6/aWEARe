@@ -148,7 +148,7 @@ describe('happy path', () => {
       // Two garments on each side of the demo's five: the full place tells them apart.
       `Διάλεξε το πουκάμισο πάνω δεξιά, το τζιν κάτω αριστερά και τα παπούτσια κάτω δεξιά. ${DEMO_RECOMMENDATION.rationale}`,
       // The chosen shirt is the unstained twin, but creased: said right after the outfit.
-      'Προσοχή, στο πουκάμισο πάνω δεξιά: ίσως θέλει σιδέρωμα.',
+      'Προσοχή, στο πουκάμισο πάνω δεξιά: ίσως θέλει σιδέρωμα. Σιδέρωσέ το πριν το φορέσεις.',
       el.stainIntro(DEMO_INVENTORY.items[0], DEMO_INVENTORY.items),
     ]);
     const { state, effects } = run(SKIP_STAIN, told.state);
@@ -547,7 +547,7 @@ describe('place and weather', () => {
     const { effects } = run([...toAsked, { type: 'RECOMMENDED', requestId: 2, recommendation }]);
     const texts = spoken(effects);
     expect(texts[0]).toBe('Θεσσαλονίκη: 12 έως 21 βαθμοί.');
-    expect(texts[2]).toBe('Προσοχή, στο πουκάμισο πάνω δεξιά: ίσως θέλει σιδέρωμα.');
+    expect(texts[2]).toBe('Προσοχή, στο πουκάμισο πάνω δεξιά: ίσως θέλει σιδέρωμα. Σιδέρωσέ το πριν το φορέσεις.');
     expect(texts[3]).toBe('Πάρε ομπρέλα.');
   });
 

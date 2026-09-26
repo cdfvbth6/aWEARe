@@ -51,7 +51,8 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → FLIP → ANALYZ
   when it can tell, else "ρούχο" and its colour ("ρούχο λευκό με μπλε ρίγες") until the analysis names it. A garment of kind "other" is
   said by the name the model gave it ("γυαλιά ηλίου"). The outfit says what to pick and where: "Διάλεξε το
   πουλόβερ αριστερά, το τζιν στο κέντρο και τα παπούτσια δεξιά.", then each chosen garment's flaw
-  (`outfitNote`: "Προσοχή, στο πουκάμισο δεξιά: ίσως θέλει σιδέρωμα."), and the hand guidance
+  (`outfitNote`: "Προσοχή, στο πουκάμισο δεξιά: ίσως θέλει σιδέρωμα. Σιδέρωσέ το πριν το φορέσεις.", said only
+  when no other garment could take its place; a damaged one is never in the outfit), and the hand guidance
   starts from its first garment and names each one again when the fingertip reaches it. "λίστα" reads them
   one by one again; "ρούχο τρία", "το τρίτο", "νούμερο τρία" or "3ο" goes to that garment (in LOCATE and CARE the walk carries on from it). A bare cardinal is not a
   number ("βρες ένα τζιν"). The session remembers the garment the user is on (`current`): "πού ήμασταν"

@@ -56,9 +56,12 @@
 - `stylist.py`: pure rules, no network: occasion → `Occasion`, a formality range and a kind of occasion
   (`read_occasion`, default for anything unmapped). The model
   proposes with its own taste; the rules only make sure a damaged garment (a hole, a tear) gives way to an
-  undamaged one of the same category and a stained one to an unstained one (`_flaw`: damage weighs more than
-  any stain; else it stays and the web says its flaw with the outfit, `outfitNote`, which has the words for
-  each kind of garment; a damaged accessory, pair of socks or tights is left out and said so), a wrinkled one
+  undamaged one and a stained one to an unstained one (`_flaw`: damage weighs more than any stain), first of the
+  same category, else one for the same place in the outfit that suits the occasion at least as well (`_role`: a
+  top for a top); a damaged garment with none is never proposed, left out and said so; a stained one with none
+  stays, and the web says its flaw and to remove the stain first (`outfitNote`, which has the words for each kind of
+  garment); when nothing can go out, a general idea for the occasion (`idea`, also after "nothing more
+  formal"); a wrinkled one
   to its identical twin (the rationale says so, `twin_wrinkled`; without a twin it stays and the web says it may
   need ironing), one garment per category, a top with a bottom (or a one-piece) and shoes, and no clash (at most one pattern and one strong colour; neutrals
   and denim go with anything), fixed with a same-category garment or said as a warning. Where each category

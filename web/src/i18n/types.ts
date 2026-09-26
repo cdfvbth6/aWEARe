@@ -129,6 +129,7 @@ export type Messages = {
   callUnsupported: string;
   callJoining: string;
   /** After the outfit, for a garment in it with a flaw (hole, stain, needs ironing, inside out); null without. */
+  /** A chosen garment's flaw, and to remove the stain or iron it first: none could take its place. Null without one. */
   outfitNote: (item: Garment, laidOut: readonly Garment[]) => string | null;
   noOutfit: string;
   /**

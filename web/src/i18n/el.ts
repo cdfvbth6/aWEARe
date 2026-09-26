@@ -387,8 +387,14 @@ export const el: Messages = {
   allDone: 'Καλή σου μέρα!',
   outfitNote: (item, laidOut) => {
     const said = flaws(item);
-    // "στο πουκάμισο δεξιά: έχει λεκέ", impersonal, so it reads right for "στα παπούτσια" too.
-    return said.length ? `Προσοχή, ${noun(item).at} ${place(item, laidOut)}: ${joinList(said, 'και')}.` : null;
+    if (!said.length) return null;
+    // "στο πουκάμισο δεξιά: έχει λεκέ", impersonal, so it reads right for "στα παπούτσια" too. With nothing to take
+    // its place, what to do before wearing it, with the garment's own pronoun ("σιδέρωσέ τα").
+    const it = noun(item).it;
+    const todo = [item.stain.level !== 'none' && 'καθάρισε τον λεκέ', item.condition.includes('wrinkled') && `σιδέρωσέ ${it}`];
+    const advice = todo.filter((t): t is string => Boolean(t));
+    const before = advice.length ? ` ${capitalize(joinList(advice, 'και'))} πριν ${it} φορέσεις.` : '';
+    return `Προσοχή, ${noun(item).at} ${place(item, laidOut)}: ${joinList(said, 'και')}.${before}`;
   },
   noOutfit: 'Δεν βρήκα σύνολο. Πάτα ξανά.',
   failures: {

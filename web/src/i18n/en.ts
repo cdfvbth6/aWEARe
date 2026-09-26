@@ -337,7 +337,12 @@ export const en: Messages = {
   allDone: 'Have a great day!',
   outfitNote: (item, laidOut) => {
     const said = flaws(item);
-    return said.length ? `Note, the ${noun(item).bare} ${place(item, laidOut)}: ${joinList(said, 'and')}.` : null;
+    if (!said.length) return null;
+    // With nothing to take its place: what to do before wearing it.
+    const todo = [item.stain.level !== 'none' && 'remove the stain', item.condition.includes('wrinkled') && 'iron it'];
+    const advice = todo.filter((t): t is string => Boolean(t));
+    const before = advice.length ? ` ${capitalize(joinList(advice, 'and'))} before you wear it.` : '';
+    return `Note, the ${noun(item).bare} ${place(item, laidOut)}: ${joinList(said, 'and')}.${before}`;
   },
   noOutfit: 'No outfit found. Tap again.',
   failures: {
