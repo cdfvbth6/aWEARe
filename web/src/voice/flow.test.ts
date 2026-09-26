@@ -173,13 +173,13 @@ describe('happy path', () => {
     expect(isBusy(state)).toBe(true);
   });
 
-  it('does not send the hand looking for a stain that is only possible: straight on to the garments', () => {
+  it('sends the hand to a possible stain just as to a likely one: only the words differ', () => {
     const items = DEMO_INVENTORY.items.map((item) => (item.stain.level === 'likely' ? { ...item, stain: { ...item.stain, level: 'possible' as const } } : item));
     const inventory: Inventory = { ...DEMO_INVENTORY, items };
-    const told = run([...toAnalyzing, { type: 'ANALYZED', requestId: 1, inventory }, ...YES, { type: 'RECOMMENDED', requestId: 2, recommendation: DEMO_RECOMMENDATION }]);
-    expect(told.state.phase).toBe('LOCATE');
-    expect(told.state.stain).toBeNull();
-    expect(spoken(told.effects).at(-1)).toBe(el.locatePrompt(DEMO_INVENTORY.items[1]));
+    const pointed = run([...toAnalyzing, { type: 'ANALYZED', requestId: 1, inventory }, TAP, heard('ναι')]);
+    expect(pointed.state.phase).toBe('STAIN');
+    expect(pointed.state.stain?.garment.id).toBe(items[0].id);
+    expect(find(pointed.effects, 'guide')).toBeDefined();
   });
 });
 

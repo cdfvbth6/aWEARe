@@ -157,3 +157,4 @@ context; read it when you need history.
 - 2026-09-27 · C, A · `main` · A flawed garment gives way to another that suits as well, of its kind or for the same place in the outfit; a damaged one is never proposed; with no alternative, "remove the stain / iron it before you wear it"; a general idea when nothing can go out.
 - 2026-09-27 · A, D · `main` · "Έχεις κι άλλα ρούχα;" after the list: a second photo analysed on its own, its own list, then the outfit from both, places naming their photo; the back of the clothes switched off (`BACK_SIDE`), the code kept.
 - 2026-09-27 · A · `main` · Each photo's likely stains are pointed at right after its list, one by one, then more clothes or the outfit; no stain step after the outfit.
+- 2026-09-27 · A · `main` · A possible stain is pointed at just like a likely one; only the words differ.

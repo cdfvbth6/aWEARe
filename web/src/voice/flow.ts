@@ -440,22 +440,21 @@ const stainedItems = (state: FlowState): Garment[] =>
   state.inventory?.items.filter((item) => item.stain.level !== 'none') ?? [];
 
 /**
- * The stains pointed at on their own right after a photo's list: likely ones only. A possible one is said with the
- * list and the outfit, and "βρες τον λεκέ" still goes to it, but the hand is not sent looking for what may not be
- * there.
+ * The next stain to point at right after a photo's list: possible and likely alike, since the model saw one either
+ * way (only the words differ: "πιθανός λεκές"). Our detector never decides this: it only helped the model.
  */
-const likelyStain = (items: readonly Garment[]): Garment | undefined => items.find((item) => item.stain.level === 'likely');
+const firstStain = (items: readonly Garment[]): Garment | undefined => items.find((item) => item.stain.level !== 'none');
 
 /** This photo's garments. */
 const thisPhoto = (state: FlowState): Garment[] =>
   state.inventory?.items.filter((item) => (item.photo ?? 1) === state.photo) ?? [];
 
 /**
- * "ναι" to a photo's list: first its stains, one by one (said where each is, then the fingertip guided onto it),
+ * "ναι" to a photo's list: first its stains, possible or likely, one by one (said where each is, then the fingertip guided onto it),
  * then more clothes or the outfit (`afterList`). A stain already pointed at is not pointed at again.
  */
 function stainWalk(state: FlowState, ...before: Effect[]): Transition {
-  const next = likelyStain(thisPhoto(state).filter((item) => !state.stainsShown.includes(item.id)));
+  const next = firstStain(thisPhoto(state).filter((item) => !state.stainsShown.includes(item.id)));
   if (!next) return afterList(state, ...before);
   const shown: FlowState = { ...state, stainsShown: [...state.stainsShown, next.id] };
   return pointAt(shown, next, { returnTo: 'CONFIRM', walk: true, laidOut: thisPhoto(state) }, ...before);
@@ -949,7 +948,7 @@ function onAnalyzed(state: FlowState, analysed: Inventory): Transition {
   const seen = inventory.items
     .slice(0, MAX_SEEN)
     .map((item, i) => ({ number: i + 1, category: item.category, name: item.name, color: item.color }));
-  const first = likelyStain(fresh);
+  const first = firstStain(fresh);
   const ready: Effect[] = first ? [{ type: 'prepare', texts: [s.stainIntro(first, fresh), s.stainCloseup(first)] }] : [];
   return prompt({ ...next, phase: 'CONFIRM', inventory, seen }, texts, earcon('done'), ...ready);
 }
