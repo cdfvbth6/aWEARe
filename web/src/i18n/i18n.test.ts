@@ -138,3 +138,20 @@ describe('stain on the back', () => {
     expect(el.careFindStain(front)).not.toContain('πίσω');
   });
 });
+
+describe('for screen readers', () => {
+  const chip = { number: 2, category: 'shirt', color: 'γαλάζιο', family: 'blue', inOutfit: true, current: true, stained: true } as const;
+
+  it('says a garment with its number and every mark the screen shows, never by colour alone', () => {
+    expect(el.garmentFull(chip)).toBe('Ρούχο δύο: πουκάμισο γαλάζιο, στο σύνολο, αυτό ψάχνουμε τώρα, ίσως έχει λεκέ.');
+    expect(el.garmentFull({ ...chip, inOutfit: false, current: false, stained: false })).toBe('Ρούχο δύο: πουκάμισο γαλάζιο.');
+    expect(en.garmentFull({ ...chip, color: 'light blue', current: false, stained: false })).toBe(
+      'Item two: the light blue shirt, in the outfit.',
+    );
+  });
+
+  it('says the step as text, and the start label is the words shown (WCAG 2.5.3)', () => {
+    expect(el.screen.stepOf(3, 5, el.screen.steps.outfit)).toBe('Βήμα τρία από πέντε: Πρόταση.');
+    expect(el.buttonLabel.IDLE).toMatch(/^Ας ντυθούμε μαζί/);
+  });
+});
