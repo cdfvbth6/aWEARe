@@ -106,6 +106,8 @@ export type Messages = {
   /** CARE: how to wash each garment, then the loads. Built from the plan's codes, so numbers and genders are right. */
   careAfterOutfit: string;
   careIntro: string;
+  /** "πλύσιμο" with no stain seen: washing is only about the garments with a stain. */
+  careNoStain: string;
   careLabelNote: string;
   /** Where the garment is and how to wash it: at most two sentences. */
   careItem: (item: Garment, care: GarmentCare, n: number) => string;

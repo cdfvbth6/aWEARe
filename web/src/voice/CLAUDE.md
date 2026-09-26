@@ -45,11 +45,13 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → FLIP → ANALYZ
   Each item also starts hand guidance (after the speech ends): directions until "Εκεί είναι", which
   ends it. The guidance finds the garment by its number wherever it is in the frame now; when it is out of
   view it says "κούνα αργά το κινητό", then "Το βλέπω" once it is back. Guidance is extra help: if it cannot start, the spoken location still stands.
-- CARE, after the last item of LOCATE, or on "πλύσιμο" at any step with an inventory: `/api/care`, then
-  "the care label has the last word" once, and every garment one at a time: where it is (hand guidance
-  to its zone), temperature, detergent, colour group and ironing; for a stain, how to treat it, whether to
-  rub it, and "βρες τον λεκέ" to point at it (STAIN comes back to CARE). After the last garment the loads,
-  and "never whites with darks or colours" when both are there. A tap moves on; "τέλος" stops.
+- CARE, after the last item of LOCATE, or on "πλύσιμο" at any step with an inventory, only for the garments
+  with a stain (possible or likely; the rest need no washing today): `/api/care`, then "the care label has
+  the last word" once, and each of them one at a time: where it is (hand guidance to its zone), temperature,
+  detergent, colour group and ironing; how to treat the stain, whether to rub it, and "βρες τον λεκέ" to
+  point at it (STAIN comes back to CARE). After the last garment the loads, and "never whites with darks or
+  colours" when both are there. A tap moves on; "τέλος" stops. With no stain seen, LOCATE ends the day
+  without it, and "πλύσιμο" says so.
 - STAIN, on "βρες τον λεκέ" whenever there is an inventory (not while the backend works): hand guidance to
   the stained garment's zone (a tap skips it), "κράτα το κινητό… και πάτα", a tap takes the close-up
   (`camera/stain.ts`), "Ψάχνω τον λεκέ…" with working ticks, then directions and a quickening `near`

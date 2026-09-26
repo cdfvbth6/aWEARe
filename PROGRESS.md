@@ -14,7 +14,7 @@ so keep it short: history goes to CHANGELOG.md.
 | Role | Area | Current task | Branch | State |
 |---|---|---|---|---|
 | A | Voice & UX | Steps 1, 2, 4 built | `main` | Everything in "What is built" below is in main and on Vercel. Next: phone test |
-| B | Camera | Contract v0.19: more garment kinds, a name for "other", honest live names (for A, C, D) | `b/more-garment-kinds` | Built and up to date with main, all checks pass (200 api, 263 web tests), not yet tried with the real model. Camera preview and garment categories in main; `b/care-stained-only` waits for review. Next: phone test with TalkBack, stain photos |
+| B | Camera | Contract v0.19: more garment kinds, a name for "other", honest live names (for A, C, D) | `b/more-garment-kinds` | Built and up to date with main, all checks pass (200 api, 263 web tests), not yet tried with the real model. Camera preview and garment categories in main; Next: phone test with TalkBack, stain photos |
 | C (same person as A and D, for now) | AI & stylist | Steps 1, 2 built | `main` | Gemini 3.8 Flash (paid key), day rules with gaps, outfit harmony, garment condition, stain cell, care plan in main. Next: a real run once the key is in Vercel |
 | D (same person as A) | Backend | Step 4 built | `main` | Contract v0.10 (8 endpoints) in main and on Vercel; `/api/health` names the deployed commit |
 
@@ -40,8 +40,9 @@ The whole flow, in the order the user meets it. Not yet ticked in the Roadmap un
 - **Care label**: "ετικέτα": close-up, washing temperature and care symbols spoken, back where it was said.
 - **Stain pointing**: "βρες τον λεκέ": hand to the garment, a close-up with a 5 by 5 grid, the model names
   the cell once, then the fingertip is guided there with a quickening beep, and the tip is spoken.
-- **Washing instructions**: "πώς τα πλένω" / "πλυντήριο": how many washes, each load (colour group,
-  temperature, detergent, garments), what stays out of the machine, stain advice, ironing.
+- **Washing instructions**: after the outfit, or on "πώς τα πλένω" / "πλυντήριο", only for the garments with a
+  stain: how many washes, each load (colour group, temperature, detergent, garments), what stays out of the
+  machine, stain advice, ironing. With no stain seen, nothing about washing.
 - **A person helps**: "θέλω άνθρωπο", or after the second miss (an "όχι" to the list, or no clothes seen):
   a fresh video call link sent with the phone's share menu to someone the user chooses.
 - **Shopping ideas (Step 4, B2B)**: after the last item, only if something was missing today, or on

@@ -201,3 +201,6 @@ updated if shapes changed.
   instead of forcing a kind. The live view names a kind only when it can tell and says it plainly, never "μάλλον",
   which only leaves a blind user in doubt; when unsure, the colour alone. It leaves out clothes being worn, and
   the analysis no longer takes its names on trust. [PROVISIONAL]
+- 2026-09-26: washing instructions only for the garments with a stain (possible or likely), after the outfit and
+  on "πλύσιμο" alike, since the walk went through the clothes just put on too. With no stain seen, the day
+  ends without them and "πλύσιμο" says so. [PROVISIONAL]
