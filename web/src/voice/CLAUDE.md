@@ -1,8 +1,11 @@
 # Voice & UX (A)
 
 ## App flow (`flow.ts`: pure transition function; `useVoiceFlow.ts` runs its effects)
-IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → (FLIP) → ANALYZING → CONFIRM → ASK_MORE → (CAPTURE … CONFIRM of
-the next photo) → RECOMMEND → LOCATE → CARE → DONE
+IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → (FLIP) → ANALYZING → CONFIRM → (STAIN) → ASK_MORE →
+(CAPTURE … CONFIRM → (STAIN) of the next photo) → RECOMMEND → LOCATE → CARE → DONE
+- Stains right after each photo's list (`stainWalk`): "ναι" to the list points at each likely stain of that
+  photo in turn (said where it is, then the fingertip guided onto it), each once a session (`stainsShown`); then
+  "Έχεις κι άλλα ρούχα;" or the outfit (`afterList`). "όχι" or "σταμάτα" skips a stain and the walk goes on.
 - More clothes, a photo at a time (`MAX_PHOTOS`, 2): after "ναι" to a list, ASK_MORE "Έχεις κι άλλα ρούχα;". "ναι"
   keeps this photo's garments (`earlier`) and films the next ones with an empty scan memory, so the camera and the
   analysis never take the new clothes for the old; each photo is analysed on its own (the model never sees all the
@@ -78,9 +81,8 @@ the next photo) → RECOMMEND → LOCATE → CARE → DONE
   point at it (STAIN comes back to CARE). After the last garment the loads, and "never whites with darks or
   colours" when both are there. A tap moves on; "τέλος" stops. With no stain seen, LOCATE ends the day
   without it, and "πλύσιμο" says so.
-- STAIN, right after the outfit when the list has a likely stain (once a session, said where it is and the
-  fingertip guided onto it; then LOCATE from the first garment; a possible one is only said, never searched for
-  by itself), and on "βρες τον λεκέ" whenever there is
+- STAIN, right after each photo's list for its likely stains (see above; a possible one is only said, never
+  searched for by itself), and on "βρες τον λεκέ" whenever there is
   an inventory (not while the backend works): hand guidance to
   the stained garment's zone (a tap skips it), "κράτα το κινητό… και πάτα", a tap takes the close-up
   (`camera/stain.ts`), "Ψάχνω τον λεκέ…" with working ticks, then directions and a quickening `near`

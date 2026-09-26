@@ -80,8 +80,8 @@ export type FlowState = {
   seen: SeenGarment[];
   /** The back was skipped: the inventory is said to cover the front only. */
   frontOnly: boolean;
-  /** The likeliest stain was pointed at right after the outfit, once a session. */
-  stainShown: boolean;
+  /** The garments whose stain was pointed at right after their photo's list: each once a session. */
+  stainsShown: string[];
   /** Which photo of clothes this is: 1, then 2 after "έχεις κι άλλα ρούχα;" (up to MAX_PHOTOS). */
   photo: number;
   /**
@@ -110,6 +110,8 @@ export type StainState = {
   kind: string | null;
   tip: string | null;
   returnTo: Phase;
+  /** Part of the walk right after a photo's list: its next stain follows, then more clothes or the outfit. */
+  walk: boolean;
 };
 
 export type FlowEvent =
@@ -252,7 +254,7 @@ export function initialState(
     frontFrames: null,
     frontScan: [],
     frontOnly: false,
-    stainShown: false,
+    stainsShown: [],
     seen: [],
     photo: 1,
     earlier: [],
@@ -438,10 +440,33 @@ const stainedItems = (state: FlowState): Garment[] =>
   state.inventory?.items.filter((item) => item.stain.level !== 'none') ?? [];
 
 /**
- * The stain pointed at on its own right after the outfit: a likely one only. A possible one is said with the list
- * and the outfit, and "βρες τον λεκέ" still goes to it, but the hand is not sent looking for what may not be there.
+ * The stains pointed at on their own right after a photo's list: likely ones only. A possible one is said with the
+ * list and the outfit, and "βρες τον λεκέ" still goes to it, but the hand is not sent looking for what may not be
+ * there.
  */
 const likelyStain = (items: readonly Garment[]): Garment | undefined => items.find((item) => item.stain.level === 'likely');
+
+/** This photo's garments. */
+const thisPhoto = (state: FlowState): Garment[] =>
+  state.inventory?.items.filter((item) => (item.photo ?? 1) === state.photo) ?? [];
+
+/**
+ * "ναι" to a photo's list: first its stains, one by one (said where each is, then the fingertip guided onto it),
+ * then more clothes or the outfit (`afterList`). A stain already pointed at is not pointed at again.
+ */
+function stainWalk(state: FlowState, ...before: Effect[]): Transition {
+  const next = likelyStain(thisPhoto(state).filter((item) => !state.stainsShown.includes(item.id)));
+  if (!next) return afterList(state, ...before);
+  const shown: FlowState = { ...state, stainsShown: [...state.stainsShown, next.id] };
+  return pointAt(shown, next, { returnTo: 'CONFIRM', walk: true, laidOut: thisPhoto(state) }, ...before);
+}
+
+/** After a photo's list and its stains: "Έχεις κι άλλα ρούχα;" (up to MAX_PHOTOS), else the outfit. */
+function afterList(state: FlowState, ...before: Effect[]): Transition {
+  const s = strings(state.lang);
+  if (state.photo < MAX_PHOTOS && !state.noMore) return prompt({ ...state, phase: 'ASK_MORE' }, [s.askMore], ...before);
+  return askRecommendation(state, ...before);
+}
 
 /**
  * STAIN, on "βρες τον λεκέ": the likeliest stained garment of the inventory. First the hand is guided to its
@@ -464,14 +489,25 @@ function startStain(state: FlowState, returnTo: Phase = state.stain?.returnTo ??
       ? current
       : (stained.find((item) => item.stain.level === 'likely') ?? stained[0]);
   if (!garment) return note(state, [s.stainNone]);
+  return pointAt(state, garment, { returnTo, walk: false, laidOut: state.inventory.items }, ...(interrupt ? [STOP_SPEECH] : []));
+}
+
+/** STAIN for `garment`: where the stain is, in words (its place among `laidOut`), and the hand guided to it. */
+function pointAt(
+  state: FlowState,
+  garment: Garment,
+  { returnTo, walk, laidOut }: { returnTo: Phase; walk: boolean; laidOut: readonly Garment[] },
+  ...before: Effect[]
+): Transition {
+  const s = strings(state.lang);
   const next: FlowState = {
     ...state,
     phase: 'STAIN',
     capturing: false,
     guiding: true,
-    stain: { garment, step: 'toGarment', kind: null, tip: null, returnTo },
+    stain: { garment, step: 'toGarment', kind: null, tip: null, returnTo, walk },
   };
-  const { state: after, effects } = prompt(next, [s.stainIntro(garment, state.inventory.items)], ...(interrupt ? [STOP_SPEECH] : []));
+  const { state: after, effects } = prompt(next, [s.stainIntro(garment, laidOut)], ...before);
   return { state: after, effects: [...effects, guideTo(state, garment)] };
 }
 
@@ -506,7 +542,10 @@ function onStainTap(state: FlowState, stain: StainState): Transition {
 }
 
 function leaveStain(state: FlowState, stain: StainState, ...before: Effect[]): Transition {
-  return resume({ ...state, phase: stain.returnTo, guiding: false, stain: null }, ...before);
+  const left: FlowState = { ...state, phase: stain.returnTo, guiding: false, stain: null };
+  // After a photo's list: its next stain, then more clothes or the outfit.
+  if (stain.walk) return stainWalk(left, ...before);
+  return resume(left, ...before);
 }
 
 /**
@@ -738,7 +777,7 @@ function onHeard(state: FlowState, alternatives: string[]): Transition {
       return note(state, [s.help[state.phase]]);
     case 'stop':
       // Silence; a filming or guiding camera turns off too (useVoiceFlow aborts it when the flag drops).
-      if (state.stain?.returnTo === 'LOCATE') return leaveStain(state, state.stain, STOP_SPEECH); // on to the garments
+      if (state.stain?.walk) return leaveStain(state, state.stain, STOP_SPEECH); // on with the walk
       if (state.stain) return stay({ ...state, phase: state.stain.returnTo, guiding: false, stain: null }, STOP_SPEECH);
       return state.capturing
         ? note({ ...state, capturing: false }, [s.captureStopped], STOP_SPEECH)
@@ -752,9 +791,7 @@ function onHeard(state: FlowState, alternatives: string[]): Transition {
       return note({ ...state, rate }, [confirm, ...state.lastSpoken], { type: 'setRate', rate });
     }
     case 'yes':
-      if (state.phase === 'CONFIRM' && state.photo < MAX_PHOTOS && !state.noMore) {
-        return prompt({ ...state, phase: 'ASK_MORE' }, [s.askMore]);
-      }
+      if (state.phase === 'CONFIRM') return stainWalk(state); // this photo's stains, then more clothes or the outfit
       if (state.phase === 'ASK_MORE') return captureMore(state);
       return askRecommendation(state);
     case 'call':
@@ -913,7 +950,7 @@ function onAnalyzed(state: FlowState, analysed: Inventory): Transition {
     .slice(0, MAX_SEEN)
     .map((item, i) => ({ number: i + 1, category: item.category, name: item.name, color: item.color }));
   const first = likelyStain(fresh);
-  const ready: Effect[] = first ? [{ type: 'prepare', texts: [s.stainIntro(first, inventory.items), s.stainCloseup(first)] }] : [];
+  const ready: Effect[] = first ? [{ type: 'prepare', texts: [s.stainIntro(first, fresh), s.stainCloseup(first)] }] : [];
   return prompt({ ...next, phase: 'CONFIRM', inventory, seen }, texts, earcon('done'), ...ready);
 }
 
@@ -942,13 +979,7 @@ function onRecommended(state: FlowState, recommendation: Recommendation): Transi
   const upcoming = items.map((item) => s.locateItem(item, laidOut));
   const located: FlowState = { ...next, phase: 'LOCATE', recommendation: validated };
   const ready: Effect = { type: 'prepare', texts: upcoming };
-  // The order of the demo: the outfit, then a likely stain (said where it is, the fingertip guided onto it by
-  // MediaPipe), then finding each garment. Once a session.
-  if (!state.stainShown && likelyStain(laidOut)) {
-    const told = prompt(located, texts.slice(0, -1), earcon('done'), ready);
-    const pointed = startStain({ ...told.state, stainShown: true }, 'LOCATE', false);
-    return { state: pointed.state, effects: [...told.effects, ...pointed.effects] };
-  }
+  // The stains were pointed at right after each photo's list: now finding each garment.
   return prompt(located, texts, earcon('done'), ready);
 }
 

@@ -259,3 +259,5 @@ updated if shapes changed.
   second photo analysed on its own (never all the clothes in one call, so no mixing up), its own list and flaws,
   then the outfit from both photos' garments as text; places name their photo. The back of the clothes is off
   (`BACK_SIDE = false`), the code kept. [PROVISIONAL]
+- 2026-09-27: the stains of each photo are pointed at right after its list ("ναι"), before more clothes or the
+  outfit, instead of after the outfit, at the owner's request. [PROVISIONAL]
