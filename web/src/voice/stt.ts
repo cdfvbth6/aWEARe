@@ -57,6 +57,19 @@ function toFailure(error: string): ListenFailure {
   }
 }
 
+/**
+ * What was heard so far. In a noisy room Chrome can split one utterance into several results: then their best
+ * transcripts are joined, so no part of what the user said is lost; one result keeps its alternatives.
+ */
+export function transcripts(results: RecognitionResultEvent['results']): string[] {
+  const all = Array.from(results);
+  if (all.length > 1) {
+    const joined = all.map((result) => result[0]?.transcript.trim() ?? '').filter(Boolean).join(' ');
+    return joined ? [joined] : [];
+  }
+  return all[0] ? Array.from(all[0], (alt) => alt.transcript).filter((text) => text.trim()) : [];
+}
+
 export function createListener(lang: string): Listener {
   let current: Recognition | null = null;
 
@@ -89,9 +102,9 @@ export function createListener(lang: string): Listener {
         recognition.maxAlternatives = MAX_ALTERNATIVES;
         // Transcripts stay in memory only: never log them (golden rule 2).
         recognition.onresult = (event) => {
-          const first = event.results[0];
-          const alternatives = first ? Array.from(first, (alt) => alt.transcript).filter((text) => text.trim()) : [];
-          if (first?.isFinal) {
+          const alternatives = transcripts(event.results);
+          const last = event.results[event.results.length - 1];
+          if (last?.isFinal) {
             settle(alternatives.length ? { ok: true, alternatives } : { ok: false, reason: 'no-speech' });
             return;
           }
@@ -100,8 +113,9 @@ export function createListener(lang: string): Listener {
           quiet = setTimeout(() => recognition.stop(), SETTLE_MS);
         };
         recognition.onerror = (event) => {
-          // Stopped by us with words already heard: those are the answer.
-          if (heard.length && (event.error === 'no-speech' || event.error === 'aborted')) settle({ ok: true, alternatives: heard });
+          // Words already heard are the answer, whatever went wrong after them (noise, a dropped network, our
+          // stop): a noisy recording goes on. Only a missing permission throws them away.
+          if (heard.length && toFailure(event.error) !== 'not-allowed') settle({ ok: true, alternatives: heard });
           else settle({ ok: false, reason: toFailure(event.error) });
         };
         recognition.onend = () =>

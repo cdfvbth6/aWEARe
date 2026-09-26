@@ -3,6 +3,8 @@ import type { Command } from './types';
 
 /** Longer utterances are content (e.g. an occasion), never commands: "ντύνομαι για το τέλος της βδομάδας". */
 export const MAX_COMMAND_WORDS = 4;
+/** Commands that only speak, so they are safe to find anywhere in a noisy utterance; "τέλος" is not. */
+export const ANYWHERE: readonly Command[] = ['repeat', 'help'];
 
 /** Lowercase, strip accents and punctuation, final sigma → sigma, collapse spaces. */
 export function normalize(text: string): string {
@@ -18,27 +20,28 @@ export function normalize(text: string): string {
 
 /**
  * Returns the first allowed command whose phrase appears as whole words in any STT alternative. A longer
- * alternative is content; with `trailing`, it still counts when it starts with the command, since in a noisy
- * room other voices trail after it ("ναι" and what the next table said). Off where the user says content (the
- * occasion, the place): "γρήγορα, για δουλειά" is an occasion. `allowed` is in priority order.
+ * alternative is content; with `noisy`, other voices may come with the command in a noisy room: it counts when
+ * the utterance starts with it ("ναι" and what the next table said), and a harmless one (ANYWHERE) wherever it
+ * is, so "επανάληψη" always works. Off where the user says content (the occasion, the place): "γρήγορα, για
+ * δουλειά" is an occasion. `allowed` is in priority order.
  */
 export function matchCommand(
   alternatives: string[],
   vocabulary: Record<Command, string[]>,
   allowed: readonly Command[],
-  trailing = false,
+  noisy = false,
 ): Command | null {
   const texts = alternatives.map(normalize).filter(Boolean);
   if (texts.length === 0) return null;
-  const found = (text: string, needle: string) =>
-    text.split(' ').length <= MAX_COMMAND_WORDS
+  const found = (text: string, needle: string, anywhere: boolean) =>
+    text.split(' ').length <= MAX_COMMAND_WORDS || (noisy && anywhere)
       ? ` ${text} `.includes(` ${needle} `)
-      : trailing && `${text} `.startsWith(`${needle} `);
+      : noisy && `${text} `.startsWith(`${needle} `);
 
   for (const command of allowed) {
     for (const phrase of vocabulary[command]) {
       const needle = normalize(phrase);
-      if (texts.some((text) => found(text, needle))) return command;
+      if (texts.some((text) => found(text, needle, ANYWHERE.includes(command)))) return command;
     }
   }
   return null;

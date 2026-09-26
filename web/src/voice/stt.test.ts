@@ -28,6 +28,11 @@ class FakeRecognition {
     const result = Object.assign(transcripts.map((transcript) => ({ transcript })), { isFinal });
     this.onresult?.({ results: [result] });
   }
+  /** Chrome in a noisy room: one utterance split into several results, one transcript each. */
+  hearPieces(isFinal: boolean, ...pieces: string[]) {
+    const results = pieces.map((piece, i) => Object.assign([{ transcript: piece }], { isFinal: isFinal && i === pieces.length - 1 }));
+    this.onresult?.({ results });
+  }
 }
 
 describe('createListener in a noisy room', () => {
@@ -57,6 +62,26 @@ describe('createListener in a noisy room', () => {
     await vi.advanceTimersByTimeAsync(100);
     expect(FakeRecognition.last.stopped).toBe(true);
     expect(await result).toEqual({ ok: true, alternatives: ['βραδινή έξοδος'] });
+  });
+
+  it('an error after words keeps the words: a noisy recording goes on', async () => {
+    const result = createListener('el-GR').listen();
+    FakeRecognition.last.hear(false, 'δουλειά κάτι άνετο');
+    FakeRecognition.last.onerror?.({ error: 'network' });
+    expect(await result).toEqual({ ok: true, alternatives: ['δουλειά κάτι άνετο'] });
+  });
+
+  it('pieces of one noisy utterance are joined, none is lost', async () => {
+    const result = createListener('el-GR').listen();
+    FakeRecognition.last.hearPieces(true, 'βραδινή', 'έξοδος με φίλους');
+    expect(await result).toEqual({ ok: true, alternatives: ['βραδινή έξοδος με φίλους'] });
+  });
+
+  it('a missing microphone permission is still said, words or not', async () => {
+    const result = createListener('el-GR').listen();
+    FakeRecognition.last.hear(false, 'ναι');
+    FakeRecognition.last.onerror?.({ error: 'not-allowed' });
+    expect(await result).toEqual({ ok: false, reason: 'not-allowed' });
   });
 
   it('never listens longer than LISTEN_MAX_MS, and says so when it heard nothing', async () => {

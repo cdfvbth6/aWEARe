@@ -662,9 +662,9 @@ function onHeard(state: FlowState, alternatives: string[]): Transition {
   const query = searchQuery(alternatives, s.search.prefixes);
   if (query !== null && matchCommand(alternatives, s.commands, ['stain']) === null) return onSearch(state, query);
   const allowed = [...GLOBAL_COMMANDS, ...(PHASE_COMMANDS[state.phase] ?? [])];
-  // Other voices may trail after a command, except where the user says content (the occasion, the place).
-  const trailing = state.phase !== 'ASK_OCCASION' && state.phase !== 'ASK_PLACE';
-  const command = matchCommand(alternatives, s.commands, allowed, trailing);
+  // Other voices may come with a command, except where the user says content (the occasion, the place).
+  const noisy = state.phase !== 'ASK_OCCASION' && state.phase !== 'ASK_PLACE';
+  const command = matchCommand(alternatives, s.commands, allowed, noisy);
 
   switch (command) {
     case 'end':

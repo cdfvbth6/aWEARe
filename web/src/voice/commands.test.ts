@@ -42,6 +42,13 @@ describe('matchCommand', () => {
     expect(matchCommand(['γρήγορα γιατί έχω δουλειά σε λίγο'], el.commands, all)).toBeNull();
   });
 
+  it('"επανάληψη" works anywhere in a noisy utterance, "τέλος" only at its start', () => {
+    expect(matchCommand(['μισό λεπτό ρε παιδιά επανάληψη σε παρακαλώ'], el.commands, all, true)).toBe('repeat');
+    expect(matchCommand(['ντύνομαι για το τέλος της εβδομάδας'], el.commands, ['end'], true)).toBeNull();
+    // Where the user says content, not even "επανάληψη" inside a long answer.
+    expect(matchCommand(['μισό λεπτό ρε παιδιά επανάληψη σε παρακαλώ'], el.commands, all)).toBeNull();
+  });
+
   it('common occasions are not commands', () => {
     for (const occasion of ['βραδινή έξοδος', 'δουλειά', 'γάμος', 'γυμναστήριο', 'ραντεβού', 'βιντεοκλήση']) {
       expect(matchCommand([occasion], el.commands, all)).toBeNull();

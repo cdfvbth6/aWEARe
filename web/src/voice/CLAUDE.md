@@ -2,7 +2,7 @@
 
 ## App flow (`flow.ts`: pure transition function; `useVoiceFlow.ts` runs its effects)
 IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → FLIP → ANALYZING → CONFIRM → RECOMMEND → LOCATE → CARE → DONE
-- ASK_PLACE: "σε ποια πόλη θα είσαι σήμερα"; the words go to `/api/recommend` as `place` for the weather,
+- ASK_PLACE: "σε ποια πόλη πας σήμερα"; the words go to `/api/recommend` as `place` for the weather,
   "παράλειψη" skips it. The recommendation then starts with the day's weather (`weatherSummary`), or says it
   was not found.
 - FLIP: after the front, turn every garment over where it lies and film the back; "προσπέρασε" / "μόνο μπροστά"
@@ -14,8 +14,10 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → FLIP → ANALYZ
   again, and allowing it in the site settings carries on by itself (`watchAccess`). Already granted: skipped.
 - Tap = the action of the current step (speak, film, next item). Press and hold = speak a command.
 - Noisy rooms (`stt.ts`): Chrome waits for silence to end a recognition, so we end it ourselves once the words
-  stop changing for `SETTLE_MS` or after `LISTEN_MAX_MS`, keeping what was heard. Where the answer is a command
-  (not the occasion or the place), a command followed by other voices still counts (`matchCommand`, trailing).
+  stop changing for `SETTLE_MS` or after `LISTEN_MAX_MS`, keeping what was heard. Words heard are never thrown
+  away: an error after them (noise, network) still returns them, and pieces Chrome splits a noisy utterance into
+  are joined. Where the answer is a command (not the occasion or the place), a command followed by other voices
+  still counts (`matchCommand`, noisy), and "επανάληψη" / "βοήθεια" (`ANYWHERE`) count anywhere in it.
 - CAPTURE: a tap films. The camera's live hints (a fix on the phone, a framing problem, "no garment yet",
   "recording") are spoken while filming and never change what "επανάλαβε" repeats. Each garment that comes
   into view is named with the number it keeps all session ("Ρούχο τρία, τζιν σκούρο μπλε.") and remembered
@@ -28,7 +30,8 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → FLIP → ANALYZ
   front was looked at. A stain on the back is said as such, and stain pointing asks to turn the garment over.
 - CONFIRM: the garments one by one in the order of their numbers, each with its number, what it is and where it lies
   ("Ρούχο ένα: πουκάμισο γαλάζιο, πάνω αριστερά."), and a hole or a tear at once, plainly ("Έχει τρύπα στη
-  φτέρνα, οπότε καλύτερα να μην τις φορέσεις."), never "I see five garments"; "ναι" continues, "όχι"
+  φτέρνα, οπότε καλύτερα να μην τις φορέσεις."), and a stain at once too ("Έχει λεκέ, στο δεξί μανίκι.", or
+  "Έχει πιθανό λεκέ" when only possible), never "I see five garments"; "ναι" continues, "όχι"
   re-captures.
 - Garment numbers: a garment's number is its place in the inventory (the backend's reading order), the same
   all session, and said the same way everywhere so the user can keep it in mind: "ρούχο τρία" (live count,
