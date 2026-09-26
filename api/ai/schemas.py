@@ -25,9 +25,16 @@ from models import (
 # Raw score → spoken level. The only definition of these thresholds [PROVISIONAL]: tune them with eval.py.
 STAIN_POSSIBLE_FROM = 0.35
 STAIN_LIKELY_FROM = 0.7
+# Said for a stain the model gave no tip for (8 in 11 in the first stain eval): right for any stain on any fabric.
+FALLBACK_TIP: dict[Lang, str] = {
+    "el": "Πριν το πλύσιμο, ταμπόναρε απαλά τον λεκέ με ένα πανί και κρύο νερό, χωρίς να τον τρίψεις.",
+    "en": "Before washing, dab the stain gently with a cloth and cold water, without rubbing it.",
+}
 
 
 class LlmGarment(GarmentBase):
+    # Required here, so the model always answers it; the contract keeps it optional.
+    cleaning_tip: str = Field(description="one sentence when stain_score is above 0; empty otherwise")
     wear: list[Wear]  # required from the model, optional in the contract
     stain_score: float = Field(description="0 = no stain seen … 1 = surely a stain")
     stain_side: StainSide | None = None
@@ -77,8 +84,9 @@ def stain_level(score: float) -> StainLevel:
     return StainLevel.NONE
 
 
-def to_detected(garment: LlmGarment, back_seen: bool) -> DetectedGarment:
-    """`back_seen`: the back was sent too. Without it no stain can be on the back, whatever the model says."""
+def to_detected(garment: LlmGarment, back_seen: bool, lang: Lang) -> DetectedGarment:
+    """`back_seen`: the back was sent too. Without it no stain can be on the back, whatever the model says. A
+    stain always has a tip: the model's, or FALLBACK_TIP."""
     level = stain_level(garment.stain_score)
     stained = level != StainLevel.NONE
     side = garment.stain_side if back_seen and garment.stain_side else StainSide.FRONT
@@ -92,7 +100,7 @@ def to_detected(garment: LlmGarment, back_seen: bool) -> DetectedGarment:
             location=garment.stain_location if stained else None,
             kind=garment.stain_kind if stained else None,
         ),
-        cleaning_tip=garment.cleaning_tip if stained else None,
+        cleaning_tip=(garment.cleaning_tip.strip() or FALLBACK_TIP[lang]) if stained else None,
     )
 
 

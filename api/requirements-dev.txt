@@ -1,3 +1,4 @@
 -r requirements.txt
+pillow==11.3.0  # draws the stain grid in ai/eval_stain_closeup.py
 pytest==9.1.1
 ruff==0.16.9

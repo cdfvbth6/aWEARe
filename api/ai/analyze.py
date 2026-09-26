@@ -43,6 +43,6 @@ def analyze_frames(request: AnalyzeRequest) -> Inventory:
         images=[*front, *back, *scan],
         check=lambda result: require_language(request.lang, analysis_texts(result)),
     )
-    detected = [to_detected(g, back_seen=bool(back)) for g in analysis.garments]
+    detected = [to_detected(g, back_seen=bool(back), lang=request.lang) for g in analysis.garments]
     numbers = known_numbers([g.seen_as for g in analysis.garments], request.seen)
     return Inventory(items=assign_ids(detected, numbers), frame_issues=analysis.frame_issues)
