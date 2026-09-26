@@ -15,8 +15,7 @@ Notes for humans (block-level HTML comments are stripped before Claude reads thi
 aWEARe is a voice-first AI stylist for blind and visually impaired people. The user says the occasion and
 lays clothes on a surface. The app photographs them, identifies and counts them, checks for stains, confirms
 by voice, recommends an outfit with a short rationale (preferring, of two similar items, the one with no
-visible stain) and helps the user find each item by position and touch. Nothing is kept between sessions,
-unless the user says "θυμήσου με": then only counts of kinds of clothes and gaps, on the phone.
+visible stain) and helps the user find each item by position and touch. Nothing is kept between sessions.
 Built by a team of 4 at Open Hackathon Athens: a reliable demo beats extra features.
 
 ## Before every task
@@ -65,7 +64,6 @@ api/                  FastAPI, Python 3.11+
   main.py, models.py  routes, MOCK mode, Pydantic contract, logs.py   → D
   fixtures/           mock responses served when MOCK=1               → D
   ai/                 LLM adapter, prompts/, stylist rules, eval.py   → C
-  shop/               partner catalog and offer rules (Step 4, B2B)   → D
 scripts/              check.py, check_file.py, guard_paths.py         → D
 ml/                   stain detector training notebook (Colab)        → B, C
 ```
@@ -204,3 +202,6 @@ updated if shapes changed.
 - 2026-09-26: washing instructions only for the garments with a stain (possible or likely), after the outfit and
   on "πλύσιμο" alike, since the walk went through the clothes just put on too. With no stain seen, the day
   ends without them and "πλύσιμο" says so. [PROVISIONAL]
+- 2026-09-26: shopping ideas from partner stores (`/api/shop`, `api/shop/`, the SHOP step) and the profile that
+  fed them ("θυμήσου με") removed at the owner's request: no shops or orders in the app. `gaps` stay, said as
+  warnings. Nothing is kept between sessions again. Contract v0.20.

@@ -11,14 +11,11 @@ import type {
   Recommendation,
   RecommendRequest,
   SeenGarment,
-  ShopRequest,
-  ShopSuggestions,
   StainSpot,
   Zone,
 } from '../api/client';
 import type { ShareResult } from '../call/call';
 import type { Lang } from '../i18n';
-import type { ProfileStore } from './profile';
 import type { Access, CaptureFailure, CaptureHint, DeviceIssue, GuideHint, StainOutcome } from './types';
 
 /**
@@ -89,10 +86,6 @@ export type VoiceDeps = {
   analyze(request: AnalyzeRequest): Promise<Inventory>;
   recommend(request: RecommendRequest): Promise<Recommendation>;
   readLabel(request: CareLabelRequest): Promise<CareLabel>;
-  /** Partner offers for gaps (Step 4); no model, no user data beyond the gap codes. */
-  shop(request: ShopRequest): Promise<ShopSuggestions>;
   /** How to wash the clothes seen, with machine loads built by code. */
   care(request: CareRequest): Promise<CarePlan>;
-  /** The opt-in, on-device profile (`profile.ts`). */
-  profile: ProfileStore;
 };

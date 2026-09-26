@@ -1,7 +1,7 @@
 # Voice & UX (A)
 
 ## App flow (`flow.ts`: pure transition function; `useVoiceFlow.ts` runs its effects)
-IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → FLIP → ANALYZING → CONFIRM → RECOMMEND → LOCATE → CARE → (SHOP) → DONE
+IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → FLIP → ANALYZING → CONFIRM → RECOMMEND → LOCATE → CARE → DONE
 - ASK_PLACE: "σε ποια πόλη θα είσαι σήμερα"; the words go to `/api/recommend` as `place` for the weather,
   "παράλειψη" skips it. The recommendation then starts with the day's weather (`weatherSummary`), or says it
   was not found.
@@ -62,12 +62,6 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → FLIP → ANALYZ
   the share menu with a new call link (`src/call/`), a second tap wipes the session and opens the call.
   "όχι" goes back to CAPTURE. Not "βιντεοκλήση" as a command: it is also an occasion. The camera and the
   hand guidance stop on the way in.
-- SHOP (Step 4): after the care walk, only if today has `gaps` (or the profile is on), "πάτα για ιδέες
-  αγορών… ή πες «τέλος»"; also "αγορές" during LOCATE (not global: "ψώνια" is an occasion). A tap asks
-  `/api/shop` with today's gaps and the profile's recurring ones, the disclosure is said before the first
-  offer, a tap per offer, "όχι" ends. Partner offers never change the outfit.
-- Profile (`profile.ts`), opt-in: "θυμήσου με" keeps on the phone the most of each category seen and the days
-  each gap was found; "ξέχασέ με" deletes it. Never images or words. Storage may fail: then it stays off.
 - DONE: wipe all session state. Same on "τέλος" and after 10 min idle [PROVISIONAL]. The speech rate survives.
 - Commands in every state: "επανάλαβε", "βοήθεια", "τέλος", "θέλω άνθρωπο", "λίστα", "πού ήμασταν",
   "πιο αργά", "πιο γρήγορα" (rate in `rate.ts`), "σταμάτα" (silence; stops filming too), "βρες …" /

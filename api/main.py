@@ -42,15 +42,12 @@ from models import (
     LiveView,
     Recommendation,
     RecommendRequest,
-    ShopRequest,
-    ShopSuggestions,
     StainRequest,
     StainSpot,
     Weather,
     assign_ids,
 )
 from services.weather import place_name
-from shop.partners import load_catalog, suggest
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 DEFAULT_ORIGINS = "http://localhost:5173"
@@ -114,7 +111,6 @@ def create_app(mock: bool | None = None, origins: list[str] | None = None) -> Fa
 
     app = FastAPI(title="aWEARe api", version="0.1")
     fixtures = load_fixtures() if mock else None
-    catalog = load_catalog()
 
     @app.middleware("http")
     async def guard_and_time(request: Request, call_next):
@@ -203,11 +199,6 @@ def create_app(mock: bool | None = None, origins: list[str] | None = None) -> Fa
     def care(request: CareRequest) -> CarePlan:
         """How to wash each garment, and the machine loads: whites never go in with darks."""
         return care_plan(request.inventory, fixtures.care.garments) if fixtures else plan_care(request)
-
-    @app.post("/api/shop", responses=ERROR_RESPONSES)
-    def shop(request: ShopRequest) -> ShopSuggestions:
-        """Partner offers for what the user's clothes could not cover; the same with or without MOCK (no model)."""
-        return suggest(catalog, request)
 
     return app
 

@@ -16,7 +16,7 @@ so keep it short: history goes to CHANGELOG.md.
 | A | Voice & UX | Steps 1, 2, 4 built | `main` | Everything in "What is built" below is in main and on Vercel. Next: phone test |
 | B | Camera | Contract v0.19: more garment kinds, a name for "other", honest live names (for A, C, D) | `b/more-garment-kinds` | Built and up to date with main, all checks pass (200 api, 263 web tests), not yet tried with the real model. Camera preview and garment categories in main; Next: phone test with TalkBack, stain photos |
 | C (same person as A and D, for now) | AI & stylist | Steps 1, 2 built | `main` | Gemini 3.8 Flash (paid key), day rules with gaps, outfit harmony, garment condition, stain cell, care plan in main. Next: a real run once the key is in Vercel |
-| D (same person as A) | Backend | Step 4 built | `main` | Contract v0.10 (8 endpoints) in main and on Vercel; `/api/health` names the deployed commit |
+| D (same person as A) | Backend | Step 4 built | `main` | Contract v0.20 (7 endpoints) in main and on Vercel; `/api/health` names the deployed commit |
 
 ## What is built (2026-09-25, all in `main` and on Vercel)
 The whole flow, in the order the user meets it. Not yet ticked in the Roadmap until the phone test.
@@ -45,14 +45,8 @@ The whole flow, in the order the user meets it. Not yet ticked in the Roadmap un
   machine, stain advice, ironing. With no stain seen, nothing about washing.
 - **A person helps**: "θέλω άνθρωπο", or after the second miss (an "όχι" to the list, or no clothes seen):
   a fresh video call link sent with the phone's share menu to someone the user chooses.
-- **Shopping ideas (Step 4, B2B)**: after the last item, only if something was missing today, or on
-  "αγορές": one partner offer per gap, cheapest first, at most three, with a disclosure first; never changes
-  the outfit. Four example partners (`demo`) until real ones sign.
-- **Profile, opt-in**: "θυμήσου με" keeps on the phone only counts of kinds of clothes and of gaps (never
-  images or words); recurring gaps go to the shopping ideas; "ξέχασέ με" deletes it.
-- **Session end**: "τέλος", the last step or 10 minutes idle wipes everything but the speech rate and the
-  profile switch. Screen kept on during a session.
-- **Backend** (`api/`): 8 endpoints (analyze, recommend, care-label, live, stain, care, shop, health), one
+- **Session end**: "τέλος", the last step or 10 minutes idle wipes everything but the speech rate. Screen kept on during a session.
+- **Backend** (`api/`): 7 endpoints (analyze, recommend, care-label, live, stain, care, health), one
   Pydantic contract (v0.10), `MOCK=1` fixtures, typed errors, logs with timings and codes only. Gemini only
   (`gemini-3.8-flash`, fallback `gemini-3.5-flash`, live `gemini-3.5-flash-lite`), one retry after a short
   wait with time kept for the fallback. Stain eval (`ai.eval_stain`) and COCO export for our own detector.
@@ -61,7 +55,7 @@ The whole flow, in the order the user meets it. Not yet ticked in the Roadmap un
 
 ## Next up (in order, each one unblocks others)
 1. All: test on the phone with TalkBack: the permission dialog, filming, the list, the day's weather, finding
-   items, "ετικέτα", "βρες τον λεκέ", "πώς τα πλένω", the call, shopping ideas, "θυμήσου με". Then tick.
+   items, "ετικέτα", "βρες τον λεκέ", "πώς τα πλένω", the call. Then tick.
 2. A, C, D: review and merge `b/garment-categories` (contract v0.15, 22 garment categories), then film
    sweaters, shorts, coats and accessories in the phone test.
 3. B, C: label 30 or more close-ups of our own stained (and clean) clothes on the dataset page, run
@@ -121,13 +115,10 @@ The whole flow, in the order the user meets it. Not yet ticked in the Roadmap un
 - [ ] Hand guidance to the chosen item: MediaPipe HandLandmarker, VIDEO mode, on-device (B). In main (zone level), not tested on a phone
 
 **Step 3: Memory & native app (after the hackathon):** favorites, a note per garment, Capacitor app.
-- [ ] Opt-in profile on the phone ("θυμήσου με", "ξέχασέ με"): counts only (A). In main, asked for early; tick after the phone test
 Opt-in and on-device only (IndexedDB or SQLite + image embeddings): store embeddings + text, never images;
 deletable by voice.
 
 **Step 4: Platform & business:**
-- [ ] B2B shopping ideas for the day's gaps (occasion, weather, stain), from partner stores (D, A, C). In main
-  with example partners (`demo`), asked for early; next: real partners and their feeds, then tick
 Pitch only, don't build: chat, community, ordering clothes, ads,
 volunteer network (Supabase). Needs accounts + DB, so it must be a separate opt-in product. Suggestions
 from the user's own clothes must never be influenced by sponsored content.

@@ -1,4 +1,4 @@
-"""API contract v0.19: the single source of truth for request and response shapes.
+"""API contract v0.20: the single source of truth for request and response shapes.
 
 Change it only in its own PR, and in that PR regenerate web/src/api/schema.ts (npm run gen:api)
 and update api/fixtures/.
@@ -312,7 +312,6 @@ class GapKind(StrEnum):
     WARM_LAYER = "warm_layer"  # a cool evening and nothing free to wear on top
     RAIN = "rain"  # likely rain
     UNSTAINED = "unstained"  # the only item of a category has a stain
-    MISSING = "missing"  # never seen in the user's clothes (from the on-device profile only)
 
 
 class Gap(BaseModel):
@@ -325,35 +324,7 @@ class Recommendation(BaseModel):
     rationale: str
     warnings: list[str]
     weather: Weather | None = Field(default=None, description="set when a place was given and its forecast was found")
-    gaps: list[Gap] = Field(default=[], description="what the user's clothes could not cover today, for /api/shop")
-
-
-MAX_GAPS = 12
-
-
-class ShopRequest(BaseModel):
-    """Only on the user's request, after the outfit: never part of choosing it."""
-
-    gaps: list[Gap] = Field(max_length=MAX_GAPS, description="today's, from the recommendation")
-    recurring: list[Gap] = Field(
-        default=[], max_length=MAX_GAPS, description="from the on-device profile, only if the user turned it on"
-    )
-    lang: Lang = "el"
-
-
-class Offer(BaseModel):
-    partner: str = Field(description="the partner store, as it is to be spoken")
-    name: str = Field(description="the product, in the request lang")
-    color: str | None = None
-    category: Category | None = Field(default=None, description="None for a service, e.g. dry cleaning")
-    price_eur: float = Field(ge=0)
-    reason: GapKind
-    url: str | None = None
-
-
-class ShopSuggestions(BaseModel):
-    offers: list[Offer]
-    demo: bool = Field(description="true while the partners are examples, not signed stores")
+    gaps: list[Gap] = Field(default=[], description="what the user's clothes could not cover today, also said as a warning")
 
 
 class FramesRequest(BaseModel):

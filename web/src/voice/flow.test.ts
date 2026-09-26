@@ -7,7 +7,7 @@ import type { Inventory, Recommendation } from './types';
 
 /** Runs events in order and returns the final state plus the effects of the last event. */
 /** Most tests start with camera and microphone already allowed; 'access' below covers the rest. */
-function run(events: FlowEvent[], from: FlowState = initialState('el', { seq: 0, rate: DEFAULT_RATE, access: 'granted', profile: false })) {
+function run(events: FlowEvent[], from: FlowState = initialState('el', { seq: 0, rate: DEFAULT_RATE, access: 'granted' })) {
   let state = from;
   let effects: Effect[] = [];
   for (const event of events) ({ state, effects } = transition(state, event));
@@ -735,97 +735,27 @@ describe('stain pointing with the Step 1 commands', () => {
   });
 });
 
-describe('shopping ideas (Step 4) and the on-device profile', () => {
-  const HOLD: FlowEvent = { type: 'LONG_PRESS' };
-  const withGaps: Recommendation = { ...DEMO_RECOMMENDATION, gaps: [{ kind: 'rain' }] };
-  const locating = (recommendation: Recommendation = withGaps, profile = false) =>
-    run(
-      [...toConfirm, TAP, heard('ναι'), { type: 'RECOMMENDED', requestId: 2, recommendation }],
-      initialState('el', { seq: 0, rate: DEFAULT_RATE, access: 'granted', profile }),
-    ).state;
-  // After the last item the care walk runs (garments, then loads); its end is where shopping is offered.
+describe('the end of the day', () => {
+  const locating = (recommendation: Recommendation) =>
+    run([...toConfirm, TAP, heard('ναι'), { type: 'RECOMMENDED', requestId: 2, recommendation }]).state;
+  // After the last item the care walk runs (garments, then loads); then the session ends.
   const pastLastItem = (state: FlowState) => {
     let step = run(Array(state.recommendation!.outfit.length + 1).fill(TAP), state);
     step = run([{ type: 'CARED', requestId: step.state.seq, plan: DEMO_CARE_PLAN }], step.state);
     while (step.state.phase === 'CARE') step = run([TAP], step.state);
     return step;
   };
-  const OFFERS = {
-    demo: true,
-    offers: [
-      { partner: 'Ψιχάλα', name: 'ομπρέλα τσέπης', color: 'μαύρη', category: null, price_eur: 14, reason: 'rain' as const },
-      { partner: 'Λινό και Μαλλί', name: 'σακάκι', color: null, category: 'blazer' as const, price_eur: 119.5, reason: 'more_formal' as const },
-    ],
-  };
 
-  it('with nothing missing today the session ends as before', () => {
-    const { state, effects } = pastLastItem(locating(DEMO_RECOMMENDATION));
-    expect(state.phase).toBe('DONE');
-    expect(spoken(effects)).toEqual([el.allDone]);
+  it('ends with a goodbye, even when something was missing today', () => {
+    for (const recommendation of [DEMO_RECOMMENDATION, { ...DEMO_RECOMMENDATION, gaps: [{ kind: 'rain' as const }] }]) {
+      const { state, effects } = pastLastItem(locating(recommendation));
+      expect(state.phase).toBe('DONE');
+      expect(spoken(effects)).toEqual([el.allDone]);
+    }
   });
 
-  it('something missing: offered after the last item, a tap asks the partners with the gaps', () => {
-    const offered = pastLastItem(locating());
-    expect(offered.state.phase).toBe('SHOP');
-    expect(spoken(offered.effects)).toEqual([el.shopOffer]);
-    const asked = run([TAP], offered.state);
-    expect(find(asked.effects, 'shop')).toEqual({ type: 'shop', requestId: 4, gaps: [{ kind: 'rain' }], lang: 'el' });
-    expect(isBusy(asked.state)).toBe(true);
-  });
-
-  it('the disclosure comes before the first offer, then a tap per offer, then the end', () => {
-    const asked = run([TAP], pastLastItem(locating()).state);
-    const first = run([{ type: 'SHOPPED', requestId: 4, suggestions: OFFERS }], asked.state);
-    expect(spoken(first.effects)).toEqual([
-      el.shopDisclosure(true),
-      'Ομπρέλα τσέπης, μαύρη, από «Ψιχάλα», 14 ευρώ, για τη βροχή.',
-    ]);
-    const second = run([TAP], first.state);
-    expect(spoken(second.effects)).toEqual(['Σακάκι, από «Λινό και Μαλλί», 119,50 ευρώ, για πιο επίσημες περιστάσεις.']);
-    expect(run([TAP], second.state).state.phase).toBe('DONE');
-  });
-
-  it('"αγορές" works during LOCATE, never as an occasion, and "όχι" ends', () => {
-    const asked = run([HOLD, heard('αγορές')], locating());
-    expect(asked.state.phase).toBe('SHOP');
-    expect(find(asked.effects, 'shop')).toBeDefined();
-    const occasion = run([TAP, TAP, heard('ψώνια')]).state;
-    expect(occasion.phase).toBe('ASK_PLACE');
-    const offered = pastLastItem(locating()).state;
-    expect(run([HOLD, heard('όχι')], offered).state.phase).toBe('DONE');
-  });
-
-  it('no offers, or a failure that can be retried', () => {
-    const asked = run([TAP], pastLastItem(locating()).state);
-    expect(spoken(run([{ type: 'SHOPPED', requestId: 4, suggestions: { demo: true, offers: [] } }], asked.state).effects)).toEqual([el.shopNone]);
-    const failed = run([{ type: 'SHOP_FAILED', requestId: 4, code: 'network' }], asked.state);
-    expect(failed.state.shop?.step).toBe('offer');
-    expect(find(run([TAP], failed.state).effects, 'shop')).toBeDefined();
-  });
-
-  it('"θυμήσου με" turns the profile on, which then notes clothes and gaps; "ξέχασέ με" deletes it', () => {
-    const on = run([HOLD, heard('θυμήσου με')], run(toConfirm).state);
-    expect(on.state.profile).toBe(true);
-    expect(find(on.effects, 'profile')).toEqual({ type: 'profile', on: true });
-    expect(spoken(on.effects)).toEqual([el.profileOn]);
-    const confirmed = run([TAP, heard('ναι')], on.state);
-    expect(find(confirmed.effects, 'rememberClothes')).toEqual({ type: 'rememberClothes', inventory: DEMO_INVENTORY });
-    const recommended = run([{ type: 'RECOMMENDED', requestId: 2, recommendation: withGaps }], confirmed.state);
-    expect(find(recommended.effects, 'rememberGaps')).toEqual({ type: 'rememberGaps', gaps: [{ kind: 'rain' }] });
-    const off = run([HOLD, heard('ξέχασέ με')], recommended.state);
-    expect(off.state.profile).toBe(false);
-    expect(find(off.effects, 'profile')).toEqual({ type: 'profile', on: false });
-  });
-
-  it('without the profile nothing is noted, and the flag survives the end of a session', () => {
-    const confirmed = run([TAP, heard('ναι')], run(toConfirm).state);
-    expect(find(confirmed.effects, 'rememberClothes')).toBeUndefined();
-    const kept = run([HOLD, heard('τέλος')], locating(withGaps, true)).state;
-    expect(kept.profile).toBe(true);
-  });
-
-  it('with the profile on, the partners are offered even on a day with no gaps (recurring ones)', () => {
-    expect(pastLastItem(locating(DEMO_RECOMMENDATION, true)).state.phase).toBe('SHOP');
+  it('"ψώνια" is an occasion', () => {
+    expect(run([TAP, TAP, heard('ψώνια')]).state.phase).toBe('ASK_PLACE');
   });
 });
 

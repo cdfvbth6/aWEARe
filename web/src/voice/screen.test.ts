@@ -8,7 +8,6 @@ const start = initialState('el', {
   seq: 0,
   rate: DEFAULT_RATE,
   access: 'granted',
-  profile: false,
 });
 
 describe('stepOf', () => {

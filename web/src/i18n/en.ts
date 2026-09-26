@@ -1,5 +1,5 @@
-import type { Category, Condition, Detergent, GapKind, Garment, Iron, WashGroup, Zone } from '../api/client';
-import { capitalize, euros as price, joinList } from './format';
+import type { Category, Condition, Detergent, Garment, Iron, WashGroup, Zone } from '../api/client';
+import { capitalize, joinList } from './format';
 import type { Messages } from './types';
 
 type Noun = { one: string; many: string; bare: string };
@@ -66,17 +66,6 @@ const CONDITIONS: Record<Condition, string> = {
 /** How a garment is called: by its kind, or for "other" by the name the model gave it ("sunglasses"). */
 const noun = (g: { category: Category; name?: string | null }): Noun =>
   g.category === 'other' && g.name ? { ...NOUNS.other, bare: g.name } : NOUNS[g.category];
-const euros = (value: number) => price(value, '.');
-
-/** Why an offer is said: what was missing today. */
-const SHOP_REASONS: Record<GapKind, string> = {
-  more_formal: 'for more formal occasions',
-  more_casual: 'for more relaxed times',
-  warm_layer: 'for cool evenings',
-  rain: 'for the rain',
-  unstained: 'for the stain',
-  missing: 'since I have not seen one among your clothes yet',
-};
 
 // CARE.
 const DETERGENT: Record<Detergent, string> = {
@@ -123,7 +112,6 @@ export const en: Messages = {
     STAIN: 'Find the stain',
     CARE: 'Next item to wash',
     CALL: 'Video call with a person',
-    SHOP: 'Shopping ideas',
     DONE: 'Start over',
   },
   listening: 'Listening…',
@@ -161,7 +149,6 @@ export const en: Messages = {
     STAIN: 'Tap for the next step of finding the stain. Press and hold and say "no" to stop.',
     CARE: 'Tap for the next item. If it has a stain, press and hold and say "find the stain", and say "end" whenever you want to stop.',
     CALL: 'Tap to send a video call link to someone you know. Press and hold and say "no" to go on without a call.',
-    SHOP: 'Tap for the next idea. Press and hold and say "no" or "end" to finish.',
     DONE: 'Tap the screen to start over.',
   },
   commands: {
@@ -179,9 +166,6 @@ export const en: Messages = {
     // Not "video call": dressing for a video call is an occasion.
     call: ['volunteer', 'human', 'a person', 'someone to help'],
     skip: ['skip', 'no', 'nowhere', 'not sure', 'front only'],
-    shop: ['shopping', 'what to buy', 'shopping ideas'],
-    remember: ['remember me', 'keep my profile'],
-    forget: ['forget me', 'delete my profile'],
     stain: ['stain', 'stains'],
     care: ['washing', 'laundry', 'care', 'how do i wash them', 'washing instructions'],
     yes: ['yes', 'yeah', 'yep', 'correct', 'right', 'ok', 'okay'],
@@ -322,20 +306,6 @@ export const en: Messages = {
   callNotShared: 'Not sent. Tap to try again, or press and hold and say "no".',
   callUnsupported: 'This browser cannot send the link. Press and hold and say "no" to go on.',
   callJoining: 'Opening the call. Hold the phone above the clothes.',
-  shopOffer: 'That is all. Tap for shopping ideas from partner stores for what was missing today, or press and hold and say "end".',
-  shopLoading: 'Asking the partner stores…',
-  shopDisclosure: (demo) =>
-    demo
-      ? 'Ideas from example stores, not signed partners yet: they never change the suggestions from your own clothes.'
-      : 'Ideas from partner stores: they never change the suggestions from your own clothes.',
-  offer: (offer) =>
-    `${capitalize(offer.name)}${offer.color ? `, ${offer.color}` : ''}, from ${offer.partner}, ${euros(offer.price_eur)} euros, ${SHOP_REASONS[offer.reason]}.`,
-  shopNone: 'I found nothing at the partner stores for today. Have a good day!',
-  shopNeedsOutfit: 'Let us pick your clothes first: then I can give shopping ideas.',
-  retryShop: 'Tap to try again, or say "end".',
-  profileOn:
-    'OK: I will remember, on this phone only, what kinds of clothes you have and what you are missing, never photos. Say "forget me" to delete it.',
-  profileOff: 'I deleted what I remembered about you from this phone.',
   allDone: 'That is everything. Have a great day!',
   noOutfit: 'I could not find a matching outfit with these clothes. Tap to try again.',
   failures: {

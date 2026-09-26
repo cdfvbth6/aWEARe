@@ -18,7 +18,6 @@ export type Phase =
   | 'STAIN'
   | 'CARE'
   | 'CALL'
-  | 'SHOP'
   | 'CARE'
   | 'DONE';
 
@@ -41,10 +40,7 @@ export type Command =
   | 'yes'
   | 'no'
   | 'next'
-  | 'shoot'
-  | 'shop'
-  | 'remember'
-  | 'forget';
+  | 'shoot';
 export type ListenFailure = 'no-speech' | 'not-allowed' | 'unsupported' | 'network' | 'aborted' | 'error';
 /** Camera and microphone permission together; 'unknown' until the browser has said. */
 export type Access = 'unknown' | 'prompt' | 'granted' | 'denied';

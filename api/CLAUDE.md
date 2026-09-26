@@ -1,6 +1,6 @@
 # Backend & privacy (D)
 
-## Contract v0.19 (`models.py`, the only definition of every shape)
+## Contract v0.20 (`models.py`, the only definition of every shape)
 - A garment has `category` (28 kinds, with `sleepwear`, `socks`, `underwear`, `swimwear` and accessories), a `name` only
   for `other` ("γυαλιά ηλίου", in the analysis, the live view and the scan memory), `formality` 1 to 5 (how dressy) and
   `wear`: the kinds of occasion it suits (home, sport, casual, work, evening, formal), from the model; empty
@@ -16,8 +16,6 @@
 - `POST /api/recommend` `{occasion, inventory, lang, place?}` → `Recommendation` (+ `weather` when `place` was
   given and found: `services/weather.py`, Open-Meteo, no key, 3 s budget, best effort, the place never logged)
   and `gaps`: codes for what the clothes could not cover today (`ai/stylist.day_rules`).
-- `POST /api/shop` `{gaps, recurring?, lang}` → `ShopSuggestions {offers, demo}`: one partner offer per gap,
-  cheapest first, at most `MAX_OFFERS` (`shop/partners.py`, `shop/catalog.json`). No model, same with `MOCK`.
 - `POST /api/care-label` `{images_b64, lang}` → `CareLabel {readable, wash_temp_c?, symbols}`; symbols are codes
 - `POST /api/live` `{image_b64, seen, lang}` → `LiveView {garments, frame_issues, garment_count}`: one small
   frame while the user films, and while the hand is guided in LOCATE and CARE, answered by a fast model within

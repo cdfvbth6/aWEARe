@@ -29,10 +29,7 @@ export const WORKING_TICK_MS = 1500;
 
 /** `reader`: screen reader mode (reader.ts), where the app's own voice is quiet and the screen reader speaks. */
 export function useVoiceFlow(deps: VoiceDeps, lang: Lang, reader = false) {
-  // The profile flag outlives sessions only on this phone, and only after "θυμήσου με".
-  const [state, setState] = useState<FlowState>(() =>
-    initialState(lang, { seq: 0, rate: DEFAULT_RATE, access: 'unknown', profile: deps.profile.enabled() }),
-  );
+  const [state, setState] = useState<FlowState>(() => initialState(lang, { seq: 0, rate: DEFAULT_RATE, access: 'unknown' }));
   const [live, setLive] = useState('');
   /** How many times the app spoke: a new utterance is a new line for the screen reader, even with the same words. */
   const [said, setSaid] = useState(0);
@@ -221,25 +218,6 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang, reader = false) {
             (error: unknown) =>
               dispatch({ type: 'CARE_FAILED', requestId: effect.requestId, code: failureCode('care', error) }),
           );
-          break;
-        case 'shop':
-          api
-            .shop({ gaps: effect.gaps, recurring: api.profile.recurring(), lang: effect.lang })
-            .then(
-              (suggestions) => dispatch({ type: 'SHOPPED', requestId: effect.requestId, suggestions }),
-              (error: unknown) =>
-                dispatch({ type: 'SHOP_FAILED', requestId: effect.requestId, code: failureCode('shop', error) }),
-            );
-          break;
-        case 'profile':
-          if (effect.on) api.profile.enable();
-          else api.profile.clear();
-          break;
-        case 'rememberClothes':
-          api.profile.noteClothes(effect.inventory);
-          break;
-        case 'rememberGaps':
-          api.profile.noteGaps(effect.gaps);
           break;
         case 'recommend':
           api.recommend({ occasion: effect.occasion, place: effect.place, inventory: effect.inventory, lang: effect.lang }).then(

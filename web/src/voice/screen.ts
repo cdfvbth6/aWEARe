@@ -24,7 +24,6 @@ const STEP_OF: Partial<Record<Phase, Step>> = {
   LABEL: 'care',
   READING_LABEL: 'care',
   CARE: 'care',
-  SHOP: 'care',
 };
 
 /** The step of `phase`, or null before the session starts and once it is over. */
