@@ -5,6 +5,8 @@ import { requestAccess, watchAccess } from './camera/access';
 import { CameraPreview } from './camera/CameraPreview';
 import { guide } from './camera/hand';
 import { pointStain } from './camera/stain';
+import { withStainMarks } from './camera/stainMarks';
+import { loadStainDetector } from './camera/stainDetector';
 import { capture, type LookWithMemory } from './camera/video';
 import { langFromUrl } from './i18n';
 import type { VoiceDeps } from './voice/deps';
@@ -16,6 +18,8 @@ import { VoiceScreen } from './voice/VoiceScreen';
 const look: LookWithMemory = (frameB64, seen, lang) => api.live({ image_b64: frameB64, seen, lang });
 
 const call = createCall();
+// Loaded as the app opens, so the stain marks on the analysis photos never wait for the model file.
+void loadStainDetector();
 
 const deps: VoiceDeps = {
   watchAccess,
@@ -28,7 +32,8 @@ const deps: VoiceDeps = {
     pointStain((closeupB64) => api.stain({ image_b64: closeupB64, garment, lang }), options),
   shareCall: call.share,
   joinCall: call.join,
-  analyze: api.analyze,
+  // Our stain detector marks the photos on the phone first; the model checks its marks.
+  analyze: (request) => withStainMarks(request).then(api.analyze),
   recommend: api.recommend,
   readLabel: api.careLabel,
   care: api.care,

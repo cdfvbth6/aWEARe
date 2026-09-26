@@ -6,8 +6,16 @@ import time
 
 from ai import detector, prompts
 from ai.llm import DEADLINE_S, AiError, Image, complete
-from ai.schemas import LlmAnalysis, analysis_texts, known_numbers, require_language, seen_line, to_detected
-from models import AnalyzeRequest, ErrorCode, Inventory, assign_ids
+from ai.schemas import (
+    LlmAnalysis,
+    analysis_texts,
+    apply_marks,
+    known_numbers,
+    require_language,
+    seen_line,
+    to_detected,
+)
+from models import AnalyzeRequest, ErrorCode, Inventory, StainMark, assign_ids
 
 # Stain detection is the hard part; tune with eval.py against latency [PROVISIONAL].
 EFFORT = "medium"
@@ -26,6 +34,19 @@ def decode_image(image_b64: str) -> Image:
     raise AiError(ErrorCode.BAD_IMAGE)
 
 
+def stain_hints(marks: list[StainMark]) -> str:
+    """Our on-device detector's marks, as a last check after the model's own judgment of every garment."""
+    if not marks:
+        return ""
+    found = "; ".join(f"{m.side.value}, {m.zone.value}, {m.score:.2f}" for m in marks)
+    return (
+        "Judge every garment yourself first, across all the frames, as if nothing else had looked at them. Then, as a "
+        f"last check only: a small stain detector on the phone marked (side, zone of that side's first frame, how "
+        f"sure) {found}. It is often fooled by prints, shadows and glare, and misses faint stains. Look again at those "
+        "spots: raise a stain_score only if you now see the stain there; a mark you cannot see changes nothing."
+    )
+
+
 def analyze_frames(request: AnalyzeRequest) -> Inventory:
     started = time.monotonic()
     front = [decode_image(frame) for frame in request.images_b64]  # every frame, before the model is called
@@ -41,7 +62,11 @@ def analyze_frames(request: AnalyzeRequest) -> Inventory:
     found = detector.hints(detector.detect(*front[0])) if detector.enabled() else ""
     analysis = complete(
         system=prompts.load("analyze", request.lang),
-        prompt=" ".join(filter(None, [frames, found, seen_line(request.seen), "List the garments."])),
+        prompt=" ".join(
+            filter(
+                None, [frames, found, seen_line(request.seen), "List the garments.", stain_hints(request.stain_marks)]
+            )
+        ),
         output=LlmAnalysis,
         effort=EFFORT,
         images=[*front, *back, *scan],
@@ -49,5 +74,7 @@ def analyze_frames(request: AnalyzeRequest) -> Inventory:
         check=lambda result: require_language(request.lang, analysis_texts(result)),
     )
     detected = [to_detected(g, back_seen=bool(back), lang=request.lang) for g in analysis.garments]
+    # The phone's detector as a safety net: only where the model saw no stain, and only up to "possible".
+    detected = apply_marks(detected, request.stain_marks, back_seen=bool(back), lang=request.lang)
     numbers = known_numbers([g.seen_as for g in analysis.garments], request.seen)
     return Inventory(items=assign_ids(detected, numbers), frame_issues=analysis.frame_issues)

@@ -1,4 +1,4 @@
-"""API contract v0.21: the single source of truth for request and response shapes.
+"""API contract v0.22: the single source of truth for request and response shapes.
 
 Change it only in its own PR, and in that PR regenerate web/src/api/schema.ts (npm run gen:api)
 and update api/tests/samples/.
@@ -22,6 +22,8 @@ MAX_LIVE_IMAGE_B64_CHARS = 400_000
 MAX_SCAN_FRAMES = 2
 # Garments remembered in a session while the user films, numbered as they heard them.
 MAX_SEEN = 30
+# Stains our on-device detector marked on the analysis frames, most confident first.
+MAX_STAIN_MARKS = 12
 # One close-up of a garment (/api/stain), sharp enough to show a faint stain.
 MAX_CLOSEUP_B64_CHARS = 1_500_000
 # The close-up carries a numbered STAIN_GRID by STAIN_GRID grid, cells 1.. row by row from the top left, drawn by
@@ -324,7 +326,9 @@ class Recommendation(BaseModel):
     rationale: str
     warnings: list[str]
     weather: Weather | None = Field(default=None, description="set when a place was given and its forecast was found")
-    gaps: list[Gap] = Field(default=[], description="what the user's clothes could not cover today, also said as a warning")
+    gaps: list[Gap] = Field(
+        default=[], description="what the user's clothes could not cover today, also said as a warning"
+    )
 
 
 class FramesRequest(BaseModel):
@@ -350,6 +354,15 @@ class FramesRequest(BaseModel):
         return frames
 
 
+class StainMark(BaseModel):
+    """A stain our own detector (MediaPipe, on the phone) marked on the first frame of a side. A hint for the model,
+    which decides: the detector is often wrong, and misses faint stains."""
+
+    side: StainSide
+    zone: Zone = Field(description="where the mark is, on the first frame of that side")
+    score: float = Field(ge=0, le=1, description="how sure the detector is")
+
+
 class SeenGarment(BaseModel):
     """A garment named to the user while they filmed, by the number they heard ("ρούχο τρία"). Session memory, kept
     by the web only: it goes back with every live frame and with the analysis, so the numbers never change."""
@@ -370,6 +383,7 @@ class AnalyzeRequest(FramesRequest):
         description="small live frames where garments came into view, for the ones the shot may miss",
     )
     seen: list[SeenGarment] = Field(default_factory=list, max_length=MAX_SEEN)
+    stain_marks: list[StainMark] = Field(default_factory=list, max_length=MAX_STAIN_MARKS)
 
     @field_validator("scan_images_b64")
     @classmethod
@@ -570,6 +584,6 @@ class Health(BaseModel):
     ai: AiStatus | None = Field(default=None, description="only with ?ai=1: one tiny model call, cached for a minute")
     key: str | None = Field(
         default=None,
-        description='only with ?ai=1: the key the backend has, masked: its last 4 characters, as AI Studio lists '
+        description="only with ?ai=1: the key the backend has, masked: its last 4 characters, as AI Studio lists "
         'keys, and its length, e.g. "...RQAA, 39 characters"',
     )

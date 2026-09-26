@@ -11,6 +11,7 @@ from models import (
     MAX_NAME_CHARS,
     MAX_SCAN_FRAMES,
     MAX_SEEN,
+    MAX_STAIN_MARKS,
     STAIN_GRID,
     DetectedGarment,
     Garment,
@@ -93,6 +94,7 @@ def test_the_camera_sends_what_analyze_accepts():
     assert constant("MAX_SEEN") == MAX_SEEN  # the web numbers garments within what the api takes
     assert constant("STAIN_GRID") == STAIN_GRID  # the web draws the grid the prompt describes
     assert constant("CLOSEUP_MAX_B64_CHARS") == MAX_CLOSEUP_B64_CHARS  # the stain close-up fits /api/stain
+    assert constant("STAIN_MARKS_MAX") == MAX_STAIN_MARKS  # the web sends no more stain marks than the api takes
 
 
 def test_care_label_drops_unknown_symbols_and_unprinted_temperatures():
