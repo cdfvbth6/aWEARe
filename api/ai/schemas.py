@@ -52,7 +52,7 @@ class LlmProposal(BaseModel):
 
 def seen_line(seen: list[SeenGarment]) -> str:
     """The garments named to the user so far, for the model to match (live view and analysis)."""
-    named = [g.model_dump(mode="json") for g in seen]
+    named = [g.model_dump(mode="json", exclude_none=True) for g in seen]
     return f"Garments already named to the user, by number: {json.dumps(named, ensure_ascii=False)}." if seen else ""
 
 
@@ -109,5 +109,5 @@ def analysis_texts(analysis: LlmAnalysis) -> list[str | None]:
     return [
         text
         for g in analysis.garments
-        for text in (g.color, g.tactile_cue, g.stain_location, g.stain_kind, g.cleaning_tip)
+        for text in (g.name, g.color, g.tactile_cue, g.stain_location, g.stain_kind, g.cleaning_tip)
     ]

@@ -7,6 +7,7 @@ from pydantic import ValidationError
 from models import (
     MAX_FRAMES,
     MAX_IMAGES_B64_CHARS,
+    MAX_NAME_CHARS,
     MAX_SCAN_FRAMES,
     MAX_SEEN,
     STAIN_GRID,
@@ -33,6 +34,14 @@ def detected(zone: str, category: str = "shirt", **extra) -> dict:
         "stain": {"level": "none"},
         **extra,
     }
+
+
+def test_a_name_is_kept_only_for_other_and_only_when_short():
+    named = DetectedGarment.model_validate(detected("center", category="other", name=" γυαλιά ηλίου "))
+    assert named.name == "γυαλιά ηλίου"
+    assert DetectedGarment.model_validate(detected("center", category="socks", name="κάλτσες")).name is None
+    long_name = "x" * (MAX_NAME_CHARS + 1)
+    assert DetectedGarment.model_validate(detected("center", category="other", name=long_name)).name is None
 
 
 def test_unknown_category_and_pattern_become_other():

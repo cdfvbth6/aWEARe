@@ -851,7 +851,9 @@ function onAnalyzed(state: FlowState, inventory: Inventory): Transition {
     s.confirmQuestion,
   ];
   // From now on the list is the memory: a new capture keeps these numbers.
-  const seen = inventory.items.slice(0, MAX_SEEN).map((item, i) => ({ number: i + 1, category: item.category, color: item.color }));
+  const seen = inventory.items
+    .slice(0, MAX_SEEN)
+    .map((item, i) => ({ number: i + 1, category: item.category, name: item.name, color: item.color }));
   return prompt({ ...next, phase: 'CONFIRM', inventory, seen }, texts, earcon('done'));
 }
 

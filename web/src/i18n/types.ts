@@ -17,8 +17,8 @@ export type Messages = {
   listening: string;
   /** What the screen shows the people around (VoiceScreen), never announced: it is all spoken anyway. */
   screen: { start: string; tagline: string; steps: Record<Step, string>; tap: string; hold: string };
-  /** A garment on the screen, in a few words: "Τζιν σκούρο μπλε". */
-  garmentShort: (category: Garment['category'], color: string) => string;
+  /** A garment on the screen, in a few words: "Τζιν σκούρο μπλε". `name` says a garment of kind "other". */
+  garmentShort: (category: Garment['category'], color: string, name?: string | null) => string;
   help: Record<Phase, string>;
   /** Spoken phrases the user can say; matched after normalize() in voice/commands.ts. */
   commands: Record<Command, string[]>;

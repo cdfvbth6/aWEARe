@@ -367,3 +367,23 @@ def test_an_accessory_is_never_the_outfit_nor_counted_for_the_occasion():
     assert rules_outfit(inventory, "el", Occasion(4, 5)).outfit == ["g2"]  # the hoodie, however formal the tie
     base = Recommendation(outfit=["g2", "g1"], rationale="", warnings=[])
     assert [gap.kind for gap in day_rules(base, inventory, None, "el", Occasion(4, 5)).gaps] == ["more_formal"]
+
+
+def test_socks_tights_and_gloves_never_count_for_the_occasion():
+    from models import Recommendation
+
+    inventory = Inventory(
+        items=[garment("g1", "hoodie", formality=1), garment("g2", "tights", formality=5), garment("g3", "gloves")],
+        frame_issues=[],
+    )
+    base = Recommendation(outfit=["g1", "g2", "g3"], rationale="", warnings=[])
+    assert [gap.kind for gap in day_rules(base, inventory, None, "el", Occasion(4, 5)).gaps] == ["more_formal"]
+
+
+def test_underwear_is_never_part_of_an_outfit():
+    inventory = Inventory(
+        items=[garment("g1", "shirt"), garment("g2", "jeans"), garment("g3", "underwear")], frame_issues=[]
+    )
+    assert enforce(inventory, ["g1", "g2", "g3"], "", "el", DEFAULT_OCCASION).outfit == ["g1", "g2"]
+    only_underwear = Inventory(items=[garment("g1", "underwear")], frame_issues=[])
+    assert rules_outfit(only_underwear, "el", DEFAULT_OCCASION).outfit == []

@@ -1023,4 +1023,12 @@ describe('scan memory', () => {
     expect(confirming.seen[3]).toEqual({ number: 4, category: 'jeans', color: 'σκούρο μπλε' });
     expect(run([{ type: 'LONG_PRESS' }, heard('τέλος')], confirming).state.seen).toEqual([]);
   });
+
+  it('a garment of kind "other" keeps its name in the memory, and the list is not said "from the top left"', () => {
+    const watch = { ...DEMO_INVENTORY.items[0], category: 'other', name: 'ρολόι', color: 'χρυσό' } as const;
+    const inventory: Inventory = { ...DEMO_INVENTORY, items: [watch] };
+    const { state, effects } = run([...toAnalyzing, { type: 'ANALYZED', requestId: 1, inventory }]);
+    expect(state.seen).toEqual([{ number: 1, category: 'other', name: 'ρολόι', color: 'χρυσό' }]);
+    expect(spoken(effects).slice(0, 2)).toEqual(['Σου τα λέω ένα ένα.', 'Ρούχο ένα: ρολόι χρυσό, πάνω αριστερά.']);
+  });
 });

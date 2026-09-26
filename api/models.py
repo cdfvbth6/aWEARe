@@ -1,4 +1,4 @@
-"""API contract v0.18: the single source of truth for request and response shapes.
+"""API contract v0.19: the single source of truth for request and response shapes.
 
 Change it only in its own PR, and in that PR regenerate web/src/api/schema.ts (npm run gen:api)
 and update api/fixtures/.
@@ -7,7 +7,7 @@ and update api/fixtures/.
 from enum import StrEnum
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, BeforeValidator, Field, ValidationInfo, computed_field, field_validator
+from pydantic import AfterValidator, BaseModel, BeforeValidator, Field, ValidationInfo, computed_field, field_validator
 
 Lang = Literal["el", "en"]
 
@@ -46,17 +46,35 @@ class Category(StrEnum):
     JEANS = "jeans"
     SHORTS = "shorts"
     LEGGINGS = "leggings"
+    TIGHTS = "tights"
     SKIRT = "skirt"
     DRESS = "dress"
     JUMPSUIT = "jumpsuit"
     SHOES = "shoes"
+    SOCKS = "socks"
     SLEEPWEAR = "sleepwear"  # pyjamas, nightgown, bathrobe, loungewear: never outside
+    UNDERWEAR = "underwear"
+    SWIMWEAR = "swimwear"
     TIE = "tie"
     BELT = "belt"
     SCARF = "scarf"
     HAT = "hat"
+    GLOVES = "gloves"
     BAG = "bag"
-    OTHER = "other"
+    OTHER = "other"  # said by its `name`, when the model gave one
+
+
+# A garment of kind "other" is said by a name of a word or two ("γυαλιά ηλίου"); anything longer is not kept.
+MAX_NAME_CHARS = 40
+
+
+def _only_for_other(value: str | None, info: ValidationInfo) -> str | None:
+    """Every other kind is said by its category, so a name is kept only for "other" and only when short."""
+    name = (value or "").strip()
+    return name if info.data.get("category") == Category.OTHER and 0 < len(name) <= MAX_NAME_CHARS else None
+
+
+OtherName = Annotated[str | None, AfterValidator(_only_for_other)]
 
 
 class Wear(StrEnum):
@@ -218,6 +236,7 @@ class GarmentBase(BaseModel):
     """Garment fields shared by the api and the vision model's output (api/ai/schemas.py)."""
 
     category: Category
+    name: OtherName = Field(default=None, description='only for "other": what it is, e.g. "γυαλιά ηλίου"')
     color: str = Field(description='in the request lang, e.g. "σκούρο μπλε"')
     color_family: ColorFamily
     pattern: Pattern
@@ -366,6 +385,7 @@ class SeenGarment(BaseModel):
 
     number: int = Field(ge=1, le=MAX_SEEN)
     category: Category
+    name: OtherName = Field(default=None, description='only for "other": what it is, e.g. "γυαλιά ηλίου"')
     color: str = Field(max_length=60, description='in the request lang, e.g. "σκούρο μπλε"')
 
 
@@ -454,6 +474,7 @@ class LiveGarment(BaseModel):
     before it is. The zone lets the hand guidance find a garment again after the phone moved."""
 
     category: Category
+    name: OtherName = Field(default=None, description='only for "other": what it is, e.g. "γυαλιά ηλίου"')
     color: str = Field(description='in the request lang, e.g. "σκούρο μπλε"')
     zone: Zone = Field(description="where most of it lies in this frame")
     seen_as: int | None = Field(default=None, description="the number of the garment named before; null when new")

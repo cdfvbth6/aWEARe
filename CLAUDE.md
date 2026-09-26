@@ -187,3 +187,8 @@ updated if shapes changed.
 - 2026-09-26: finding a garment again, contract v0.18: the live view gives each garment's zone in its frame, and
   the hand guidance runs it too, so the hand goes to where garment N lies now, after the phone moved; out of
   view it asks to move the phone slowly. One fast model call every 2.5 s while guiding. [PROVISIONAL]
+- 2026-09-26: contract v0.19, since a sock was heard as a striped shirt and clothes being worn were listed: socks,
+  tights, underwear (never part of an outfit), swimwear and gloves, and a `name` for "other" ("γυαλιά ηλίου")
+  instead of forcing a kind. The live view names a kind only when it can tell and says it plainly, never "μάλλον",
+  which only leaves a blind user in doubt; when unsure, the colour alone. It leaves out clothes being worn, and
+  the analysis no longer takes its names on trust. [PROVISIONAL]
