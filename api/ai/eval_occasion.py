@@ -163,21 +163,25 @@ def interval(per_photo: list[list[tuple[int, bool]]], rounds: int = BOOTSTRAP_RO
     return values[int(0.025 * len(values))], values[min(len(values) - 1, int(0.975 * len(values)))]
 
 
-def analyze(photo: Photo, api: str | None = None) -> Garment | None:
-    """The garment in the photo, from this code or a deployed `api`; None when none was found or the call
-    failed (both lower `found`)."""
-    image = base64.b64encode(photo.path.read_bytes()).decode()
+def inventory_of(path: Path, api: str | None = None) -> list[Garment] | None:
+    """The garments in one photo, from this code or a deployed `api`; None when the call failed. Shared with the
+    stain eval (eval_stain_level.py)."""
+    image = base64.b64encode(path.read_bytes()).decode()
     try:
         if api:
             response = httpx.post(
                 f"{api}/api/analyze", json={"images_b64": [image], "lang": "el"}, timeout=API_TIMEOUT_S
             )
             response.raise_for_status()
-            items = Inventory.model_validate(response.json()).items
-        else:
-            items = analyze_frames(AnalyzeRequest(images_b64=[image], lang="el")).items
+            return Inventory.model_validate(response.json()).items
+        return analyze_frames(AnalyzeRequest(images_b64=[image], lang="el")).items
     except (llm.AiError, httpx.HTTPError):
         return None
+
+
+def analyze(photo: Photo, api: str | None = None) -> Garment | None:
+    """The garment in the photo; None when none was found or the call failed (both lower `found`)."""
+    items = inventory_of(photo.path, api)
     return items[0] if items else None
 
 

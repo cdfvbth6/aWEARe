@@ -58,6 +58,11 @@
 - Tests use a fake provider (`tests/test_ai.py`); never call the real api from tests.
 
 ## Stain eval and dataset
+- `python -m ai.eval_stain_level --dataset DIR --api URL` (costs API calls, one per photo): stained or clean,
+  on the Fabric Stain Dataset (Kaggle, CC0, outside the repo): AUROC of the stain level with a 95% bootstrap
+  interval, precision and recall at "possible" and "likely", and the cleaning tips that break a safety rule
+  (`tip_problems`: chlorine on wool, silk or colours, chlorine with ammonia or vinegar, hot water on a protein
+  stain, a promise, no tip, too long). `--save` and `--answers` as in the occasion eval.
 - `python -m ai.eval_stain` (costs API calls): labelled close-ups in `api/tests/fixtures/stains/`, made on
   the web dataset page (`web/src/camera/dev/stain.html`). Reports hit (a cell the stain touches), near
   (one cell away, within reach of a searching fingertip), missed, and false alarms on clean close-ups;
