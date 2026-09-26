@@ -3,7 +3,7 @@
 Fixtures: api/tests/fixtures/*.jpg plus api/tests/fixtures/labels.json, e.g.
   {"flatlay-01.jpg": [{"category": "shirt", "stained": true}, {"category": "shirt", "stained": false}]}
 
-Run from api/:  python -m ai.eval --long-edge 1280 --quality 0.85
+Run from api/:  python -m ai.eval --long-edge 1920 --quality 0.85
 Prints count accuracy, category accuracy, stain precision and stain recall (a missed stain is worse than a
 false one), and appends one row to ai/eval_runs.csv to compare models, prompts and image settings.
 """

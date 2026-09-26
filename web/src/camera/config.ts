@@ -5,8 +5,14 @@
 export const VIDEO_IDEAL_WIDTH = 1920;
 export const VIDEO_IDEAL_HEIGHT = 1080;
 
-/** Long edge of the JPEG sent to /api/analyze, in px. Never upscaled. [PROVISIONAL] see CLAUDE.md here. */
-export const MAX_LONG_EDGE = 1280;
+/**
+ * Long edge of the JPEGs sent to the model (analysis, stain close-up, care label), in px. Never upscaled. Claude
+ * Sonnet 5 takes up to 2576 px without shrinking (Anthropic's high-resolution tier), so the phone's 1920 px video
+ * frame reaches it whole: a small stain is only a few pixels. [PROVISIONAL] see CLAUDE.md here.
+ */
+export const MAX_LONG_EDGE = 1920;
+/** The sharpest frame always goes: when it alone is over its upload budget, the shot is sent at this long edge. */
+export const FALLBACK_LONG_EDGE = 1280;
 /** JPEG quality, 0 to 1. [PROVISIONAL] see CLAUDE.md here. */
 export const JPEG_QUALITY = 0.85;
 
@@ -107,6 +113,8 @@ export const LOST_AFTER_VIEWS = 2;
  * top left; must equal STAIN_GRID in api/models.py (an api test checks).
  */
 export const STAIN_GRID = 5;
+/** The stain close-up, one frame with the grid: MAX_CLOSEUP_B64_CHARS in api/models.py (an api test checks). */
+export const CLOSEUP_MAX_B64_CHARS = 1_500_000;
 /** The phone moved away from where the stain was located: more tilt than this since the close-up. [PROVISIONAL] */
 export const STAIN_MOVED_TILT_DEG = 6;
 /** How often "κράτα το κινητό σταθερό" at most. */
@@ -121,8 +129,24 @@ export const BEEP_NEAR_MS = 120;
  * until then the request fails and stain pointing asks the model as before. [PROVISIONAL]
  */
 export const STAIN_MODEL_URL = '/models/stain_detector.tflite';
-/** A detection below this is ignored and the model is asked instead. Tune with ai.eval_stain. [PROVISIONAL] */
+/** A detection below this is ignored. Tune with ai.eval_stain. [PROVISIONAL] */
 export const STAIN_MIN_SCORE = 0.5;
+/**
+ * Our detector guides the fingertip alone only from this score (it scored AP50 0.52 on the public dataset, so a
+ * detection at 0.5 is often wrong, and a wrong target sends a hand to the wrong place). Below it the model is asked,
+ * and a detection in or next to the model's cell only makes the target finer. Tune with ai.eval_stain. [PROVISIONAL]
+ */
+export const STAIN_ALONE_SCORE = 0.8;
+/**
+ * The detector sees a frame at its 384 px input, where a small stain is a few pixels, and it found none of the small
+ * ones on the public dataset. So it also looks at overlapping square tiles, each STAIN_TILE_SHARE of the frame's short
+ * side and overlapping by STAIN_TILE_OVERLAP, and the detections are merged (sliced inference, SAHI: Akyon et al.
+ * 2022). A 1920 by 1080 close-up is 8 tiles and the whole frame. [PROVISIONAL]
+ */
+export const STAIN_TILE_SHARE = 0.6;
+export const STAIN_TILE_OVERLAP = 0.2;
+/** Two detections are one stain when this share of the smaller box lies inside the other (a stain cut by a tile edge). */
+export const STAIN_SAME_OVERLAP = 0.5;
 /** A detected stain is widened to at least this share of the frame, so a fingertip can rest on it. */
 export const STAIN_MIN_TARGET = 0.08;
 
