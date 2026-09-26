@@ -21,8 +21,8 @@ def locate_stain(request: StainRequest) -> StainSpot:
         system=prompts.load("stain", request.lang, grid=STAIN_GRID, cells=STAIN_GRID * STAIN_GRID),
         prompt=(
             f"The garment: {garment.category.value}, {garment.color}. "
-            f"The earlier photos showed a {garment.stain.level.value} stain on its {side} ({seen}). "
-            "Find it on this close-up."
+            f"The earlier photos pointed at a stain on its {side} ({seen}); they can be wrong. "
+            "Give its cell only if you clearly see it on this close-up."
         ),
         output=StainSpot,
         effort=EFFORT,

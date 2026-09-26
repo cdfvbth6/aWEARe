@@ -1,8 +1,8 @@
 // Our own stain detector on the device (Roadmap Step 2): MediaPipe's ObjectDetector with the model trained by
-// ml/stain_detector.ipynb. It looks at the clean close-up (no grid) before the model is asked: the whole frame and
-// overlapping tiles of it, since a small stain is only a few pixels at the detector's input. A stain found with
-// enough confidence is guided to directly, so no frame leaves the phone; a less sure one only sharpens the model's
-// cell. Without the model file, or on any failure, it finds nothing and stain pointing asks the model as before.
+// ml/stain_detector.ipynb. It looks at the clean close-up (no grid) while the model is asked: the whole frame and
+// overlapping tiles of it, since a small stain is only a few pixels at the detector's input. A stain it finds in or
+// next to the model's cell sharpens the target; alone it decides nothing. Without the model file, or on any
+// failure, it finds nothing and the model's cell is the target.
 import wasmLoaderPath from '@mediapipe/tasks-vision/vision_wasm_internal.js?url';
 import wasmBinaryPath from '@mediapipe/tasks-vision/vision_wasm_internal.wasm?url';
 import { ObjectDetector, type Detection } from '@mediapipe/tasks-vision';

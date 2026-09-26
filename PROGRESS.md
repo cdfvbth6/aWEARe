@@ -30,7 +30,7 @@ The whole flow, in the order the user meets it. Not yet ticked in the Roadmap un
   the camera sees, for sighted people around.
 - **Analysis** (Gemini 3.8 Flash): the parts that tell a garment apart first (hood, front opening, collar,
   lapels, knit, denim, leg length), then category, colour, pattern, fabric, formality, tactile cue, zone,
-  stain level (possible or likely, never "clean"; the phone's marks only as a last check and a safety net),
+  stain level (possible or likely, never "clean"; every stain looked at again, zoomed in, before it is said),
   holes and tears, wrinkled or inside out. The list is read one by one, by number, with the side ("αριστερά",
   "στο κέντρο", "δεξιά") and every flaw at once; "ναι" or "όχι".
 - **Recommendation**: the model proposes, code decides: occasion, the undamaged and unstained twin, the one
@@ -43,9 +43,9 @@ The whole flow, in the order the user meets it. Not yet ticked in the Roadmap un
   γρήγορα", "σταμάτα", "βρες …" / "πού είναι …", "ετικέτα", "πλύσιμο", "θέλω άνθρωπο"; vibration next to the
   earcons. A noisy recording goes on with what was heard.
 - **Care label**: "ετικέτα": close-up, washing temperature and care symbols spoken, back where it was said.
-- **Stain pointing**: "βρες τον λεκέ": hand to the garment, a close-up, our MediaPipe detector first (when sure,
-  straight there), else Gemini names a cell of a 5 by 5 grid; then the fingertip is guided there with a
-  quickening beep, and the tip is spoken.
+- **Stain pointing**: "βρες τον λεκέ": hand to the garment, a close-up, Gemini names a cell of a 5 by 5 grid (our
+  MediaPipe detector only makes it finer when it agrees); then the fingertip is guided there with a quickening
+  beep, and the tip is spoken. No stain on the close-up: said so, and the day goes on.
 - **Washing instructions**: after the outfit, or on "πλύσιμο", only for the garments with a stain: each load
   (colour group, temperature, detergent, garments), what stays out of the machine, stain advice, ironing.
 - **A person helps**: "θέλω άνθρωπο", or after the second miss (an "όχι" to the list, or no clothes seen):
@@ -62,11 +62,11 @@ The whole flow, in the order the user meets it. Not yet ticked in the Roadmap un
 1. All: test on the phone with TalkBack, three garments in a row: the permission dialog, filming, the list, the
    day's weather, finding items, "ετικέτα", "βρες τον λεκέ", "πλύσιμο", the call. Then tick.
 2. B, C: photos of our own stained, creased and holed clothes; run `python -m ai.eval` and
-   `python -m ai.eval_stain`, then tune the stain thresholds and the MediaPipe safety net (0.8).
+   `python -m ai.eval_stain`, then tune the stain thresholds and the second look (`ai/stain_check.py`).
 3. C: try the live view at medium media resolution (half the cost) on real filming.
 
 ## Pending
-- Stains (C): thresholds 0.35 / 0.7, effort, and `eval.py` on our own photos are parked until the team picks
+- Stains (C): thresholds 0.5 / 0.7, effort, and `eval.py` on our own photos are parked until the team picks
   it up again. Stain detection keeps working with the current guesses.
 
 ## Roadmap (current: Step 1)

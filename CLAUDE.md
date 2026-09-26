@@ -244,3 +244,10 @@ updated if shapes changed.
   the browser's voice only after 10 s or two failures); the stain is searched for by itself only when likely;
   "no connection" only when the network failed, else "Δεν τα κατάφερα αυτή τη φορά. Μπορείς να το ξαναστείλεις;".
   [PROVISIONAL]
+- 2026-09-27: stains said only when seen twice, at the owner's request (it saw stains that were not there). The
+  phone's detector no longer makes a stain by itself nor goes into the prompt; the analysis prompt says what a
+  stain is and what only looks like one; "possible" starts at 0.5; each stain gets a second, zoomed, neutral look
+  (`api/ai/stain_check.py`), which alone may confirm a detector's mark; stain pointing no longer tells the model a
+  stain is there, and the detector never guides a hand alone. Test with look-alikes (the phone's shadow, glare,
+  prints, folds, hairs) and a mark on every garment: 0 of 27 garments with no stain reported (the old rule: 27),
+  4 of 9 real stains found (3 before). [PROVISIONAL]

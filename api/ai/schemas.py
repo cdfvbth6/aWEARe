@@ -5,6 +5,7 @@ The model reports a raw stain score; only this module turns it into the StainLev
 
 import json
 import re
+from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -23,12 +24,14 @@ from models import (
     Wear,
 )
 
-# Raw score → spoken level. The only definition of these thresholds [PROVISIONAL]: tune them with eval.py.
-STAIN_POSSIBLE_FROM = 0.35
+# Raw score → spoken level. The only definition of these thresholds [PROVISIONAL]: tune them with eval.py. In the
+# first accuracy run (ml/eval_scenes) every stain seen scored 0.6 or more and every clean garment but one 0, so
+# "possible" from 0.5 loses none of them, and a hesitant score below it is no longer said as a stain.
+STAIN_POSSIBLE_FROM = 0.5
 STAIN_LIKELY_FROM = 0.7
-# A mark of our on-device stain detector this sure is a safety net: where the model saw no stain on the one garment
-# lying in that zone, it becomes a possible stain. Never more than possible, and never less than what the model
-# saw. [PROVISIONAL] tune with eval_stain once we have our own photos.
+# A mark of our on-device stain detector this sure, on the one garment lying in that zone which the model judged
+# unstained, sends that garment to the second look (ai/stain_check.py); only if it sees a stain there does it become
+# a possible stain. The detector alone never makes a stain. [PROVISIONAL] tune with eval_stain on our own photos.
 STAIN_MARK_SURE_FROM = 0.8
 # Said for a stain the model gave no tip for (8 in 11 in the first stain eval): right for any stain on any fabric.
 FALLBACK_TIP: dict[Lang, str] = {
@@ -120,21 +123,36 @@ def to_detected(garment: LlmGarment, back_seen: bool, lang: Lang) -> DetectedGar
     )
 
 
-def apply_marks(
-    garments: list[DetectedGarment], marks: list[StainMark], back_seen: bool, lang: Lang
-) -> list[DetectedGarment]:
-    """The safety net after the model's own judgment: a sure mark on the only garment in its zone, which the model
-    judged unstained, makes it a possible stain ("πιθανός λεκές"). A zone with two garments is left alone."""
-    result = list(garments)
+def marked(garments: list[DetectedGarment], marks: list[StainMark], back_seen: bool) -> dict[int, StainMark]:
+    """The garments a sure mark of the phone's detector points at, by index: the only garment in the mark's zone,
+    judged unstained by the model. They get the second look; a zone with two garments is left alone."""
+    found: dict[int, StainMark] = {}
     for mark in marks:
         if mark.score < STAIN_MARK_SURE_FROM or (mark.side == StainSide.BACK and not back_seen):
             continue
-        here = [i for i, g in enumerate(result) if g.zone == mark.zone]
-        if len(here) == 1 and result[here[0]].stain.level == StainLevel.NONE:
-            result[here[0]] = result[here[0]].model_copy(
-                update={"stain": Stain(level=StainLevel.POSSIBLE, side=mark.side), "cleaning_tip": FALLBACK_TIP[lang]}
-            )
-    return result
+        here = [i for i, g in enumerate(garments) if g.zone == mark.zone]
+        if len(here) == 1 and garments[here[0]].stain.level == StainLevel.NONE:
+            found.setdefault(here[0], mark)
+    return found
+
+
+class StainVerdict(StrEnum):
+    """What the second look sees at the spot: a stain, or one of the things that are mistaken for one."""
+
+    NOTHING = "nothing"
+    PRINT = "print"
+    FOLD_OR_SHADOW = "fold_or_shadow"
+    GLARE = "glare"
+    STAIN = "stain"
+    TEXTURE = "texture"
+    LINT = "lint"
+    DAMAGE = "damage"
+    NOT_IN_VIEW = "not_in_view"
+
+
+class LlmStainCheck(BaseModel):
+    seen: str = Field(description="what is at that spot, in a few English words, before the verdict; never spoken")
+    verdict: StainVerdict
 
 
 _LATIN = re.compile(r"[A-Za-z]")

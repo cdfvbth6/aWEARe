@@ -17,6 +17,8 @@ from tests.samples import load_fixtures
 JPEG = base64.b64encode(b"\xff\xd8\xff\xe0" + b"\0" * 32).decode()
 PNG = base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"\0" * 8).decode()
 INVENTORY = load_fixtures().inventory.model_dump(mode="json", exclude_none=True)
+# The second look (ai/stain_check.py) sees the stain again: it stays as the analysis said.
+SEEN_AGAIN = {"seen": "a brown patch", "verdict": "stain"}
 
 
 def raw_garment(zone: str, category: str = "shirt", score: float = 0.0, color: str = "γαλάζιο", **extra) -> dict:
@@ -78,6 +80,7 @@ def test_analyze_numbers_garments_and_maps_stain_scores(client, replies):
             "frame_issues": ["cut_off_right"],
         }
     )
+    replies += [SEEN_AGAIN] * 2  # one second look per stain
     body = client.post("/api/analyze", json={"images_b64": [JPEG], "lang": "el"}).json()
     assert [(g["id"], g["zone"], g["stain"]["level"]) for g in body["items"]] == [
         ("g1", "top-left", "likely"),
@@ -560,6 +563,7 @@ def test_the_model_sees_the_front_then_the_back_and_says_the_side(client, replie
     replies.append(
         {"garments": [raw_garment("center", score=STAIN_LIKELY_FROM, stain_side="back")], "frame_issues": []}
     )
+    replies.append(SEEN_AGAIN)
     body = client.post("/api/analyze", json={"images_b64": [JPEG], "back_images_b64": [PNG]}).json()
     assert seen[0]["images"] == [("image/jpeg", JPEG), ("image/png", PNG)]
     assert body["items"][0]["stain"]["side"] == "back"
@@ -569,6 +573,7 @@ def test_without_the_back_no_stain_can_be_on_the_back(client, replies):
     replies.append(
         {"garments": [raw_garment("center", score=STAIN_LIKELY_FROM, stain_side="back")], "frame_issues": []}
     )
+    replies.append(SEEN_AGAIN)
     body = client.post("/api/analyze", json={"images_b64": [JPEG]}).json()
     assert body["items"][0]["stain"]["side"] == "front"
 
@@ -613,5 +618,6 @@ def test_a_stain_always_comes_with_a_tip(client, replies):
             "frame_issues": [],
         }
     )
+    replies += [SEEN_AGAIN] * 2
     items = client.post("/api/analyze", json={"images_b64": [JPEG], "lang": "el"}).json()["items"]
     assert [g.get("cleaning_tip") for g in items] == [FALLBACK_TIP["el"], "Κρύο νερό από την ανάποδη.", None]

@@ -132,12 +132,6 @@ export const BEEP_NEAR_MS = 120;
 export const STAIN_MODEL_URL = '/models/stain_detector.tflite';
 /** A detection below this is ignored. Tune with ai.eval_stain. [PROVISIONAL] */
 export const STAIN_MIN_SCORE = 0.5;
-/**
- * Our detector guides the fingertip alone only from this score (it scored AP50 0.52 on the public dataset, so a
- * detection at 0.5 is often wrong, and a wrong target sends a hand to the wrong place). Below it the model is asked,
- * and a detection in or next to the model's cell only makes the target finer. Tune with ai.eval_stain. [PROVISIONAL]
- */
-export const STAIN_ALONE_SCORE = 0.8;
 /** Stain marks on the analysis photos (stainMarks.ts): at most this many, and no longer than this, or none. */
 export const STAIN_MARKS_MAX = 12; // = MAX_STAIN_MARKS in api/models.py (an api test checks)
 export const STAIN_MARKS_MS = 3000; // [PROVISIONAL] the user hears "Αναλύω τα ρούχα…" meanwhile

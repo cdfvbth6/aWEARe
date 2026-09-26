@@ -5,18 +5,17 @@ import binascii
 import os
 import time
 
-from ai import detector, prompts
+from ai import detector, prompts, stain_check
 from ai.llm import DEADLINE_S, AiError, Image, InvalidOutput, complete
 from ai.schemas import (
     LlmAnalysis,
     analysis_texts,
-    apply_marks,
     known_numbers,
     require_language,
     seen_line,
     to_detected,
 )
-from models import AnalyzeRequest, ErrorCode, Inventory, StainMark, assign_ids
+from models import AnalyzeRequest, ErrorCode, Inventory, assign_ids
 
 # Stain detection is the hard part; tune with eval.py against latency [PROVISIONAL].
 EFFORT = "medium"
@@ -36,19 +35,6 @@ def decode_image(image_b64: str) -> Image:
         if head.startswith(signature):
             return media_type, image_b64
     raise AiError(ErrorCode.BAD_IMAGE)
-
-
-def stain_hints(marks: list[StainMark]) -> str:
-    """Our on-device detector's marks, as a last check after the model's own judgment of every garment."""
-    if not marks:
-        return ""
-    found = "; ".join(f"{m.side.value}, {m.zone.value}, {m.score:.2f}" for m in marks)
-    return (
-        "Judge every garment yourself first, across all the frames, as if nothing else had looked at them. Then, as a "
-        f"last check only: a small stain detector on the phone marked (side, zone of that side's first frame, how "
-        f"sure) {found}. It is often fooled by prints, shadows and glare, and misses faint stains. Look again at those "
-        "spots: raise a stain_score only if you now see the stain there; a mark you cannot see changes nothing."
-    )
 
 
 def count_line() -> str:
@@ -90,18 +76,19 @@ def analyze_frames(request: AnalyzeRequest) -> Inventory:
                     seen_line(request.seen),
                     count_line(),
                     "List the garments.",
-                    stain_hints(request.stain_marks),
                 ],
             )
         ),
         output=LlmAnalysis,
         effort=EFFORT,
         images=[*front, *back, *scan],
-        deadline_s=DEADLINE_S - (time.monotonic() - started),
+        # Time is kept for the second look at a stain: a slow answer must not skip it.
+        deadline_s=DEADLINE_S - stain_check.MIN_S - (time.monotonic() - started),
         check=lambda result: check_analysis(result, request),
     )
     detected = [to_detected(g, back_seen=bool(back), lang=request.lang) for g in analysis.garments]
-    # The phone's detector as a safety net: only where the model saw no stain, and only up to "possible".
-    detected = apply_marks(detected, request.stain_marks, back_seen=bool(back), lang=request.lang)
+    # Each stain, and each sure mark of the phone's detector, is looked at again before the user hears it. The
+    # detector's marks never go into the analysis prompt: a suggested stain is too easily "seen".
+    detected = stain_check.check_stains(detected, request, front, back, deadline=started + DEADLINE_S)
     numbers = known_numbers([g.seen_as for g in analysis.garments], request.seen)
     return Inventory(items=assign_ids(detected, numbers), frame_issues=analysis.frame_issues)

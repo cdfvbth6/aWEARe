@@ -77,12 +77,18 @@ empty list.
 - tactile_cue: one thing a hand can feel to recognise this garment among the others, in two to four words:
   buttons on the collar, a zipper, ribbed knit, a drawstring, a heavy seam.
 - zone: the cell of a 3 by 3 grid over the first frame where most of the garment lies, read row by row.
-- stain_score: 0 when you see no stain, rising to 1 when you are sure there is one. Faint marks,
-  discoloured patches and spots count. A stain stays on the same spot of the fabric in every frame; a
-  bright patch that moves or disappears between frames is glare, not a stain. When above 0, also give
-  stain_location in two to four words (for example the right sleeve), stain_kind in a word or two (for example
-  coffee) and always a cleaning_tip for that kind of stain on that fabric, at most ten words; leave cleaning_tip
-  empty when the score is 0.
+- stain_score: 0 when you see no stain; 0.5 when a mark is probably a stain but faint or small; 0.7 and up
+  when you clearly see one; 1 when you are sure. A stain is a mark that does not belong to the fabric: a patch
+  of another colour or sheen, with an irregular edge and often a darker rim, soaked into the fabric and on the
+  same spot of it in every frame of that side, small ones too. Many things look like one and are not: the
+  garment's own print, pattern, logo, embroidery, a sewn patch or a label; seams, pockets, hems, folds and
+  creases and the shadows they cast; the shadow of the phone or of a hand; glare, a pale or shiny patch that
+  moves or disappears between frames; the fabric's own texture (heathered or slubby yarn, the weave or knit,
+  faded denim, pilling); a hair, lint or a thread lying on it; the surface under the garment. Score what you
+  cannot tell apart from these below 0.5: the person hears every stain you report and cannot check it. When
+  above 0, also give stain_location in two to four words (for example the right sleeve), stain_kind in a word
+  or two (for example coffee) and always a cleaning_tip for that kind of stain on that fabric, at most ten
+  words; leave cleaning_tip empty when the score is 0.
 
 - condition: add "wrinkled" when it needs ironing: sharp fold lines, or many small creases that break the light
   across a woven fabric (shirts, blouses, linen, cotton trousers, skirts and dresses), on either side. Not the

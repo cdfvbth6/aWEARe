@@ -14,7 +14,7 @@
   number): the model gives each garment's `seen_as`, and the named ones come first in that order, so
   "ρούχο τρία" of the scan is g3. Numbers the web never sent, or used twice, count as new (`known_numbers`).
   Also optional: `stain_marks`, at most `MAX_STAIN_MARKS` stains our on-device detector marked (side, zone,
-  score), hints the model checks.
+  score): a sure one only asks for a second look at that garment (`ai/stain_check.py`), never goes into the prompt.
 - `POST /api/recommend` `{occasion, inventory, lang, place?}` → `Recommendation` (+ `weather` when `place` was
   given and found: `services/weather.py`, Open-Meteo, no key, 3 s budget, best effort, the place never logged)
   and `gaps`: codes for what the clothes could not cover today (`ai/stylist.day_rules`).

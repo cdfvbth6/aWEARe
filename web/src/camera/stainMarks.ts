@@ -1,6 +1,7 @@
 // Our stain detector on the analysis photos too: before they are sent, it looks at the first frame of each side,
-// on the phone, and its marks go with them as hints (`stain_marks`). The model decides: the detector is often
-// fooled, and misses faint stains. Any failure, or more than STAIN_MARKS_MS, means no marks, as before.
+// on the phone, and its marks go with them (`stain_marks`). A sure mark only asks the api for a second look at that
+// garment, which decides: the detector is often fooled, and misses faint stains. Any failure, or more than
+// STAIN_MARKS_MS, means no marks, as before.
 import type { AnalyzeRequest, StainMark, Zone } from '../api/client';
 import { STAIN_MARKS_MAX, STAIN_MARKS_MS } from './config';
 import { ZONE_CELLS } from './hand';

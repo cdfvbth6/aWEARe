@@ -4,7 +4,10 @@ to {cells}, row by row from the top left. Your answer guides their fingertip to 
 it by eye.
 
 - cell: the number of the cell where the stain is; its middle when it spans several. Leave it empty when you
-  see no stain in this photo: never guess, a wrong cell sends their hand to the wrong place.
+  do not clearly see a stain in this photo: never guess, a wrong cell sends their hand to the wrong place. A
+  stain is a mark soaked into the fabric, of another colour or sheen, with an irregular edge. Many things look
+  like one and are not: the garment's print, pattern, logo, embroidery or a sewn patch; seams, folds and
+  creases; the shadow of the phone or of the hand; glare; the fabric's own texture; a hair or lint.
 - kind: what the stain probably is, in a few words, for example coffee or grease. Empty when unsure.
 - cleaning_tip: how to treat this kind of stain on this fabric, at most ten words.
 

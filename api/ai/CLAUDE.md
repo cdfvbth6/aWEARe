@@ -27,10 +27,17 @@
 - `detector.py`, version 2: with `FASHION_DETECTOR=api4ai` and `API4AI_KEY` (or `RAPIDAPI_KEY`), api4.ai's
   Fashion detector looks at the first frame (5 s at most) and its labels, scores and zones go into the
   analysis prompt as a second opinion. Any failure means no hints, as in version 1. `start-v2.cmd` runs it.
-- The phone's own stain detector (MediaPipe) is extra protection, never the judge: the model judges every
-  garment on its own first, and only then gets the marks as a last check (`analyze.stain_hints`). After it,
-  `schemas.apply_marks`: a mark at `STAIN_MARK_SURE_FROM` or more on the only garment in its zone, which the model
-  judged unstained, makes it a possible stain. Never more than possible, never less than the model saw.
+- `stain_check.py`: the second look at every stain before the user hears it. Each stain the analysis reports is
+  looked at again on its own: the garment's column of two frames of its side (a crop, so details are bigger),
+  low effort, one neutral question that names what is mistaken for a stain (`prompts/stain_check.md`: print,
+  fold or shadow, glare, texture, lint, damage, nothing). Only a `stain` verdict keeps it; a look-alike drops it,
+  and a failed look or `not_in_view` keeps what the analysis said. The analysis leaves `stain_check.MIN_S` of
+  its deadline for it; it runs in parallel, one call per stain, only when there is a stain or a mark.
+- The phone's own stain detector (MediaPipe) is extra protection, never the judge, and never in the analysis
+  prompt (a suggested stain is too easily "seen"): a mark at `STAIN_MARK_SURE_FROM` or more on the only garment in
+  its zone, which the model judged unstained (`schemas.marked`), sends it to the second look, and only a stain
+  seen there makes it a possible stain. In a test where a mark lay on every garment, the second look turned
+  down all 27 with no stain (the old rule made each one a possible stain) and kept every real stain.
 - `analyze.py`: video frames of the front, and optionally of the back (garments turned over in place) →
   `Inventory`, one call for both sides; `to_detected` never lets a stain be on an unseen back. Validates every base64 JPEG/PNG first (one bad frame is
   `bad_image`, the model is never called), sends them in order, then numbers garments with `assign_ids()`.
@@ -70,7 +77,8 @@
 - Spoken free text is warm and natural, like a friend, addressing the user directly (a line in every prompt).
 - Prompts never ask for coordinates (use `Zone`, or a cell of a drawn grid), ids, or prose frame problems (use `FrameIssue`), and
   never claim an item is clean: "no visible stain".
-- The model reports `stain_score`; only `schemas.stain_level()` turns it into a `StainLevel`.
+- The model reports `stain_score`; only `schemas.stain_level()` turns it into a `StainLevel`, and only
+  `stain_check` may then drop it (a look-alike) or add a possible one (a mark it confirms).
 - Analyze failures are typed errors (there is no rule-based image analysis); recommend always answers.
 - Stay under the web client's 30 s: `llm.DEADLINE_S` covers every attempt.
 - Effort per call is a constant in `analyze.py` / `recommend.py` [PROVISIONAL]; change it with eval data.
