@@ -15,3 +15,9 @@ For the real model, put your own Gemini key in your computer's environment once,
 - Mac or Linux: add `export GEMINI_API_KEY="your key"` to `~/.zshrc` or `~/.bashrc`.
 
 On a phone: `python scripts/dev.py --phone`, then open the `https://` Network address it prints, on the same Wi-Fi.
+
+## Deploying (read before you push)
+Only `main` goes to Vercel, and the free plan allows 100 deployments a day for the whole team. Try your changes
+on your computer (`start.cmd` or `python scripts/dev.py`), push branches as often as you like (they never
+deploy), and merge to `main` in batches. Never click Redeploy again and again.
+

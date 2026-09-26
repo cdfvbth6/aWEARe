@@ -5,5 +5,11 @@
       "source": "/api/:path*",
       "destination": "https://aweare-api.vercel.app/api/:path*"
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "**": false,
+      "main": true
+    }
+  }
 }

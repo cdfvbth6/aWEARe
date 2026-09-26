@@ -105,6 +105,10 @@ cd api && MOCK=1 uvicorn main:app --reload --port 8000 --no-access-log   # Power
   `GEMINI_API_KEY` (paid, billing on) when `MOCK` is off, set in the Vercel dashboard, never in the repo.
 - Hobby plan: Vercel deploys only commits authored by the owner (`cdfvbth6`). Pushes by others wait until
   the owner merges or redeploys them.
+- Only `main` deploys (`git.deploymentEnabled` in both `vercel.json`): the Hobby plan allows 100 deployments a
+  day, and every branch push used to count, even the blocked ones. Each push to `main` costs two (web, api), so
+  push to `main` in batches, never to test something (run `python scripts/dev.py` instead), and never click
+  Redeploy in a loop. Branches are for review only.
 - `aweare`: Root Directory `web`, Vite preset. `web/vercel.json` proxies `/api/*` to the api project, so
   the browser sees one origin (no CORS, no `VITE_API_URL`).
 
