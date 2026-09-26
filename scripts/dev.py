@@ -1,6 +1,6 @@
 """The whole app on this computer, in one command: python scripts/dev.py (or double-click start.cmd on Windows).
 
-Starts the api on :8000 and the web on :5173, installs what is missing the first time, and opens the browser.
+Starts the api on :8000 and the web on :5173, installs what is missing the first time, and opens Chrome.
 With GEMINI_API_KEY in this computer's environment the api uses Gemini; without it, MOCK=1 (the fixtures).
 The key is never read from or written to a file here. `--phone` serves HTTPS on the Wi-Fi for a phone instead.
 Ctrl+C stops both.
@@ -14,7 +14,7 @@ import sys
 import time
 import urllib.request
 import venv
-import webbrowser
+from pathlib import Path
 
 from check import API, WEB, api_python
 
@@ -25,6 +25,30 @@ WEB_URL = "http://localhost:5173"
 def say(text: str) -> None:
     sys.stdout.write(text + "\n")
     sys.stdout.flush()
+
+
+def chrome() -> list[str] | None:
+    """How to open Chrome here: speech recognition works in Chrome (and Edge), not in Firefox. None if missing."""
+    if sys.platform == "darwin":
+        return ["open", "-a", "Google Chrome"] if Path("/Applications/Google Chrome.app").exists() else None
+    if os.name == "nt":
+        roots = [os.environ.get(name, "") for name in ("ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA")]
+        for path in [Path(root) / "Google/Chrome/Application/chrome.exe" for root in roots if root] + [
+            Path(root) / "Microsoft/Edge/Application/msedge.exe" for root in roots if root
+        ]:
+            if path.exists():
+                return [str(path)]
+        return None
+    found = shutil.which("google-chrome") or shutil.which("chromium") or shutil.which("chromium-browser")
+    return [found] if found else None
+
+
+def open_browser() -> None:
+    command = chrome()
+    if command:
+        subprocess.Popen([*command, WEB_URL])
+    else:
+        say(f"== Chrome not found: install it, then open {WEB_URL} in Chrome (Firefox has no speech recognition).")
 
 
 def setup(npm: str) -> str:
@@ -100,7 +124,7 @@ def main() -> int:
         if not phone:
             time.sleep(3)  # let Vite start first
             say(f"== Open {WEB_URL} (Chrome). Ctrl+C stops everything.")
-            webbrowser.open(WEB_URL)
+            open_browser()
         else:
             say("== On the phone, open the Network https:// address Vite prints (accept the certificate warning).")
         while api.poll() is None and web.poll() is None:

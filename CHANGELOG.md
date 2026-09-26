@@ -126,3 +126,4 @@ context; read it when you need history.
 - 2026-09-26 · D · `main` · Only `main` deploys to Vercel (`git.deploymentEnabled` in both `vercel.json`), after the team hit the Hobby plan's 100 deployments a day with branch pushes. CLAUDE.md and README tell everyone to try changes locally and push to `main` in batches.
 - 2026-09-26 · D · `main` · `start.cmd` asks once for the Gemini key (kept in the user environment, never in the repo), checks it with `/api/health?ai=1`, and asks again when Google refuses it.
 - 2026-09-26 · C · `main` · The key check accepts Google's newer Gemini keys (`AQ.` with a dot), which it called malformed.
+- 2026-09-26 · D · `main` · `start.cmd` opens Chrome (or Edge), never the default browser: Firefox has no speech recognition.
