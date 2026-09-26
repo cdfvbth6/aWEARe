@@ -214,4 +214,16 @@ describe('socks and underwear', () => {
     } as const;
     expect(el.careItem(garment('g1', 'socks', 'μαύρες'), care, 1)).toContain("Βάλ' τις στο πλυντήριο");
   });
+
+  it('says a stain with the list, right after the scan, hedged when only possible', () => {
+    const shirt = garment('g1', 'shirt', 'λευκό');
+    expect(el.inventoryItem({ ...shirt, stain: { level: 'likely', location: 'στο δεξί μανίκι' } }, 1)).toBe(
+      'Ρούχο ένα: πουκάμισο λευκό, στο κέντρο. Έχει λεκέ, στο δεξί μανίκι.',
+    );
+    expect(el.inventoryItem({ ...shirt, stain: { level: 'possible', side: 'back' } }, 1)).toBe(
+      'Ρούχο ένα: πουκάμισο λευκό, στο κέντρο. Έχει πιθανό λεκέ, στην πίσω πλευρά.',
+    );
+    expect(el.inventoryItem({ ...shirt, stain: { level: 'none' } }, 1)).toBe('Ρούχο ένα: πουκάμισο λευκό, στο κέντρο.');
+    expect(en.inventoryItem({ ...garment('g1', 'shirt', 'white'), stain: { level: 'possible' } }, 1)).toContain('It has a possible stain.');
+  });
 });

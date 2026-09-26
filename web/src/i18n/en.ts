@@ -94,6 +94,13 @@ const garmentName = (n: number) => `item ${number(n)}`;
 /** "item one, the blue shirt": the number and what it is, to tell the garments apart. */
 const numbered = (item: Garment, n: number) => `${garmentName(n)}, ${named(item)}`;
 
+/** "a stain, on the right sleeve" or "a possible stain, on the back"; empty when no stain was seen. */
+const stainSaid = (item: Garment) => {
+  if (item.stain.level === 'none') return '';
+  const where = [item.stain.side === 'back' ? 'on the back' : '', item.stain.location ?? ''].filter(Boolean).join(', ');
+  return `${item.stain.level === 'likely' ? 'a stain' : 'a possible stain'}${where ? `, ${where}` : ''}`;
+};
+
 export const en: Messages = {
   speechLang: 'en-US',
   buttonLabel: {
@@ -207,7 +214,9 @@ export const en: Messages = {
   inventoryIntro: 'Here they are one by one.',
   inventoryItem: (item, n) => {
     const where = `${capitalize(garmentName(n))}: ${named(item)}, ${ZONES[item.zone]}.`;
-    return item.damage ? `${where} It has ${item.damage}, so better not wear it.` : where;
+    const stain = stainSaid(item);
+    if (item.damage) return `${where} It has ${item.damage}${stain ? ` and ${stain}` : ''}, so better not wear it.`;
+    return stain ? `${where} It has ${stain}.` : where;
   },
   frameIssues: {
     cut_off_left: 'Note: an item is cut off on the left.',

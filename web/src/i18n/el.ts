@@ -112,6 +112,12 @@ const CONDITIONS: Record<Condition, string> = {
 /** How a garment is called: by its kind, or for "other" by the name the model gave it ("γυαλιά ηλίου"). */
 const noun = (g: { category: Category; name?: string | null }): Noun =>
   g.category === 'other' && g.name ? { ...NOUNS.other, bare: g.name, the: g.name, at: g.name } : NOUNS[g.category];
+/** "λεκέ, στο δεξί μανίκι" or "πιθανό λεκέ, στην πίσω πλευρά"; empty when no stain was seen. */
+const stainSaid = (item: Garment) => {
+  if (item.stain.level === 'none') return '';
+  const where = [item.stain.side === 'back' ? 'στην πίσω πλευρά' : '', item.stain.location ?? ''].filter(Boolean).join(', ');
+  return `${item.stain.level === 'likely' ? 'λεκέ' : 'πιθανό λεκέ'}${where ? `, ${where}` : ''}`;
+};
 /** "τζιν σκούρο μπλε"; a garment of unknown kind by its colour alone: its number already says "ρούχο". */
 const described = (g: { category: Category; name?: string | null; color: string }) =>
   g.category === 'other' && !g.name ? g.color : `${noun(g).bare} ${g.color}`;
@@ -260,8 +266,11 @@ export const el: Messages = {
   inventoryIntro: 'Σου τα λέω ένα ένα.',
   inventoryItem: (item, n) => {
     const where = `${capitalize(garmentName(n))}: ${described(item)}, ${ZONES[item.zone]}.`;
+    const stain = stainSaid(item);
     // Said at once and plainly: the user cannot see the hole, and the outfit never picks the garment.
-    return item.damage ? `${where} Έχει ${item.damage}, οπότε καλύτερα να μην ${noun(item).it} φορέσεις.` : where;
+    if (item.damage) return `${where} Έχει ${item.damage}${stain ? ` και ${stain}` : ''}, οπότε καλύτερα να μην ${noun(item).it} φορέσεις.`;
+    // A stain is said at once too, hedged when only possible; nothing is said when none is seen.
+    return stain ? `${where} Έχει ${stain}.` : where;
   },
   frameIssues: {
     cut_off_left: 'Προσοχή: ένα ρούχο κόβεται αριστερά.',
