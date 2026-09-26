@@ -31,8 +31,8 @@ empty list.
 - stain_score: 0 when you see no stain, rising to 1 when you are sure there is one. Faint marks,
   discoloured patches and spots count. A stain stays on the same spot of the fabric in every frame; a
   bright patch that moves or disappears between frames is glare, not a stain. When above 0, also give
-  stain_location (for example the right sleeve), stain_kind (for example coffee) and a one-sentence
-  cleaning_tip.
+  stain_location (for example the right sleeve), stain_kind (for example coffee) and always a one-sentence
+  cleaning_tip for that kind of stain on that fabric; leave cleaning_tip empty when the score is 0.
 
 - condition: add "wrinkled" when creases are clear enough that it needs ironing, and "inside_out" when
   you see what belongs inside: exposed seams, a care label, a lining. Only what is clearly visible;

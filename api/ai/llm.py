@@ -79,7 +79,9 @@ def complete(
     retry: bool = True,
 ) -> T:
     """One structured answer, validated against `output` and `check`, retried once within `deadline_s`
-    unless `retry` is False. A retry after a busy upstream goes to FALLBACK_MODEL.
+    unless `retry` is False. A retry after a busy upstream, or after the main model rejects the request as
+    malformed (400), goes to FALLBACK_MODEL: on 2026-09-26 Sonnet 5 rejected every call at effort "low"
+    (recommend, care, stain) while Haiku, which takes no effort, had answered them.
 
     `effort` ("low", "medium", "high") sets the thinking level where the model takes one; None leaves it to
     the model, for the fast live view. Haiku 4.5 takes none.
@@ -102,11 +104,12 @@ def complete(
             outcome, failure = "invalid_output", ErrorCode.LLM_INVALID_JSON
         except AiError as error:
             outcome, failure = f"{error.code.value} {error.upstream}".rstrip(), error.code
-            if error.code != ErrorCode.UPSTREAM_UNAVAILABLE:
+            rejected = error.code == ErrorCode.LLM_FAILED and error.upstream.startswith("400")
+            if error.code != ErrorCode.UPSTREAM_UNAVAILABLE and not (rejected and model != FALLBACK_MODEL):
                 raise
         finally:
             log_model_call(model, outcome, (time.monotonic() - started) * 1000)
-        if failure == ErrorCode.UPSTREAM_UNAVAILABLE and attempt + 1 < attempts:
+        if failure in (ErrorCode.UPSTREAM_UNAVAILABLE, ErrorCode.LLM_FAILED) and attempt + 1 < attempts:
             model = FALLBACK_MODEL
             _sleep(max(0.0, min(BACKOFF_S, deadline - time.monotonic() - MIN_RETRY_S)))
     raise AiError(failure)

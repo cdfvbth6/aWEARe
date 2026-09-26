@@ -31,6 +31,7 @@ def raw_garment(zone: str, category: str = "shirt", score: float = 0.0, color: s
         "zone": zone,
         "condition": [],
         "stain_score": score,
+        "cleaning_tip": "",
         **extra,
     }
 
@@ -588,3 +589,29 @@ def test_a_garment_without_a_stain_has_no_side(client, replies):
     replies.append({"garments": [raw_garment("center", score=0.0, stain_side="back")], "frame_issues": []})
     body = client.post("/api/analyze", json={"images_b64": [JPEG], "back_images_b64": [JPEG]}).json()
     assert "side" not in body["items"][0]["stain"]
+
+
+def test_a_stain_always_comes_with_a_tip(client, replies):
+    from ai.schemas import FALLBACK_TIP
+
+    replies.append({"garments": [
+        raw_garment("top-left", score=STAIN_LIKELY_FROM),  # the model gave no tip
+        raw_garment("top-right", score=STAIN_LIKELY_FROM, cleaning_tip="Κρύο νερό από την ανάποδη."),
+        raw_garment("center", score=0.0, cleaning_tip="Τίποτα."),  # no stain, no tip
+    ], "frame_issues": []})
+    items = client.post("/api/analyze", json={"images_b64": [JPEG], "lang": "el"}).json()["items"]
+    assert [g.get("cleaning_tip") for g in items] == [FALLBACK_TIP["el"], "Κρύο νερό από την ανάποδη.", None]
+
+
+def test_a_request_the_main_model_rejects_goes_to_the_fallback_model(client, replies, seen):
+    rejected = AiError(ErrorCode.LLM_FAILED, "400 invalid_request_error: something about the request")
+    replies += [rejected, {"outfit": ["g2", "g4", "g5"], "rationale": "Ταιριάζει για καφέ."}]
+    body = client.post("/api/recommend", json={"occasion": "καφές", "inventory": INVENTORY}).json()
+    assert body["rationale"] == "Ταιριάζει για καφέ."  # the model's, not the rules' fallback
+    assert [call["model"] for call in seen] == [llm.MODEL, llm.FALLBACK_MODEL]
+
+
+def test_other_failures_are_not_retried(client, replies, seen):
+    replies += [AiError(ErrorCode.LLM_FAILED, "401 authentication_error: invalid x-api-key")]
+    client.post("/api/recommend", json={"occasion": "καφές", "inventory": INVENTORY})
+    assert len(seen) == 1
