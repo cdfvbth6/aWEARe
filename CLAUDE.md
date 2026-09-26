@@ -239,3 +239,8 @@ updated if shapes changed.
   clothes, what it sees, "is that right?", the outfit, then the stain (said where it is, the fingertip guided
   onto it), then finding each garment. Exactly three garments are laid out: `EXPECTED_GARMENTS` asks the model
   again when it counts another number. At the owner's request, for the pitch. [PROVISIONAL]
+- 2026-09-27: at the owner's request, garments are said by where they lie ("Αριστερά: το τζιν"), never by number;
+  the same Gemini voice everywhere (fixed phrases first, the first sentence alone, a tick while waiting, one retry,
+  the browser's voice only after 10 s or two failures); the stain is searched for by itself only when likely;
+  "no connection" only when the network failed, else "Δεν τα κατάφερα αυτή τη φορά. Μπορείς να το ξαναστείλεις;".
+  [PROVISIONAL]

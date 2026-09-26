@@ -67,11 +67,11 @@ describe('happy path', () => {
     expect(effects.map((e) => e.type)).toEqual(['stopSpeech', 'listen']);
   });
 
-  it('the heard occasion is echoed back, then the city is asked', () => {
+  it('the answer gets a fixed "Εντάξει." at once, then the city is asked', () => {
     const { state, effects } = run(toPlace);
     expect(state.phase).toBe('ASK_PLACE');
     expect(state.occasion).toBe('βραδινή έξοδος');
-    expect(spoken(effects)).toEqual([`${el.occasionAck('βραδινή έξοδος')} ${el.askPlace}`]);
+    expect(spoken(effects)).toEqual([el.gotIt, el.askPlace]);
   });
 
   it('"παράλειψη" goes on to CAPTURE without a place', () => {
@@ -120,7 +120,7 @@ describe('happy path', () => {
     expect(state.phase).toBe('CONFIRM');
     expect(spoken(effects)).toEqual([
       el.inventoryIntro,
-      ...DEMO_INVENTORY.items.map((item, i) => el.inventoryItem(item, i + 1, DEMO_INVENTORY.items)),
+      ...DEMO_INVENTORY.items.map((item) => el.inventoryItem(item, DEMO_INVENTORY.items)),
       el.confirmQuestion,
     ]);
   });
@@ -158,7 +158,7 @@ describe('happy path', () => {
     const first = run([TAP], state);
     // The demo's chosen shirt is the wrinkled twin without a stain: its condition is said when it is found.
     expect(spoken(first.effects)).toEqual([
-      'Ρούχο δύο: το πουκάμισο πάνω δεξιά, με κουμπάκια στον γιακά. Ίσως θέλει σιδέρωμα.',
+      'Πάνω δεξιά: το πουκάμισο, με κουμπάκια στον γιακά. Ίσως θέλει σιδέρωμα.',
     ]);
   });
 
@@ -168,6 +168,15 @@ describe('happy path', () => {
     expect(spoken(effects)).toEqual([el.careAfterOutfit]);
     expect(find(effects, 'care')?.inventory.items.map((item) => item.id)).toEqual(['g1']); // the stained shirt
     expect(isBusy(state)).toBe(true);
+  });
+
+  it('does not send the hand looking for a stain that is only possible: straight on to the garments', () => {
+    const items = DEMO_INVENTORY.items.map((item) => (item.stain.level === 'likely' ? { ...item, stain: { ...item.stain, level: 'possible' as const } } : item));
+    const inventory: Inventory = { ...DEMO_INVENTORY, items };
+    const told = run([...toAnalyzing, { type: 'ANALYZED', requestId: 1, inventory }, ...YES, { type: 'RECOMMENDED', requestId: 2, recommendation: DEMO_RECOMMENDATION }]);
+    expect(told.state.phase).toBe('LOCATE');
+    expect(told.state.stain).toBeNull();
+    expect(spoken(told.effects).at(-1)).toBe(el.locatePrompt(DEMO_INVENTORY.items[1]));
   });
 });
 
@@ -240,7 +249,7 @@ describe('errors and stale results', () => {
     (code) => {
       const { state, effects } = run([...toAnalyzing, { type: 'ANALYZE_FAILED', requestId: 1, code }]);
       expect(state.phase).toBe('CAPTURE');
-      expect(spoken(effects)).toEqual([`${el.failures[code]} ${el.retryAnalyze}`]);
+      expect(spoken(effects)).toEqual([el.failures[code], el.retryAnalyze]);
       expect(effects).toContainEqual({ type: 'earcon', name: 'error' });
     },
   );
@@ -277,7 +286,7 @@ describe('errors and stale results', () => {
     const { state } = run([...toConfirm, ...YES, { type: 'RECOMMEND_FAILED', requestId: 2, code: 'timeout' }]);
     expect(state.phase).toBe('CONFIRM');
     expect(state.inventory).toEqual(DEMO_INVENTORY);
-    expect(state.lastSpoken).toEqual([`${el.failures.timeout} ${el.retryRecommend}`]);
+    expect(state.lastSpoken).toEqual([el.failures.timeout, el.retryRecommend]);
   });
 
   it('no speech: explains and stays put', () => {
@@ -341,7 +350,7 @@ describe('voice search', () => {
   it('"βρες" reads where the garment is, and "επανάλαβε" repeats it', () => {
     const { state, effects } = run([...toLocate, HOLD, heard('βρες τα παπούτσια')]);
     expect(state.phase).toBe('LOCATE');
-    expect(spoken(effects)).toEqual([el.locateItem(DEMO_INVENTORY.items[4], 5, DEMO_INVENTORY.items)]);
+    expect(spoken(effects)).toEqual([el.locateItem(DEMO_INVENTORY.items[4], DEMO_INVENTORY.items)]);
     const again = run([HOLD, heard('επανάλαβε')], state);
     expect(spoken(again.effects)).toEqual(spoken(effects));
   });
@@ -355,7 +364,7 @@ describe('voice search', () => {
 
   it('works even in long sentences, which never count as short commands', () => {
     const { effects } = run([...toConfirm, TAP, heard('βρες μου σε παρακαλώ το σκούρο μπλε τζιν')]);
-    expect(spoken(effects)[0]).toContain('το τζιν κάτω αριστερά');
+    expect(spoken(effects)[0]).toContain('Κάτω αριστερά: το τζιν');
   });
 
   it('before any video: says so', () => {
@@ -417,7 +426,7 @@ describe('care label', () => {
     const readId = run(toReading).state.pendingRequest!;
     const { state, effects } = run([...toReading, { type: 'LABEL_FAILED', requestId: readId, code: 'timeout' }]);
     expect(state.phase).toBe('LABEL');
-    expect(spoken(effects)).toEqual([`${el.failures.timeout} ${el.retryLabel}`]);
+    expect(spoken(effects)).toEqual([el.failures.timeout, el.retryLabel]);
   });
 
   it('"πίσω" goes back and repeats what was said there', () => {
@@ -511,11 +520,11 @@ describe('place and weather', () => {
   const WEATHER = { place: 'Θεσσαλονίκη', now_c: 19, min_c: 12, max_c: 21, evening_c: 13, rain_prob: 10 };
   const withPlace: FlowEvent[] = [...toPlace, TAP, heard('στη Θεσσαλονίκη')];
 
-  it('the city is echoed and sent with the recommendation request', () => {
+  it('the city gets a fixed "Εντάξει." at once and is sent with the recommendation request', () => {
     const { state, effects } = run(withPlace);
     expect(state.phase).toBe('CAPTURE');
     expect(state.place).toBe('στη Θεσσαλονίκη');
-    expect(spoken(effects)[0]).toContain('στη Θεσσαλονίκη');
+    expect(spoken(effects)).toEqual([el.gotIt, el.captureInstructions]);
     const asked = run([
       ...withPlace,
       TAP,
@@ -692,7 +701,6 @@ describe('video call', () => {
 });
 
 describe('stain pointing', () => {
-  const types = (effects: Effect[]) => effects.map((effect) => effect.type);
   const ask = (state: FlowState, ...words: string[]) => run([{ type: 'LONG_PRESS' }, heard(...words)], state);
   const confirming = () => run(toConfirm).state;
   const stained = DEMO_INVENTORY.items.find((item) => item.stain.level === 'likely')!;
@@ -733,11 +741,12 @@ describe('stain pointing', () => {
     expect(back.state.stain).toBeNull();
   });
 
-  it('no stain on the close-up is said honestly, and a tap looks again', () => {
+  it('no stain on the close-up is said honestly, never "clean", and the day goes on where it was', () => {
     const locating = run([TAP, TAP, { type: 'STAIN_LOCATING' }], ask(confirming(), 'λεκές').state).state;
     const ended = run([{ type: 'STAIN_ENDED', outcome: 'not_found' }], locating);
-    expect(spoken(ended.effects)).toEqual([el.stainNotFound]);
-    expect(types(run([TAP], ended.state).effects)).toContain('pointStain');
+    expect(spoken(ended.effects)[0]).toBe(el.stainNotFound);
+    expect(ended.state.phase).toBe('CONFIRM');
+    expect(ended.state.stain).toBeNull();
   });
 
   it('"όχι" stops and goes back; without a stained garment or a list it only says so', () => {
@@ -815,7 +824,7 @@ describe('care', () => {
     const { state, effects } = cared();
     const [g1] = DEMO_INVENTORY.items; // the stained shirt
     const care = DEMO_CARE_PLAN.garments[0];
-    expect(spoken(effects)).toEqual([el.careLabelNote, el.careItem(g1, care, 1, DEMO_INVENTORY.items), el.careStain(care), el.careFindStain(g1)]);
+    expect(spoken(effects)).toEqual([el.careLabelNote, el.careItem(g1, care, DEMO_INVENTORY.items), el.careStain(care), el.careFindStain(g1)]);
     expect(find(effects, 'guide')).toMatchObject({ type: 'guide', zone: g1.zone });
     expect(state.care).toMatchObject({ step: 'item', index: 0 });
   });
@@ -824,7 +833,7 @@ describe('care', () => {
     let { state } = cared();
     for (let i = 1; i < DEMO_CARE_PLAN.garments.length; i++) {
       const next = run([TAP], state);
-      expect(spoken(next.effects)[0]).toBe(el.careItem(DEMO_INVENTORY.items[i], DEMO_CARE_PLAN.garments[i], i + 1, DEMO_INVENTORY.items));
+      expect(spoken(next.effects)[0]).toBe(el.careItem(DEMO_INVENTORY.items[i], DEMO_CARE_PLAN.garments[i], DEMO_INVENTORY.items));
       state = next.state;
     }
     const loads = run([TAP], state);
@@ -873,7 +882,7 @@ describe('care', () => {
   it('a failed plan says so, and a tap asks again', () => {
     const loading = run(toCareLoading).state;
     const failed = run([{ type: 'CARE_FAILED', requestId: loading.pendingRequest!, code: 'timeout' }], loading);
-    expect(spoken(failed.effects)).toEqual([`${el.failures.timeout} ${el.careRetry}`]);
+    expect(spoken(failed.effects)).toEqual([el.failures.timeout, el.careRetry]);
     expect(find(run([TAP], failed.state).effects, 'care')).toBeDefined();
   });
 });
@@ -888,12 +897,12 @@ describe('garment numbers and the session memory', () => {
 
   it('"λίστα" reads the garments one by one with their numbers', () => {
     const { effects } = ask(run(toConfirm).state, 'λίστα');
-    expect(spoken(effects)).toEqual(items.map((item, i) => el.inventoryItem(item, i + 1, items)));
+    expect(spoken(effects)).toEqual(items.map((item) => el.inventoryItem(item, items)));
   });
 
   it('a number in CONFIRM says that garment and guides the hand to it', () => {
     const { state, effects } = ask(run(toConfirm).state, 'το τρίτο');
-    expect(spoken(effects)).toEqual([el.locateItem(items[2], 3, items)]);
+    expect(spoken(effects)).toEqual([el.locateItem(items[2], items)]);
     expect(find(effects, 'guide')).toMatchObject({ type: 'guide', zone: items[2].zone });
     expect(state.current).toBe(items[2].id);
     expect(state.phase).toBe('CONFIRM');
@@ -909,24 +918,24 @@ describe('garment numbers and the session memory', () => {
   it('in CARE a number moves the walk to that garment, and a tap carries on from there', () => {
     const at4 = ask(caring(), 'γύρνα στο τέταρτο');
     expect(at4.state.care).toMatchObject({ step: 'item', index: 3 });
-    expect(spoken(at4.effects)[0]).toBe(el.careItem(items[3], DEMO_CARE_PLAN.garments[3], 4, items));
-    expect(spoken(run([TAP], at4.state).effects)[0]).toBe(el.careItem(items[4], DEMO_CARE_PLAN.garments[4], 5, items));
+    expect(spoken(at4.effects)[0]).toBe(el.careItem(items[3], DEMO_CARE_PLAN.garments[3], items));
+    expect(spoken(run([TAP], at4.state).effects)[0]).toBe(el.careItem(items[4], DEMO_CARE_PLAN.garments[4], items));
   });
 
   it('in LOCATE a garment outside the outfit is shown, and said to be outside it', () => {
     const locating = run([...toLocate, TAP]).state; // outfit g2, g4, g5
     const { effects } = ask(locating, 'το πρώτο');
-    expect(spoken(effects)).toEqual([el.locateItem(items[0], 1, items), el.notInOutfit]);
+    expect(spoken(effects)).toEqual([el.locateItem(items[0], items), el.notInOutfit]);
   });
 
   it('"πού ήμασταν" and the end of a detour go back to the garment the user was on', () => {
     const onThird = ask(run(toConfirm).state, 'το τρίτο').state;
-    expect(spoken(ask(onThird, 'πού ήμασταν').effects)).toEqual([el.locateItem(items[2], 3, items)]);
+    expect(spoken(ask(onThird, 'πού ήμασταν').effects)).toEqual([el.locateItem(items[2], items)]);
     // From CARE on the first garment to the stain and back: the first garment again.
     const stain = ask(caring(), 'βρες τον λεκέ').state;
     const back = ask(stain, 'όχι');
     expect(back.state.phase).toBe('CARE');
-    expect(spoken(back.effects)[0]).toBe(el.careItem(items[0], DEMO_CARE_PLAN.garments[0], 1, items));
+    expect(spoken(back.effects)[0]).toBe(el.careItem(items[0], DEMO_CARE_PLAN.garments[0], items));
   });
 
   it('before any garment, "πού ήμασταν" says so', () => {
@@ -996,7 +1005,7 @@ describe('scan memory', () => {
     const filming = run([...toCapture, TAP]);
     expect(find(filming.effects, 'capture')).toMatchObject({ seen: [], lang: 'el' });
     const { state, effects } = run([named(jeans), named(shirt)], filming.state);
-    expect(spoken(effects)).toEqual(['Ρούχο δύο, πουκάμισο γαλάζιο.']);
+    expect(spoken(effects)).toEqual(['Βλέπω πουκάμισο γαλάζιο.']);
     expect(state.seen).toEqual([jeans, shirt]);
     expect(state.lastSpoken).toEqual(filming.state.lastSpoken); // "επανάλαβε" still repeats the instructions
   });
@@ -1022,7 +1031,7 @@ describe('scan memory', () => {
     const inventory: Inventory = { ...DEMO_INVENTORY, items: [watch] };
     const { state, effects } = run([...toAnalyzing, { type: 'ANALYZED', requestId: 1, inventory }]);
     expect(state.seen).toEqual([{ number: 1, category: 'other', name: 'ρολόι', color: 'χρυσό' }]);
-    expect(spoken(effects).slice(0, 2)).toEqual(['Βλέπω:', 'Ρούχο ένα: ρολόι χρυσό, αριστερά.']);
+    expect(spoken(effects).slice(0, 2)).toEqual(['Βλέπω:', 'Αριστερά: ρολόι χρυσό.']);
   });
 });
 

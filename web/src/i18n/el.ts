@@ -131,9 +131,9 @@ const flaws = (item: Garment): string[] => {
   const has = [item.damage ?? '', stainSaid(item)].filter(Boolean);
   return [...(has.length ? [`έχει ${joinList(has, 'και')}`] : []), ...item.condition.map((code) => CONDITIONS[code])];
 };
-/** "τζιν σκούρο μπλε"; a garment of unknown kind by its colour alone: its number already says "ρούχο". */
+/** "τζιν σκούρο μπλε"; a garment of unknown kind as "ρούχο" and its colour. */
 const described = (g: { category: Category; name?: string | null; color: string }) =>
-  g.category === 'other' && !g.name ? g.color : `${noun(g).bare} ${g.color}`;
+  g.category === 'other' && !g.name ? `ρούχο ${g.color}` : `${noun(g).bare} ${g.color}`;
 
 // CARE. Temperatures as words, as for counts; everything worded to fit any gender of garment and of user.
 const DEGREES: Record<GarmentCare['temperature_c'], string> = { 20: 'είκοσι', 30: 'τριάντα', 40: 'σαράντα', 60: 'εξήντα' };
@@ -150,12 +150,11 @@ const IRON: Record<Iron, string> = {
   high: 'και θέλει ένα σιδέρωμα σε υψηλή θερμοκρασία',
 };
 
-// Garment numbers, said the same way everywhere so the user can keep them in mind: "ρούχο τρία". Ordinals
-// are understood too ("το τρίτο", "η τρίτη").
+// Garments are said by where they lie ("αριστερά", "στο κέντρο"), never by number; "το τρίτο" is still
+// understood (the reading order).
 const ORDINALS = ['πρώτο', 'δεύτερο', 'τρίτο', 'τέταρτο', 'πέμπτο', 'έκτο', 'έβδομο', 'όγδοο', 'ένατο', 'δέκατο', 'ενδέκατο', 'δωδέκατο'];
-const garmentName = (n: number) => `ρούχο ${number(n, 'n')}`;
-/** "το ρούχο ένα, το πουκάμισο": the number and what it is, to tell the garments apart. */
-const numbered = (item: Garment, n: number) => `το ${garmentName(n)}, ${noun(item).the}`;
+/** "Αριστερά: " before what lies there. */
+const at = (item: Garment, laidOut: readonly Garment[]) => `${capitalize(place(item, laidOut))}: `;
 
 export const el: Messages = {
   speechLang: 'el-GR',
@@ -184,7 +183,7 @@ export const el: Messages = {
     tap: 'Πάτα οπουδήποτε',
     hold: 'Κράτα πατημένο για εντολή',
     stepOf: (n, total, name) => `Βήμα ${number(n, 'n')} από ${number(total, 'n')}: ${name}.`,
-    garments: 'Τα ρούχα σου, με τους αριθμούς τους',
+    garments: 'Τα ρούχα σου',
     readerOn: 'Λειτουργία αναγνώστη οθόνης: η εφαρμογή σωπαίνει και σου τα διαβάζει ο αναγνώστης οθόνης σου',
     readerOff: 'Έξοδος από τη λειτουργία αναγνώστη οθόνης: μιλάει ξανά η εφαρμογή',
   },
@@ -197,7 +196,7 @@ export const el: Messages = {
       chip.stained && 'ίσως έχει λεκέ',
       chip.wrinkled && 'ίσως θέλει σιδέρωμα',
     ];
-    return `${[`${capitalize(garmentName(chip.number))}: ${described(chip)}`, ...marks.filter(Boolean)].join(', ')}.`;
+    return `${[capitalize(described(chip)), ...marks.filter(Boolean)].join(', ')}.`;
   },
   timeoutWarning: 'Η συνεδρία θα κλείσει σε μισό λεπτό, για το απόρρητό σου. Πάτα οπουδήποτε για να συνεχίσουμε.',
   help: {
@@ -209,7 +208,7 @@ export const el: Messages = {
       'Άπλωσε τα ρούχα σε μια επιφάνεια και κράτα το κινητό από πάνω, με την οθόνη προς εσένα. Πάτα για βίντεο και κράτα το κινητό σταθερό μέχρι να ακούσεις ότι τελείωσα. Κράτα πατημένο για εντολή.',
     FLIP: 'Γύρισε κάθε ρούχο από την άλλη πλευρά, στην ίδια θέση, και πάτα για τη δεύτερη λήψη. Αν θες να την προσπεράσεις, κράτα πατημένο και πες «προσπέρασε».',
     ANALYZING: 'Αναλύω τα ρούχα, περίμενε λίγο.',
-    CONFIRM: 'Πάτα και πες «ναι» αν η λίστα είναι σωστή ή «όχι» για νέα λήψη. «Λίστα» τα ξαναλέει, «ρούχο τρία» λέει ένα.',
+    CONFIRM: 'Πάτα και πες «ναι» αν η λίστα είναι σωστή ή «όχι» για νέα λήψη. «Λίστα» τα ξαναλέει.',
     RECOMMEND: 'Ετοιμάζω την πρόταση, περίμενε λίγο.',
     LOCATE: 'Πάτα για το επόμενο ρούχο. Κράτα πατημένο και πες «επανάλαβε», «τέλος» ή «βρες» και το ρούχο.',
     LABEL: 'Κράτα την ετικέτα του ρούχου περίπου μία παλάμη από την κάμερα, με καλό φως, και πάτα την οθόνη. Πες «πίσω» για να γυρίσεις εκεί που ήμασταν.',
@@ -252,7 +251,7 @@ export const el: Messages = {
   askPlace: 'Σε ποια πόλη πας; Ή πες «παράλειψη».',
   weatherSummary: (w) => `${w.place}: ${w.min_c} έως ${w.max_c} βαθμοί.`,
   weatherUnknown: 'Δεν βρήκα καιρό, διαλέγω χωρίς αυτόν.',
-  occasionAck: (occasion) => `Εντάξει: ${occasion}.`,
+  gotIt: 'Εντάξει.',
   captureInstructions: 'Άπλωσε τα ρούχα και πάτα.',
   flipInstructions: 'Γύρισέ τα ανάποδα και πάτα.',
   frontOnlyNote: 'Είδα μόνο την μπροστινή πλευρά.',
@@ -266,14 +265,13 @@ export const el: Messages = {
     recording: 'Τραβάω.',
   },
   liveEmpty: 'Δεν βλέπω ρούχα ακόμα.',
-  liveGarments: (garments) =>
-    `${capitalize(joinList(garments.map((g) => `${garmentName(g.number)}, ${described(g)}`), 'και'))}.`,
+  liveGarments: (garments) => `Βλέπω ${joinList(garments.map(described), 'και')}.`,
   analyzing: 'Αναλύω τα ρούχα…',
   stillWorking: 'Μια στιγμή ακόμα.',
   noClothes: 'Δεν βλέπω ρούχα. Πάτα ξανά.',
   inventoryIntro: 'Βλέπω:',
-  inventoryItem: (item, n, laidOut) => {
-    const where = `${capitalize(garmentName(n))}: ${described(item)}, ${place(item, laidOut)}.`;
+  inventoryItem: (item, laidOut) => {
+    const where = `${at(item, laidOut)}${described(item)}.`;
     // A hole, a stain (hedged when only possible), a need for ironing: said at once, since the user cannot see
     // them; nothing when none is seen. With a hole, not to wear it: the outfit never picks it.
     const said = flaws(item);
@@ -305,9 +303,9 @@ export const el: Messages = {
   recommendation: (items, laidOut) =>
     `Διάλεξε ${joinList(items.map((item) => `${picked(item)} ${place(item, laidOut)}`), 'και')}.`,
   locatePrompt: (first) => `Πάτα και σε πάω ${picked(first).replace(/^(το|τη|τα|τις) /, (article) => `σ${article}`)}.`,
-  locateItem: (item, n, laidOut) => {
+  locateItem: (item, laidOut) => {
     const cue = item.tactile_cue ? `, με ${item.tactile_cue}` : '';
-    const where = `${capitalize(garmentName(n))}: ${noun(item).the} ${place(item, laidOut)}${cue}.`;
+    const where = `${at(item, laidOut)}${noun(item).the}${cue}.`;
     const condition = item.condition.map((code) => CONDITIONS[code]);
     return condition.length ? `${where} ${capitalize(joinList(condition, 'και'))}.` : where;
   },
@@ -336,16 +334,16 @@ export const el: Messages = {
   stainPoint: 'Τον βρήκα. Δείξε με το δάχτυλο.',
   stainMoved: 'Κράτα το κινητό σταθερό.',
   stainTouched: (kind, tip) => `${kind ? `Εκεί είναι, μάλλον ${kind}.` : 'Εκεί είναι.'}${tip ? ` ${tip}` : ''}`,
-  stainNotFound: 'Δεν τον βρίσκω. Πάτα ξανά.',
+  stainNotFound: 'Δεν βλέπω λεκέ εκεί. Συνεχίζουμε.',
   stainTimeout: 'Σταμάτησα. Πάτα για ξανά.',
   stainError: 'Δεν τα κατάφερα. Πάτα ξανά.',
   careAfterOutfit: 'Μπράβο! Τώρα το πλύσιμο.',
   careIntro: 'Πάμε στο πλύσιμο…',
   careNoStain: 'Δεν είδα λεκέ, δεν θέλουν πλύσιμο.',
   careLabelNote: 'Η ετικέτα έχει τον τελευταίο λόγο.',
-  careItem: (item, care, number, laidOut) => {
+  careItem: (item, care, laidOut) => {
     const n = noun(item);
-    const where = `${capitalize(garmentName(number))}: ${n.the} ${place(item, laidOut)}.`;
+    const where = `${at(item, laidOut)}${n.the}.`;
     if (!care.machine_washable) return `${where} Δεν ${n.it} βάζουμε στο πλυντήριο: υγρό πανί.`;
     return `${where} Βάλ' ${n.it} στους ${DEGREES[care.temperature_c]}, με ${GROUP[care.wash_group].with}, ${IRON[care.iron]}.`;
   },
@@ -356,18 +354,18 @@ export const el: Messages = {
   },
   careFindStain: (item) => `${item.stain.side === 'back' ? 'Ο λεκές είναι από πίσω. ' : ''}Για να σε πάω, πες «βρες τον λεκέ».`,
   careLoads: (plan, items) => {
-    // By number and name: the user sorts them into piles by it, and hears again which one is which.
+    // By name and place: the user sorts them into piles, and hears again which one is which.
     const names = (ids: string[]) =>
       ids.flatMap((id) => {
-        const index = items.findIndex((item) => item.id === id);
-        return index < 0 ? [] : [numbered(items[index], index + 1)];
+        const item = items.find((garment) => garment.id === id);
+        return item ? [`${noun(item).the} ${place(item, items)}`] : [];
       });
     const texts = ['Στο πλυντήριο:'];
     for (const load of plan.loads) {
       texts.push(`${GROUP[load.group].name} μαζί, στους ${DEGREES[load.temperature_c]}: ${joinList(names(load.garment_ids), 'και')}.`);
     }
     const outside = names(plan.garments.filter((care) => !care.machine_washable).map((care) => care.id));
-    if (outside.length) texts.push(`Εκτός πλυντηρίου ${outside.length === 1 ? 'μένει' : 'μένουν'} ${joinList(outside, 'και')}.`);
+    if (outside.length) texts.push(`Εκτός πλυντηρίου: ${joinList(outside, 'και')}.`);
     const groups = new Set(plan.loads.map((load) => load.group));
     const whites = groups.has('white') || groups.has('light');
     if (whites && (groups.has('dark') || groups.has('color'))) {
@@ -376,7 +374,7 @@ export const el: Messages = {
     texts.push('Πάτα για να κλείσουμε.');
     return texts;
   },
-  careRetry: 'Πάτα για να ξαναδοκιμάσω, ή πες «τέλος».',
+  careRetry: 'Μπορείς να το ξαναστείλεις; Πάτα, ή πες «τέλος».',
   callOffer:
     'Μπορώ να στείλω σε κάποιον δικό σου σύνδεσμο για βιντεοκλήση, να δει τα ρούχα μαζί σου. Πάτα για να διαλέξεις σε ποιον.',
   callOfferAfterMisses:
@@ -394,18 +392,18 @@ export const el: Messages = {
   },
   noOutfit: 'Δεν βρήκα σύνολο. Πάτα ξανά.',
   failures: {
-    bad_request: 'Δεν υπάρχει σύνδεση.',
+    bad_request: 'Δεν τα κατάφερα αυτή τη φορά.',
     bad_image: 'Η εικόνα δεν διαβάστηκε.',
     image_too_dark: 'Η εικόνα είναι πολύ σκοτεινή.',
-    llm_failed: 'Δεν υπάρχει σύνδεση.',
-    llm_invalid_json: 'Δεν υπάρχει σύνδεση.',
-    timeout: 'Δεν υπάρχει σύνδεση.',
-    upstream_unavailable: 'Δεν υπάρχει σύνδεση.',
-    internal: 'Δεν υπάρχει σύνδεση.',
+    llm_failed: 'Δεν τα κατάφερα αυτή τη φορά.',
+    llm_invalid_json: 'Δεν τα κατάφερα αυτή τη φορά.',
+    timeout: 'Δεν τα κατάφερα αυτή τη φορά.',
+    upstream_unavailable: 'Δεν τα κατάφερα αυτή τη φορά.',
+    internal: 'Δεν τα κατάφερα αυτή τη φορά.',
     network: 'Δεν υπάρχει σύνδεση.',
   },
-  retryAnalyze: 'Πάτα για νέα λήψη.',
-  retryRecommend: 'Πες «ναι» για ξανά.',
+  retryAnalyze: 'Μπορείς να το ξαναστείλεις; Πάτα για νέα λήψη.',
+  retryRecommend: 'Μπορείς να το ξαναστείλεις; Πες «ναι».',
   didntHear: 'Δεν σε άκουσα. Ξαναπές το.',
   didntUnderstand: 'Δεν κατάλαβα. Πες «βοήθεια» για οδηγίες.',
   micDenied: `Δεν έχω πρόσβαση στο μικρόφωνο. ${ALLOW_STEPS}`,
@@ -475,7 +473,7 @@ export const el: Messages = {
   careLabel: (parts) => `Η ετικέτα λέει: ${joinList(parts, 'και')}.`,
   labelUnreadable: 'Δεν μπόρεσα να διαβάσω την ετικέτα. Φέρε την πιο κοντά, με καλό φως, και πάτα ξανά.',
   labelBack: 'Πάτα την οθόνη για να συνεχίσουμε από εκεί που ήμασταν.',
-  retryLabel: 'Πάτα για νέα λήψη της ετικέτας.',
+  retryLabel: 'Μπορείς να το ξαναστείλεις; Πάτα για νέα λήψη της ετικέτας.',
   slower: 'Εντάξει, πιο αργά.',
   faster: 'Εντάξει, πιο γρήγορα.',
   slowest: 'Πιο αργά δεν γίνεται.',

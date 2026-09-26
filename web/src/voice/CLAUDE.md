@@ -19,9 +19,11 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → FLIP → ANALYZ
 - The voice (`voice.ts`): Gemini's, not the browser's. The fixed phrases (`fixedPhrases`) play from files made
   once (`npm run gen:voice` with the api running, `public/voice/`); anything else goes to `/api/speak`, the lines
   of one speak effect joined into few calls (`utterances`, the speech model allows about ten a minute), kept in
-  memory for "επανάληψη", and `prepare` effects ask early for what comes next. Not ready within `VOICE_WAIT_MS`,
-  or failed: the browser's voice says it (`tts.ts`), never silence. Run `gen:voice` again after changing a
-  fixed phrase; until then it is simply asked for live.
+  memory for "επανάληψη", and `prepare` effects ask early for what comes next. The same voice everywhere: an
+  answer starts with a fixed phrase where it can ("Εντάξει.", a failure and its retry line as two files), the
+  first sentence of the rest goes alone so it plays soonest, a tick plays while one is made, and a failed one is
+  asked once more. Only one not ready within `VOICE_WAIT_MS`, or failed twice, is said by the browser's voice
+  (`tts.ts`), never silence. Run `gen:voice` again after changing a fixed phrase; until then it is asked live.
 - Short: every sentence as short as it can be and still tell a blind user what to do (the demo is 2.5 minutes).
 - Noisy rooms (`stt.ts`): Chrome waits for silence to end a recognition, so we end it ourselves once the words
   stop changing for `SETTLE_MS` or after `LISTEN_MAX_MS`, keeping what was heard. Words heard are never thrown
@@ -30,24 +32,23 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → FLIP → ANALYZ
   still counts (`matchCommand`, noisy), and "επανάληψη" / "βοήθεια" (`ANYWHERE`) count anywhere in it.
 - CAPTURE: a tap films. The camera's live hints (a fix on the phone, a framing problem, "no garment yet",
   "recording") are spoken while filming and never change what "επανάλαβε" repeats. Each garment that comes
-  into view is named with the number it keeps all session ("Ρούχο τρία, τζιν σκούρο μπλε.") and remembered
-  in `seen`, even once it leaves the frame; the back, a new capture and the analysis get `seen`, so the list
-  says the same numbers. After the analysis `seen` is the list itself. Leaving CAPTURE in any way turns the camera off. If too
+  into view is named once ("Βλέπω τζιν σκούρο μπλε.") and remembered in `seen` by an internal number, even once
+  it leaves the frame; the back, a new capture and the analysis get `seen`, so the list keeps the same order. After the analysis `seen` is the list itself. Leaving CAPTURE in any way turns the camera off. If too
   dark, speak a hint and don't send.
 - FLIP: after the front, "turn every garment over where it lies" and a second capture of the back, since a
   stain can be behind. The front frames wait in memory only (`frontFrames`) and leave the state when both go
   to analyze. "προσπέρασε" analyses the front alone, and the inventory then says honestly that only the
   front was looked at. A stain on the back is said as such, and stain pointing asks to turn the garment over.
-- CONFIRM: the garments one by one in the order of their numbers, each with its number, what it is and where it lies
-  ("Ρούχο ένα: πουκάμισο γαλάζιο, πάνω αριστερά."), and a hole or a tear at once, plainly ("Έχει τρύπα στη
+- CONFIRM: the garments one by one in reading order, each by where it lies, then what it is
+  ("Αριστερά: πουκάμισο γαλάζιο."), never by a number, and a hole or a tear at once, plainly ("Έχει τρύπα στη
   φτέρνα, οπότε καλύτερα να μην τις φορέσεις."), and a stain at once too ("Έχει λεκέ, στο δεξί μανίκι.", or
   "Έχει πιθανό λεκέ" when only possible) and a need for ironing ("Ίσως θέλει σιδέρωμα."), in one sentence, never "I see five garments"; "ναι" continues, "όχι"
   re-captures.
-- Garment numbers: a garment's number is its place in the inventory (the backend's reading order), the same
-  all session, and said the same way everywhere so the user can keep it in mind: "ρούχο τρία" (live count,
-  list, outfit, hand guidance, care, loads with the garment's name: "το ρούχο ένα, το τζιν"). Never a hedge
-  such as "μάλλον" on a garment: the fast model names a kind only when it can tell, else the garment is said by
-  its colour alone ("ρούχο δύο, λευκό με μπλε ρίγες") until the analysis names it. A garment of kind "other" is
+- Garments are said by where they lie, never by a number (at the owner's request): "Αριστερά: το τζιν", "στο
+  κέντρο", "πάνω δεξιά" when two share a side, in the list, the outfit, the hand guidance, the washing and the
+  loads ("το πουκάμισο αριστερά"). The number stays internal (the reading order, `seen`, the live view), and
+  "το τρίτο" is still understood. Never a hedge such as "μάλλον" on a garment: the fast model names a kind only
+  when it can tell, else "ρούχο" and its colour ("ρούχο λευκό με μπλε ρίγες") until the analysis names it. A garment of kind "other" is
   said by the name the model gave it ("γυαλιά ηλίου"). The outfit says what to pick and where: "Διάλεξε το
   πουλόβερ αριστερά, το τζιν στο κέντρο και τα παπούτσια δεξιά.", then each chosen garment's flaw
   (`outfitNote`: "Προσοχή, στο πουκάμισο δεξιά: ίσως θέλει σιδέρωμα."), and the hand guidance
@@ -55,7 +56,7 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → FLIP → ANALYZ
   one by one again; "ρούχο τρία", "το τρίτο", "νούμερο τρία" or "3ο" goes to that garment (in LOCATE and CARE the walk carries on from it). A bare cardinal is not a
   number ("βρες ένα τζιν"). The session remembers the garment the user is on (`current`): "πού ήμασταν"
   and the end of a detour (STAIN) go back to it. Wiped with the session, like everything else.
-- LOCATE: per item, zone + tactile cue: "Το πουκάμισο, γαλάζιο, πάνω αριστερά, με κουμπάκια στον γιακά."
+- LOCATE: per item, place + tactile cue: "Πάνω αριστερά: το πουκάμισο, με κουμπάκια στον γιακά."
   A garment's condition follows as a hedged second sentence: "Ίσως θέλει σιδέρωμα."
   Each item also starts hand guidance (after the speech ends): directions until "Εκεί είναι", which
   ends it. The guidance finds the garment by its number wherever it is in the frame now; when it is out of
@@ -67,13 +68,15 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → FLIP → ANALYZ
   point at it (STAIN comes back to CARE). After the last garment the loads, and "never whites with darks or
   colours" when both are there. A tap moves on; "τέλος" stops. With no stain seen, LOCATE ends the day
   without it, and "πλύσιμο" says so.
-- STAIN, right after the outfit when the list has a stain (the likeliest one, once a session, said where it is
-  and the fingertip guided onto it; then LOCATE from the first garment), and on "βρες τον λεκέ" whenever there is
+- STAIN, right after the outfit when the list has a likely stain (once a session, said where it is and the
+  fingertip guided onto it; then LOCATE from the first garment; a possible one is only said, never searched for
+  by itself), and on "βρες τον λεκέ" whenever there is
   an inventory (not while the backend works): hand guidance to
   the stained garment's zone (a tap skips it), "κράτα το κινητό… και πάτα", a tap takes the close-up
   (`camera/stain.ts`), "Ψάχνω τον λεκέ…" with working ticks, then directions and a quickening `near`
   earcon to the stain, and "Εκεί είναι, μάλλον καφές." plus the tip. A tap then (or "όχι" at any
-  time) goes back where the user was. No stain on the close-up is said as such, never "clean".
+  time) goes back where the user was. No stain on the close-up is said as such, never "clean", and the day
+  goes on where it was (no "tap again" loop).
 - CALL, from any step on "θέλω άνθρωπο"/"εθελοντής", or after the second miss of the analysis (an "όχι"
   to the inventory, or no clothes seen; network failures don't count): a tap opens
   the share menu with a new call link (`src/call/`), a second tap wipes the session and opens the call.
@@ -88,14 +91,15 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → FLIP → ANALYZ
   without reading.
 - The mood is part of the occasion utterance ("δουλειά, κάτι άνετο"); there is no separate question.
 - Vibration (`haptics.ts`) next to the listening, done and error earcons, never on the waiting tick.
-- Every api failure code has a phrase in `web/src/i18n/`; analyze failures go back to CAPTURE (the image is
+- Every api failure code has a phrase in `web/src/i18n/`: "no connection" only for a network failure, else
+  "Δεν τα κατάφερα αυτή τη φορά." and "Μπορείς να το ξαναστείλεις;"; analyze failures go back to CAPTURE (the image is
   never kept), recommend failures back to CONFIRM.
 
 ## Rules
 - One full-screen button with an aria-label; it must work with TalkBack double-tap. Any tap stops TTS.
 - The screen, for the people around (`Stage.tsx`, `screen.ts`, `VoiceScreen.css`): the steps, an orb that
-  breathes, listens (blue ripples) or works (a turning ring), the step's label, the garments by the numbers
-  the user hears (outfit in gold, the one being found glowing, a dot for a stain) and the caption. All of it
+  breathes, listens (blue ripples) or works (a turning ring), the step's label, the garments (numbered on the
+  screen only, never in speech; outfit in gold, the one being found glowing, a dot for a stain) and the caption. All of it
   is aria-hidden and lets taps through: the button stays the only control, and all of it is also spoken.
   Large type and high contrast for users with some sight left; no motion with prefers-reduced-motion.
 - One speech channel by default: our own TTS; the screen reader stays quiet about it, so nothing is said twice.
@@ -115,7 +119,7 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → FLIP → ANALYZ
 - The screen stays on during a session (`wakeLock.ts`): when it sleeps, both speech APIs stop.
 - No hard-coded strings: everything goes through `web/src/i18n/`. Default lang `el-GR` [PROVISIONAL].
 - Numbers are spoken as words with the right gender: Greek TTS reads "3 μπλούζες" as "τρία μπλούζες".
-- Garments one at a time, by number, never a count ("Βλέπω επτά ρούχα"): the user asked for a narrative.
+- Garments one at a time, by place, never a count ("Βλέπω επτά ρούχα"): the user asked for a narrative.
 - Where a garment lies: at most three are laid in a row on the demo's stage, so the side alone ("αριστερά", "στο
   κέντρο", "δεξιά") when no other garment shares it, else the full zone ("πάνω αριστερά"); `place` in the i18n,
   the same in the list, the outfit, the hand guidance and the washing.

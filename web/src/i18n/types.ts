@@ -29,7 +29,7 @@ export type Messages = {
   };
   /** A garment on the screen, in a few words: "Τζιν σκούρο μπλε". `name` says a garment of kind "other". */
   garmentShort: (category: Garment['category'], color: string, name?: string | null) => string;
-  /** A garment for a screen reader: its number, what it is, and whether it is in the outfit, being found, stained. */
+  /** A garment for a screen reader: what it is, and whether it is in the outfit, being found, stained. */
   garmentFull: (chip: Chip) => string;
   /** Said half a minute before the session is wiped for inactivity (WCAG 2.2.1): a tap carries on. */
   timeoutWarning: string;
@@ -47,7 +47,8 @@ export type Messages = {
   askPlace: string;
   weatherSummary: (weather: Weather) => string;
   weatherUnknown: string;
-  occasionAck: (occasion: string) => string;
+  /** Right after an answer, from its file, so the voice starts at once. */
+  gotIt: string;
   captureInstructions: string;
   /** After the front: turn every garment over where it lies, for the back. */
   flipInstructions: string;
@@ -58,15 +59,15 @@ export type Messages = {
   captureError: string;
   /** Live guidance while filming, at most one every few seconds. Framing problems use frameIssues. */
   captureHints: Record<DeviceIssue | 'recording', string>;
-  /** While filming: once, that no garment is in view yet; then each garment as it comes into view, by number. */
+  /** While filming: once, that no garment is in view yet; then each garment as it comes into view. */
   liveEmpty: string;
   liveGarments: (garments: SeenGarment[]) => string;
   analyzing: string;
   stillWorking: string;
   noClothes: string;
-  /** CONFIRM: the garments one by one, each with its number and where it lies among `laidOut`. */
+  /** CONFIRM: the garments one by one, each by where it lies among `laidOut`, never by a number. */
   inventoryIntro: string;
-  inventoryItem: (item: Garment, n: number, laidOut: readonly Garment[]) => string;
+  inventoryItem: (item: Garment, laidOut: readonly Garment[]) => string;
   frameIssues: Record<FrameIssue, string>;
   confirmQuestion: string;
   yesOrNo: string;
@@ -75,9 +76,9 @@ export type Messages = {
   recommendation: (items: Garment[], laidOut: readonly Garment[]) => string;
   /** Then the hand guidance, starting with the garment `first`. */
   locatePrompt: (first: Garment) => string;
-  /** Garment number `n` (its place in the inventory, counted from the top left) and where it is. */
-  locateItem: (item: Garment, n: number, laidOut: readonly Garment[]) => string;
-  /** The session's numbering: said once with the inventory, then "λίστα" and a number work everywhere. */
+  /** Where the garment is, then what it is and how it feels. */
+  locateItem: (item: Garment, laidOut: readonly Garment[]) => string;
+  /** Garments are never said by number, but "το τρίτο" is still understood (the reading order). */
   numbers: NumberWords;
   noSuchGarment: (total: number) => string;
   notInOutfit: string;
@@ -87,7 +88,6 @@ export type Messages = {
   guideHere: string;
   /** LOCATE: which way to move the hand; 'lost' and 'spotted' when the garment leaves the frame and is back. */
   guideHints: Record<Exclude<GuideHint, 'found'>, string>;
-  /** LOCATE and CARE: the fingertip rests on garment `n`, named again so the user knows which it is. */
   /** The fingertip reached the garment being walked to; its name was said just before. */
   garmentFound: string;
   allDone: string;
@@ -112,7 +112,7 @@ export type Messages = {
   careNoStain: string;
   careLabelNote: string;
   /** Where the garment is and how to wash it: at most two sentences. */
-  careItem: (item: Garment, care: GarmentCare, n: number, laidOut: readonly Garment[]) => string;
+  careItem: (item: Garment, care: GarmentCare, laidOut: readonly Garment[]) => string;
   /** Only for a stained garment: the model's treatment, then whether to rub it. */
   careStain: (care: GarmentCare) => string;
   careFindStain: (item: Garment) => string;
@@ -131,7 +131,11 @@ export type Messages = {
   /** After the outfit, for a garment in it with a flaw (hole, stain, needs ironing, inside out); null without. */
   outfitNote: (item: Garment, laidOut: readonly Garment[]) => string | null;
   noOutfit: string;
-  /** What went wrong, per api failure code; followed by retryAnalyze or retryRecommend. */
+  /**
+   * What went wrong, per api failure code: "no connection" only when the network failed, else that it did not work
+   * this time. Said on its own (a file), then retryAnalyze, retryRecommend, retryLabel or careRetry, which ask
+   * to send it again.
+   */
   failures: Record<FailureCode, string>;
   retryAnalyze: string;
   retryRecommend: string;

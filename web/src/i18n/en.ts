@@ -93,11 +93,10 @@ const IRON: Record<Iron, string> = {
   high: 'and give it an iron on high',
 };
 const named = (item: Garment) => `the ${item.color} ${noun(item).bare}`;
-// Garment numbers, said the same way everywhere: "item three". Ordinals are understood too ("the third").
+// Garments are said by where they lie, never by number; "the third" is still understood (the reading order).
 const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth'];
-const garmentName = (n: number) => `item ${number(n)}`;
-/** "item one, the blue shirt": the number and what it is, to tell the garments apart. */
-const numbered = (item: Garment, n: number) => `${garmentName(n)}, ${named(item)}`;
+/** "On the left: the blue shirt." */
+const placed = (item: Garment, laidOut: readonly Garment[]) => `${capitalize(place(item, laidOut))}: ${named(item)}`;
 
 /** "a stain, on the right sleeve" or "a possible stain, on the back"; empty when no stain was seen. */
 const stainSaid = (item: Garment) => {
@@ -139,7 +138,7 @@ export const en: Messages = {
     tap: 'Tap anywhere',
     hold: 'Press and hold for a command',
     stepOf: (n, total, name) => `Step ${number(n)} of ${number(total)}: ${name}.`,
-    garments: 'Your clothes, by number',
+    garments: 'Your clothes',
     readerOn: 'Screen reader mode: the app goes quiet and your screen reader reads everything',
     readerOff: 'Leave screen reader mode: the app speaks again',
   },
@@ -152,7 +151,7 @@ export const en: Messages = {
       chip.stained && 'may have a stain',
       chip.wrinkled && 'may need ironing',
     ];
-    const name = `${capitalize(garmentName(chip.number))}: the ${chip.color} ${noun(chip).bare}`;
+    const name = capitalize(`${chip.color} ${noun(chip).bare}`);
     return `${[name, ...marks.filter(Boolean)].join(', ')}.`;
   },
   timeoutWarning: 'The session will close in half a minute, for your privacy. Tap anywhere to carry on.',
@@ -207,7 +206,7 @@ export const en: Messages = {
   askPlace: 'Which city are you going to? Or say "skip".',
   weatherSummary: (w) => `${w.place}: ${w.min_c} to ${w.max_c} degrees.`,
   weatherUnknown: 'No weather found, choosing without it.',
-  occasionAck: (occasion) => `Okay: ${occasion}.`,
+  gotIt: 'Okay, got it.',
   captureInstructions: 'Lay out the clothes and tap.',
   flipInstructions: 'Turn them over and tap.',
   frontOnlyNote: 'I only saw the front.',
@@ -221,14 +220,13 @@ export const en: Messages = {
     recording: 'Recording.',
   },
   liveEmpty: 'I do not see any clothes yet.',
-  liveGarments: (garments) =>
-    `${capitalize(joinList(garments.map((g) => `${garmentName(g.number)}, the ${g.color} ${noun(g).bare}`), 'and'))}.`,
+  liveGarments: (garments) => `I see ${joinList(garments.map((g) => `the ${g.color} ${noun(g).bare}`), 'and')}.`,
   analyzing: 'Analyzing the clothes…',
   stillWorking: 'One moment more.',
   noClothes: 'I see no clothes. Tap again.',
   inventoryIntro: 'I see:',
-  inventoryItem: (item, n, laidOut) => {
-    const where = `${capitalize(garmentName(n))}: ${named(item)}, ${place(item, laidOut)}.`;
+  inventoryItem: (item, laidOut) => {
+    const where = `${placed(item, laidOut)}.`;
     const said = flaws(item);
     if (!said.length) return where;
     return `${where} ${capitalize(joinList(said, 'and'))}${item.damage ? ', so better not wear it' : ''}.`;
@@ -257,9 +255,9 @@ export const en: Messages = {
   recommendation: (items, laidOut) =>
     `Pick ${joinList(items.map((item) => `the ${noun(item).bare} ${place(item, laidOut)}`), 'and')}.`,
   locatePrompt: (first) => `Tap and I will take you to the ${noun(first).bare}.`,
-  locateItem: (item, n, laidOut) => {
+  locateItem: (item, laidOut) => {
     const cue = item.tactile_cue ? `, with ${item.tactile_cue}` : '';
-    const where = `${capitalize(garmentName(n))}: ${named(item)}, ${place(item, laidOut)}${cue}.`;
+    const where = `${placed(item, laidOut)}${cue}.`;
     const condition = item.condition.map((code) => CONDITIONS[code]);
     return condition.length ? `${where} ${capitalize(joinList(condition, 'and'))}.` : where;
   },
@@ -287,15 +285,15 @@ export const en: Messages = {
   stainPoint: 'Found it. Point with your finger.',
   stainMoved: 'Keep the phone still.',
   stainTouched: (kind, tip) => `${kind ? `That is it, probably ${kind}.` : 'That is it.'}${tip ? ` ${tip}` : ''}`,
-  stainNotFound: 'I cannot find it. Tap again.',
+  stainNotFound: 'I see no stain there. Moving on.',
   stainTimeout: 'I stopped. Tap to try again.',
   stainError: 'That did not work. Tap again.',
   careAfterOutfit: 'Well done! Now, the washing.',
   careIntro: 'On to the washing…',
   careNoStain: 'I saw no stain, nothing to wash.',
   careLabelNote: 'The care label has the last word.',
-  careItem: (item, care, n, laidOut) => {
-    const where = `${capitalize(garmentName(n))}, ${named(item)}, ${place(item, laidOut)}.`;
+  careItem: (item, care, laidOut) => {
+    const where = `${placed(item, laidOut)}.`;
     if (!care.machine_washable) return `${where} It does not go in the washing machine: wipe it with a damp cloth.`;
     return `${where} Wash it at ${care.temperature_c} degrees with ${DETERGENT[care.detergent]}, together with ${GROUP[care.wash_group].with}, ${IRON[care.iron]}.`;
   },
@@ -307,13 +305,13 @@ export const en: Messages = {
   careFindStain: (item) =>
     `${item.stain.side === 'back' ? 'The stain is on the back. ' : ''}To go there, say "find the stain".`,
   careLoads: (plan, items) => {
-    // By number and name: the user sorts them into piles by it, and hears again which one is which.
+    // By name and place: the user sorts them into piles, and hears again which one is which.
     const names = (ids: string[]) =>
       ids.flatMap((id) => {
-        const index = items.findIndex((item) => item.id === id);
-        return index < 0 ? [] : [numbered(items[index], index + 1)];
+        const item = items.find((garment) => garment.id === id);
+        return item ? [`${named(item)} ${place(item, items)}`] : [];
       });
-    const texts = ['And now, how to split them for the washing machine, by their numbers.'];
+    const texts = ['And now, how to split them for the washing machine.'];
     for (const load of plan.loads) {
       texts.push(`${GROUP[load.group].name} together, at ${load.temperature_c} degrees: ${joinList(names(load.garment_ids), 'and')}.`);
     }
@@ -327,7 +325,7 @@ export const en: Messages = {
     texts.push('Say "repeat" to hear it again, or tap to finish.');
     return texts;
   },
-  careRetry: 'Tap to try again, or say "end".',
+  careRetry: 'Can you send it again? Tap, or say "end".',
   callOffer: 'I can send a video call link to someone you know, so they can look at the clothes with you. Tap to choose who.',
   callOfferAfterMisses:
     'I am not managing to see the clothes right: I can send a video call link to someone you know. Tap to choose who, or press and hold and say "no" to record again.',
@@ -343,18 +341,18 @@ export const en: Messages = {
   },
   noOutfit: 'No outfit found. Tap again.',
   failures: {
-    bad_request: 'There is no connection.',
+    bad_request: 'That did not work this time.',
     bad_image: 'The image could not be read.',
     image_too_dark: 'The image is too dark.',
-    llm_failed: 'There is no connection.',
-    llm_invalid_json: 'There is no connection.',
-    timeout: 'There is no connection.',
-    upstream_unavailable: 'There is no connection.',
-    internal: 'There is no connection.',
+    llm_failed: 'That did not work this time.',
+    llm_invalid_json: 'That did not work this time.',
+    timeout: 'That did not work this time.',
+    upstream_unavailable: 'That did not work this time.',
+    internal: 'That did not work this time.',
     network: 'There is no connection.',
   },
-  retryAnalyze: 'Tap to record again.',
-  retryRecommend: 'Say "yes" to try again.',
+  retryAnalyze: 'Can you send it again? Tap to record.',
+  retryRecommend: 'Can you send it again? Say "yes".',
   didntHear: 'I did not hear you. Say it again.',
   didntUnderstand: 'I did not understand. Say "help" for instructions.',
   micDenied: `I cannot access the microphone. ${ALLOW_STEPS}`,
@@ -422,7 +420,7 @@ export const en: Messages = {
   careLabel: (parts) => `The label says: ${joinList(parts, 'and')}.`,
   labelUnreadable: 'I could not read the label. Bring it closer, in good light, and tap again.',
   labelBack: 'Tap the screen to carry on from where we were.',
-  retryLabel: 'Tap to photograph the label again.',
+  retryLabel: 'Can you send it again? Tap to photograph the label.',
   slower: 'Okay, slower.',
   faster: 'Okay, faster.',
   slowest: 'This is the slowest I can go.',

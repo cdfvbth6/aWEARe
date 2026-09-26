@@ -93,7 +93,8 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang, reader = false) {
           if (!reader) utterances(effect.texts, fixed).forEach((text) => speaker.speak(text));
           break;
         case 'prepare':
-          if (!reader) speaker.prepare?.(effect.texts);
+          // Cut as each will be said (on its own, later), so what is made now is what plays then.
+          if (!reader) speaker.prepare?.(effect.texts.flatMap((text) => utterances([text], fixed)));
           break;
         case 'stopSpeech':
           // Every language's voice: after a switch, the old one may still be speaking.
@@ -323,14 +324,18 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang, reader = false) {
 function createIo(lang: Lang, voice: VoiceDeps['voice']) {
   const s = strings(lang);
   const browser = createSpeaker(s.speechLang);
-  // Gemini's voice when the app has it (the fixed phrases from files), the browser's as its fallback.
-  const speaker = voice ? createVoice((text) => voice(text, lang), browser, loadPhrases(lang)) : browser;
+  const earcons = createEarcons();
+  // Gemini's voice when the app has it (the fixed phrases from files), the browser's as its fallback; the working
+  // tick while a sentence is being made.
+  const speaker = voice
+    ? createVoice((text) => voice(text, lang), browser, loadPhrases(lang), undefined, () => earcons.play('working'))
+    : browser;
   return {
     speaker,
     /** The phrases with files: said on their own, never joined with others (see `utterances`). */
     fixed: new Set(fixedPhrases(s)),
     listener: createListener(s.speechLang),
-    earcons: createEarcons(),
+    earcons,
   };
 }
 

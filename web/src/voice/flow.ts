@@ -328,12 +328,12 @@ function guideTo(state: FlowState, garment: Garment): Effect {
   return { type: 'guide', zone: garment.zone, number: numberOf(state, garment.id), seen: state.seen, lang: state.lang };
 }
 
-/** Garment `item` by number and location, with the hand guided to it; it becomes where the user is. */
+/** Garment `item` by where it lies, with the hand guided to it; it becomes where the user is. */
 function showGarment(state: FlowState, item: Garment, extra: string[], ...before: Effect[]): Transition {
   const s = strings(state.lang);
   const next: FlowState = { ...state, guiding: true, current: item.id };
   const laidOut = state.inventory?.items ?? [];
-  const { state: after, effects } = prompt(next, [s.locateItem(item, numberOf(state, item.id), laidOut), ...extra], ...before);
+  const { state: after, effects } = prompt(next, [s.locateItem(item, laidOut), ...extra], ...before);
   return { state: after, effects: [...effects, guideTo(state, item)] };
 }
 
@@ -416,6 +416,12 @@ function offerCall(state: FlowState, text: string): Transition {
 /** The garments with a stain, possible or likely: what stain pointing and washing are about. */
 const stainedItems = (state: FlowState): Garment[] =>
   state.inventory?.items.filter((item) => item.stain.level !== 'none') ?? [];
+
+/**
+ * The stain pointed at on its own right after the outfit: a likely one only. A possible one is said with the list
+ * and the outfit, and "βρες τον λεκέ" still goes to it, but the hand is not sent looking for what may not be there.
+ */
+const likelyStain = (items: readonly Garment[]): Garment | undefined => items.find((item) => item.stain.level === 'likely');
 
 /**
  * STAIN, on "βρες τον λεκέ": the likeliest stained garment of the inventory. First the hand is guided to its
@@ -528,8 +534,9 @@ const NUMBERED_PHASES: readonly Phase[] = ['CONFIRM', 'LOCATE', 'CARE'];
 function onStainEnded(state: FlowState, stain: StainState, outcome: StainOutcome): Transition {
   const s = strings(state.lang);
   if (outcome === 'found' || outcome === 'aborted') return stay(state); // "found" was already spoken
-  const messages: Record<Exclude<StainOutcome, 'found' | 'aborted'>, string> = {
-    not_found: s.stainNotFound,
+  // No stain on the close-up: said so, never "clean", and the day goes on where it was.
+  if (outcome === 'not_found') return leaveStain(state, stain, { type: 'speak', texts: [s.stainNotFound] }, earcon('done'));
+  const messages: Record<Exclude<StainOutcome, 'found' | 'aborted' | 'not_found'>, string> = {
     timeout: s.stainTimeout,
     too_dark: s.tooDark,
     no_camera: s.noCamera,
@@ -577,7 +584,7 @@ function careItem(state: FlowState, plan: CarePlan, index: number, ...before: Ef
   const advice: GarmentCare | undefined = plan.garments[index];
   const garment = state.inventory?.items.find((item) => item.id === advice?.id);
   if (!advice || !garment) return careLoads({ ...state, guiding: false }, plan, ...before);
-  const texts = [s.careItem(garment, advice, numberOf(state, garment.id), state.inventory?.items ?? [])];
+  const texts = [s.careItem(garment, advice, state.inventory?.items ?? [])];
   if (advice.stain_care) texts.push(s.careStain(advice), s.careFindStain(garment));
   const next: FlowState = { ...state, guiding: true, current: garment.id, care: { step: 'item', plan, index } };
   const { state: after, effects } = prompt(next, texts, ...before);
@@ -684,7 +691,7 @@ function onSearch(state: FlowState, query: string): Transition {
   if (found.length === 0) return note(state, [s.foundNone], earcon('error'));
   const places = found
     .slice(0, MAX_SEARCH_RESULTS)
-    .map((item) => s.locateItem(item, numberOf(state, item.id), state.inventory?.items ?? []));
+    .map((item) => s.locateItem(item, state.inventory?.items ?? []));
   return prompt(state, found.length > 1 ? [s.foundMany(found.length), ...places] : places, earcon('done'));
 }
 
@@ -733,7 +740,7 @@ function onHeard(state: FlowState, alternatives: string[]): Transition {
       return state.phase === 'CARE' ? note(state, state.lastSpoken) : startCare(state, s.careIntro);
     case 'list':
       if (!state.inventory) return note(state, [s.needsInventory], earcon('error'));
-      return prompt(state, state.inventory.items.map((item, i, all) => s.inventoryItem(item, i + 1, all)));
+      return prompt(state, state.inventory.items.map((item, _, all) => s.inventoryItem(item, all)));
     case 'where':
       if (!state.current && state.phase !== 'CARE' && state.phase !== 'LOCATE') return note(state, [s.nowhereYet]);
       return resume({ ...state, guiding: false });
@@ -774,12 +781,12 @@ function onHeard(state: FlowState, alternatives: string[]): Transition {
     case 'ASK_OCCASION': {
       const occasion = alternatives[0]?.trim();
       if (!occasion) return note(state, [s.didntHear], earcon('error'));
-      return prompt({ ...state, phase: 'ASK_PLACE', occasion }, [`${s.occasionAck(occasion)} ${s.askPlace}`]);
+      return prompt({ ...state, phase: 'ASK_PLACE', occasion }, [s.gotIt, s.askPlace]);
     }
     case 'ASK_PLACE': {
       const place = alternatives[0]?.trim();
       if (!place) return note(state, [s.didntHear], earcon('error'));
-      return prompt({ ...state, phase: 'CAPTURE', place }, [`${s.occasionAck(place)} ${s.captureInstructions}`]);
+      return prompt({ ...state, phase: 'CAPTURE', place }, [s.gotIt, s.captureInstructions]);
     }
     case 'CONFIRM':
       return note(state, [s.yesOrNo], earcon('error'));
@@ -840,10 +847,10 @@ function onAnalyzed(state: FlowState, inventory: Inventory): Transition {
     return prompt(missed, [s.noClothes], earcon('error'));
   }
 
-  // One by one, each with the number it keeps all session: no "I see three garments".
+  // One by one, each by where it lies: no "I see three garments", no numbers.
   const texts = [
     s.inventoryIntro,
-    ...inventory.items.map((item, i, all) => s.inventoryItem(item, i + 1, all)),
+    ...inventory.items.map((item, _, all) => s.inventoryItem(item, all)),
     ...(state.frontOnly ? [s.frontOnlyNote] : []),
     ...inventory.frame_issues.slice(0, 1).map((issue) => s.frameIssues[issue]),
     s.confirmQuestion,
@@ -852,8 +859,7 @@ function onAnalyzed(state: FlowState, inventory: Inventory): Transition {
   const seen = inventory.items
     .slice(0, MAX_SEEN)
     .map((item, i) => ({ number: i + 1, category: item.category, name: item.name, color: item.color }));
-  const stained = inventory.items.filter((item) => item.stain.level !== 'none');
-  const first = stained.find((item) => item.stain.level === 'likely') ?? stained[0];
+  const first = likelyStain(inventory.items);
   const ready: Effect[] = first ? [{ type: 'prepare', texts: [s.stainIntro(first, inventory.items), s.stainCloseup(first)] }] : [];
   return prompt({ ...next, phase: 'CONFIRM', inventory, seen }, texts, earcon('done'), ...ready);
 }
@@ -878,12 +884,12 @@ function onRecommended(state: FlowState, recommendation: Recommendation): Transi
       : [];
   const texts = [...weather, summary, ...notes, ...recommendation.warnings, s.locatePrompt(items[0])];
   const validated = { ...recommendation, outfit: items.map((item) => item.id) };
-  const upcoming = items.map((item) => s.locateItem(item, numberOf(next, item.id), laidOut));
+  const upcoming = items.map((item) => s.locateItem(item, laidOut));
   const located: FlowState = { ...next, phase: 'LOCATE', recommendation: validated };
   const ready: Effect = { type: 'prepare', texts: upcoming };
-  // The order of the demo: the outfit, then the stain (said where it is, the fingertip guided onto it by
-  // MediaPipe, obvious or not), then finding each garment. Once a session.
-  if (!state.stainShown && stainedItems(located).length) {
+  // The order of the demo: the outfit, then a likely stain (said where it is, the fingertip guided onto it by
+  // MediaPipe), then finding each garment. Once a session.
+  if (!state.stainShown && likelyStain(laidOut)) {
     const told = prompt(located, texts.slice(0, -1), earcon('done'), ready);
     const pointed = startStain({ ...told.state, stainShown: true }, 'LOCATE', false);
     return { state: pointed.state, effects: [...told.effects, ...pointed.effects] };
@@ -950,33 +956,21 @@ export function transition(state: FlowState, event: FlowEvent): Transition {
     case 'ANALYZE_FAILED':
       if (!waitingFor('ANALYZING', event.requestId)) return stay(state);
       // The frames are never kept, so every analyze failure means filming again.
-      return prompt(
-        { ...state, phase: 'CAPTURE', pendingRequest: null },
-        [`${s.failures[event.code]} ${s.retryAnalyze}`],
-        earcon('error'),
-      );
+      return prompt({ ...state, phase: 'CAPTURE', pendingRequest: null }, [s.failures[event.code], s.retryAnalyze], earcon('error'));
 
     case 'RECOMMENDED':
       if (!waitingFor('RECOMMEND', event.requestId)) return stay(state);
       return onRecommended(state, event.recommendation);
     case 'RECOMMEND_FAILED':
       if (!waitingFor('RECOMMEND', event.requestId)) return stay(state);
-      return prompt(
-        { ...state, phase: 'CONFIRM', pendingRequest: null },
-        [`${s.failures[event.code]} ${s.retryRecommend}`],
-        earcon('error'),
-      );
+      return prompt({ ...state, phase: 'CONFIRM', pendingRequest: null }, [s.failures[event.code], s.retryRecommend], earcon('error'));
 
     case 'LABEL_READ':
       if (!waitingFor('READING_LABEL', event.requestId)) return stay(state);
       return onLabelRead(state, event.label);
     case 'LABEL_FAILED':
       if (!waitingFor('READING_LABEL', event.requestId)) return stay(state);
-      return prompt(
-        { ...state, phase: 'LABEL', pendingRequest: null },
-        [`${s.failures[event.code]} ${s.retryLabel}`],
-        earcon('error'),
-      );
+      return prompt({ ...state, phase: 'LABEL', pendingRequest: null }, [s.failures[event.code], s.retryLabel], earcon('error'));
 
     case 'IDLE_TIMEOUT':
       if (state.phase === 'IDLE') return stay(state);
@@ -1040,7 +1034,7 @@ export function transition(state: FlowState, event: FlowEvent): Transition {
       if (!waitingFor('CARE', event.requestId)) return stay(state);
       return note(
         { ...state, pendingRequest: null, care: { step: 'failed', plan: null, index: -1 } },
-        [`${s.failures[event.code]} ${s.careRetry}`],
+        [s.failures[event.code], s.careRetry],
         earcon('error'),
       );
     case 'CALL_SHARED':

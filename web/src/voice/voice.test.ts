@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { el } from '../i18n/el';
 import type { Speaker } from './tts';
-import { createVoice, fixedPhrases, PREPARE_AT_ONCE, VOICE_WAIT_MS, type Player } from './voice';
+import { createVoice, fixedPhrases, PREPARE_AT_ONCE, RETRY_MS, VOICE_WAIT_MS, WAIT_TICK_MS, type Player } from './voice';
 
 /** An <audio> element that records what it plays; `end()` finishes the current sound. */
 function fakePlayer() {
@@ -57,19 +57,26 @@ describe("Gemini's voice", () => {
     expect(played[0]).toMatch(/^data:audio\/wav/); // the first tap unlocked the element
   });
 
-  it('says it with the browser voice when Gemini fails, so the app is never silent', async () => {
+  it('asks once more when Gemini fails, and only then says it with the browser voice, never silent', async () => {
     const browser = fakeBrowser();
-    const voice = createVoice(() => Promise.reject(new Error('503')), browser.speaker, undefined, fakePlayer().player);
+    const synthesize = vi.fn(() => Promise.reject(new Error('503')));
+    const voice = createVoice(synthesize, browser.speaker, undefined, fakePlayer().player);
     voice.speak('Άπλωσε τα ρούχα.');
     await settle();
+    expect(browser.said).toEqual([]);
+    await vi.advanceTimersByTimeAsync(RETRY_MS);
+    expect(synthesize).toHaveBeenCalledTimes(2);
     expect(browser.said).toEqual(['Άπλωσε τα ρούχα.']);
   });
 
-  it('does not keep the user waiting: past VOICE_WAIT_MS the browser voice says it', async () => {
+  it('keeps the same voice while it is made, ticking, and past VOICE_WAIT_MS the browser voice says it', async () => {
     const browser = fakeBrowser();
-    const voice = createVoice(() => new Promise<Blob>(() => {}), browser.speaker, undefined, fakePlayer().player);
+    const waiting = vi.fn();
+    const voice = createVoice(() => new Promise<Blob>(() => {}), browser.speaker, undefined, fakePlayer().player, waiting);
     voice.speak('Σκέφτομαι…');
-    await vi.advanceTimersByTimeAsync(VOICE_WAIT_MS - 1);
+    await vi.advanceTimersByTimeAsync(WAIT_TICK_MS);
+    expect(waiting).toHaveBeenCalledTimes(1); // never silent for more than 2 s
+    await vi.advanceTimersByTimeAsync(VOICE_WAIT_MS - WAIT_TICK_MS - 1);
     expect(browser.said).toEqual([]);
     await vi.advanceTimersByTimeAsync(1);
     expect(browser.said).toEqual(['Σκέφτομαι…']);

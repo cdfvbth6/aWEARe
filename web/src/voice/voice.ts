@@ -1,14 +1,19 @@
 // The app's voice: Gemini's speech instead of the browser's robotic one. The fixed phrases were made once, as
 // files (`npm run gen:voice`, public/voice/): they play at once, with no call. Anything else is asked of /api/speak
 // as soon as it is queued, and kept in memory, so "επανάληψη" plays at once; `prepare` asks early for what comes
-// next. One that is not ready within VOICE_WAIT_MS, or fails (the speech model's rate limit is low), is said by the
-// browser's voice instead (`fallback`): the app is never silent. The texts stay in memory only.
+// next. The same voice everywhere: while one is not ready a soft tick plays (`waiting`), a failed one is asked once
+// more, and only one not ready within VOICE_WAIT_MS, or failed twice, is said by the browser's voice (`fallback`).
+// The texts stay in memory only.
 import type { Messages } from '../i18n/types';
 import { DEFAULT_RATE } from './rate';
 import { IDLE_MAX_WAIT_MS, type Speaker } from './tts';
 
-/** How long an utterance may keep the user waiting before the browser's voice says it. [PROVISIONAL] */
-export const VOICE_WAIT_MS = 4000;
+/** How long an utterance may keep the user waiting (ticking) before the browser's voice says it. [PROVISIONAL] */
+export const VOICE_WAIT_MS = 10000;
+/** While waiting for Gemini's voice, a tick this often: never silent for more than 2 s. */
+export const WAIT_TICK_MS = 1500;
+/** A failed utterance is asked for once more after this: the speech model's rate limit is per minute. */
+export const RETRY_MS = 1500;
 /** What comes next is asked for a couple at a time: the speech model's rate limit is low. */
 export const PREPARE_AT_ONCE = 2;
 const IDLE_POLL_MS = 100;
@@ -28,6 +33,7 @@ export function createVoice(
   fallback: Speaker,
   phrases: Phrases = Promise.resolve(new Map()),
   player: Player = new Audio(),
+  waiting: () => void = () => {},
 ): Speaker {
   const cache = new Map<string, Promise<string | null>>();
   let queue: { text: string; audio: Promise<string | null> }[] = [];
@@ -43,13 +49,15 @@ export function createVoice(
       audio = phrases.then(
         (files) =>
           files.get(text) ??
-          synthesize(text).then(
-            (blob) => URL.createObjectURL(blob),
-            () => {
-              cache.delete(text);
-              return null;
-            },
-          ),
+          synthesize(text)
+            .catch(() => new Promise<Blob>((resolve) => setTimeout(resolve, RETRY_MS)).then(() => synthesize(text)))
+            .then(
+              (blob) => URL.createObjectURL(blob),
+              () => {
+                cache.delete(text);
+                return null;
+              },
+            ),
       );
       cache.set(text, audio);
     }
@@ -64,7 +72,9 @@ export function createVoice(
     }
     playing = true;
     const mine = generation;
+    const tick = setInterval(() => mine === generation && waiting(), WAIT_TICK_MS);
     const url = await Promise.race([line.audio, new Promise<null>((resolve) => setTimeout(() => resolve(null), VOICE_WAIT_MS))]);
+    clearInterval(tick);
     if (mine !== generation) return;
     if (url && (await play(url, mine))) return;
     if (mine !== generation) return;
@@ -146,6 +156,7 @@ export function fixedPhrases(s: Messages): string[] {
     s.stainNotFound,
     ...Object.values(s.frameIssues),
     s.askOccasion,
+    s.gotIt,
     s.askPlace,
     s.captureInstructions,
     s.flipInstructions,
@@ -166,27 +177,46 @@ export function fixedPhrases(s: Messages): string[] {
     ...Object.values(s.guideHints),
     ...Object.values(s.captureHints),
     ...new Set(Object.values(s.failures)),
+    s.retryAnalyze,
+    s.retryRecommend,
+    s.retryLabel,
+    s.careRetry,
+    s.frontOnlyNote,
+    s.weatherUnknown,
+    s.careAfterOutfit,
+    s.careLabelNote,
+    s.careNoStain,
+    s.stainNone,
   ];
 }
 
-/** Longest utterance asked for in one call: a few lines of the list. The api takes up to 500 characters. */
-export const MAX_UTTERANCE_CHARS = 300;
+/** Longest utterance asked for in one call: a couple of sentences, quick to make. The api takes up to 500. */
+export const MAX_UTTERANCE_CHARS = 160;
+
+/** "Α. Β;" as ["Α.", "Β;"]: Gemini's voice makes a short sentence faster than a long text. */
+const sentences = (text: string): string[] => text.split(/(?<=[.!?;…])\s+/).filter(Boolean);
 
 /**
  * What one speak effect becomes for Gemini's voice: its fixed phrases on their own (they have files), and the
- * lines between them joined, up to MAX_UTTERANCE_CHARS, so the list of three garments is one call, not three:
- * the speech model's rate limit is about ten calls a minute.
+ * sentences between them joined, up to MAX_UTTERANCE_CHARS, so the list of three garments is a few calls, not
+ * one per line: the speech model's rate limit is per minute. The first sentence goes alone, so the voice starts
+ * as soon as it can while the rest is made.
  */
 export function utterances(texts: string[], fixed: ReadonlySet<string>, max = MAX_UTTERANCE_CHARS): string[] {
   const out: string[] = [];
-  let open = false; // the last one can take more lines
+  let open = false; // the last one can take more sentences
+  let first = true; // no sentence to be made yet
   for (const text of texts) {
-    const last = out[out.length - 1];
-    if (!fixed.has(text) && open && last.length + 1 + text.length <= max) {
-      out[out.length - 1] = `${last} ${text}`;
-    } else {
-      out.push(text);
-      open = !fixed.has(text);
+    const isFixed = fixed.has(text);
+    for (const part of isFixed ? [text] : sentences(text)) {
+      const last = out[out.length - 1];
+      if (!isFixed && open && last.length + 1 + part.length <= max) {
+        out[out.length - 1] = `${last} ${part}`;
+      } else {
+        open = !isFixed && !first;
+        first &&= isFixed;
+        out.push(part);
+      }
     }
   }
   return out;
