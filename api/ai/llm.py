@@ -204,7 +204,7 @@ CHECK_TTL_S = 60.0
 _checked: tuple[float, AiStatus] | None = None
 # What a key looks like once a stray space is cut: anything else was pasted wrong (quotes, "NAME=", a hidden
 # character from a chat or a document).
-KEY_SHAPE = re.compile(r"[A-Za-z0-9_-]{20,}")
+KEY_SHAPE = re.compile(r"[A-Za-z0-9_.-]{20,}")  # "AIza..." keys, and the newer "AQ." ones
 
 
 def _key() -> str:

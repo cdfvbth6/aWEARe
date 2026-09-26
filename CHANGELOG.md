@@ -125,3 +125,4 @@ context; read it when you need history.
 - 2026-09-26 · D · `main` · `scripts/dev.py` and `start.cmd`: the whole app on a computer in one command or a double-click (api + web, setup on the first run, Gemini when `GEMINI_API_KEY` is in the environment, else MOCK), since Vercel's Hobby plan hit its 100 deployments a day. README says how.
 - 2026-09-26 · D · `main` · Only `main` deploys to Vercel (`git.deploymentEnabled` in both `vercel.json`), after the team hit the Hobby plan's 100 deployments a day with branch pushes. CLAUDE.md and README tell everyone to try changes locally and push to `main` in batches.
 - 2026-09-26 · D · `main` · `start.cmd` asks once for the Gemini key (kept in the user environment, never in the repo), checks it with `/api/health?ai=1`, and asks again when Google refuses it.
+- 2026-09-26 · C · `main` · The key check accepts Google's newer Gemini keys (`AQ.` with a dot), which it called malformed.

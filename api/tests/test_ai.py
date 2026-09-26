@@ -473,6 +473,7 @@ def test_the_ai_check_without_a_key_and_its_one_minute_cache(monkeypatch):
         ("GEMINI_API_KEY=AIzaSyabcdefghijklmnopqrstuvwxyz", "malformed_key"),
         ("AIzaSyabcdefghij\u200bklmnopqrstuvwxyz", "malformed_key"),  # a hidden zero-width space
         ("  AIzaSyabcdefghijklmnopqrstuvwxyz \n", "ok"),  # spaces around are cut
+        ("AQ.Ab8abcdefghijklmnopqrstuvwxyz_-0123", "ok"),  # the newer key format, with a dot
     ],
 )
 def test_a_key_pasted_wrong_is_told_apart_from_a_rejected_one(monkeypatch, value, status):
