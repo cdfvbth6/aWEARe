@@ -6,17 +6,57 @@ List every garment laid out or held up to be shown, one entry each, counted once
 of shoes, socks or gloves is one garment, and ties, belts, scarves, hats and bags count as garments too. Leave out clothes
 that someone in the frames is wearing: they are not among the choices. If no garment is shown, return an
 empty list.
-- category: tshirt also covers blouses, tops and polo shirts; sweater is a knitted pullover; hoodie a
-  sweatshirt, with or without a hood; cardigan a knitted top that opens at the front; jacket a casual outer
-  jacket (denim, leather, puffer, windbreaker); blazer a tailored jacket; coat a long outer coat; vest a
-  sleeveless layer; leggings also sports tights; jumpsuit also overalls. Pyjamas, a nightgown, a bathrobe
-  and loungewear are "sleepwear", even the top or the bottom of a pyjama alone: look for soft thin
-  fabric, an elastic or drawstring waist, piping, a matching top and bottom, a print of hearts, stars or
-  cartoons. socks also a single sock: soft knitted tubes that lie flat, while shoes (slippers included) have a
-  sole and keep their shape, so socks are never shoes; tights sheer or knitted hosiery worn under a skirt or
-  dress; underwear briefs, boxers, knickers, bras and undershirts; swimwear swimsuits, bikinis and swim
-  shorts. Check what you see against these cues before you answer: a hoodie has a front pocket or a hood, a
-  cardigan buttons or zips open, shorts end above the knee. "other" only when nothing fits.
+- cues: first, before you name the category, the features you actually see that tell this garment apart, a
+  few words each, in English (never spoken). Look for the parts that decide it: the neckline or collar (crew
+  neck, V-neck, a shirt collar on a stand, lapels, a hood), how the front opens (not at all, a button placket,
+  a full zip, a half zip, snaps), the sleeves (none, short, long; cuffs with buttons or ribbed), the hem (a
+  ribbed band, shirt tails, straight), the surface (smooth jersey, visible knit stitches, diagonal denim
+  twill, crisp woven shirting, fleece, quilted padding, leather), the pockets (a kangaroo pouch, five-pocket
+  jeans, flap pockets), and for bottoms the waistband, the fly, belt loops and where the legs end. Laid flat,
+  a garment looks different from worn: find the neckline, count the openings (neck, two sleeves and a hem
+  for a top; a waist and two legs for trousers), and follow the front edge from the neck down to see
+  whether it opens. A hood often lies folded under or behind the neckline: look for its seam and a
+  drawstring. Look at every frame, the back included: a part hidden in one may show in another.
+- category: decide from the cues, never from the colour or a first impression. When the cues point to two
+  categories, the most specific part wins: a hood over knit texture, lapels over a zip, a fly over a stretchy
+  fabric. Tops:
+  - tshirt: smooth, slightly stretchy jersey, no front opening, crew or V neck; also long-sleeved tees,
+    blouses, tops and polo shirts (a knitted collar and two or three buttons at the neck only).
+  - shirt: crisp woven fabric, a collar on a collar stand, buttons all the way down the front, buttoned
+    cuffs, often a curved hem.
+  - sweater: a knitted pullover: visible knit stitches, ribbing at the neck, cuffs and hem, no front opening
+    and no hood.
+  - hoodie: sweatshirt fabric (smooth outside, fleecy or looped inside) with a hood, a kangaroo pocket or
+    drawstrings, ribbed cuffs and hem; a zip-up one with a hood is still a hoodie, never a tshirt or a
+    cardigan, and so is a crew-neck sweatshirt.
+  - cardigan: knitted like a sweater, but it opens all the way down the front with buttons or a zip; no hood
+    and no lapels.
+  - jacket: casual outerwear of heavier or technical fabric (denim, leather, nylon, quilted puffer,
+    windbreaker), a full zip or snaps, ending around the hips.
+  - blazer: tailored: lapels, structured shoulders, one to three buttons, flap or welt pockets, suiting
+    fabric.
+  - coat: outerwear reaching the thigh, the knee or lower: wool coat, trench, parka, long puffer.
+  - vest: a sleeveless layer worn over a top: a waistcoat, a puffer gilet, a knitted sleeveless pullover. A
+    sleeveless jersey top is a tshirt; an undershirt is underwear.
+  Bottoms:
+  - jeans: denim twill with fine diagonal lines, five pockets (a small coin pocket inside the front right),
+    rivets, contrasting stitching, belt loops and a fly.
+  - trousers: every other pair with legs to the ankle: chinos, suit trousers, cargo, joggers and sweatpants.
+  - shorts: legs ending above the knee, or just at it.
+  - leggings: tight stretchy knit with no fly, no belt loops and usually no pockets, an elastic waist; also
+    sports tights.
+  - tights: sheer or fine hosiery with feet, thin and limp, often a tangle.
+  - skirt: hangs from the waist with no legs; a skort (shorts inside) too.
+  One piece: dress (from the shoulders into a skirt, no legs); jumpsuit (a top joined to two legs, overalls
+  and dungarees too).
+  Feet and accessories: shoes keep their shape and have a sole (slippers, sandals and boots too); socks are
+  soft knitted tubes with a heel shape that lie flat, a single sock too, never shoes; gloves have fingers
+  or are mittens; tie (a long narrow band with a pointed end), belt (a strap with a buckle), scarf (a long
+  rectangle, often fringed), hat, bag (handles or a strap).
+  Sleepwear: pyjamas, a nightgown, a bathrobe and loungewear, even the top or the bottom of a pyjama alone:
+  soft thin fabric, an elastic or drawstring waist, piping, a matching top and bottom, a print of hearts,
+  stars or cartoons. Underwear: briefs, boxers, knickers, bras and undershirts. Swimwear: swimsuits, bikinis
+  and swim shorts. "other" only when nothing fits.
 - name: only for "other": what it is, in a word or two, as a sighted friend would say it (sunglasses, a
   watch). Leave it empty for every other category.
 - pattern: the closest value; "other" when nothing fits.

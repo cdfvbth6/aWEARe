@@ -212,3 +212,7 @@ updated if shapes changed.
 - 2026-09-26: no MOCK mode and no sample answers in the app, at the owner's request: without the model, or when
   anything fails, the app says there is no connection. The samples live on only as test data
   (`api/tests/samples/`). Contract v0.21: `Health` has no `mock`.
+- 2026-09-26: the model tells garments apart by their parts: every garment starts with `cues` (hood, front
+  opening, collar, lapels, knit, denim, fly, leg length), written before the category, and the analyze prompt
+  has a guide per category built on the Fashionpedia ontology's parts. Version 2 (`start-v2.cmd`): the
+  api4.ai Fashion detector gives Gemini a second opinion on the first frame; off unless switched on. [PROVISIONAL]

@@ -6,7 +6,7 @@ The model reports a raw stain score; only this module turns it into the StainLev
 import json
 import re
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from ai.llm import InvalidOutput
 from models import (
@@ -32,7 +32,18 @@ FALLBACK_TIP: dict[Lang, str] = {
 }
 
 
+def _cues_first(schema: dict) -> None:
+    """Gemini writes the fields in the schema's order: the cues come first, so the category builds on them."""
+    schema["properties"] = {"cues": schema["properties"]["cues"], **schema["properties"]}
+
+
 class LlmGarment(GarmentBase):
+    model_config = ConfigDict(json_schema_extra=_cues_first)
+
+    cues: list[str] = Field(
+        description="the visible features that tell what the garment is, before the category: hood, front zip, "
+        "shirt collar, lapels, ribbed knit, denim twill, fly, where the legs end. English, never spoken"
+    )
     # Required here, so the model always answers it; the contract keeps it optional.
     cleaning_tip: str = Field(description="one sentence when stain_score is above 0; empty otherwise")
     wear: list[Wear]  # required from the model, optional in the contract
