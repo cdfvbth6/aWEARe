@@ -52,3 +52,10 @@ describe('findGarments', () => {
     expect(findGarments(english, 'white sneakers', en.search).map((g) => g.id)).toEqual(['g2']);
   });
 });
+
+describe('socks', () => {
+  it('"βρες τις κάλτσες" finds the socks, not the shoes', () => {
+    const items = [garment('g1', 'shoes', 'λευκά'), garment('g2', 'socks', 'μαύρες')];
+    expect(findGarments(items, 'κάλτσες', el.search).map((item) => item.id)).toEqual(['g2']);
+  });
+});

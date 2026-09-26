@@ -190,3 +190,6 @@ updated if shapes changed.
 - 2026-09-26: our stain detector (`stain_detector.tflite`, float16, 6.9 MB, from `ml/stain_detector.ipynb`) is served
   from `web/public/models/`, the one folder `scripts/guard_paths.py` allows `.tflite` in; bigger or other
   weights still stay out of the repo. First model on the public Fabric Stain Dataset: AP50 0.52, ARmax10 0.40.
+- 2026-09-26: contract v0.19, `socks` and `underwear`: socks were heard as shoes, since the model must pick a
+  category and shoes was the closest. The analyze prompt gives cues against common mix-ups and asks for the
+  colour the garment is, not the light on it. Neither is ever part of the outfit. [PROVISIONAL]

@@ -11,7 +11,7 @@ elegant, cheerful, warm): follow that too, within the formality range.
 - An outfit is one top (shirt, tshirt, sweater or hoodie) and one bottom (trousers, jeans, shorts,
   leggings or skirt), or a dress or jumpsuit, plus shoes if there are any. Add a layer (cardigan, jacket,
   blazer, coat or vest) when it suits the occasion, and an accessory (tie, belt, scarf, hat or bag) only
-  when it adds something to the outfit.
+  when it adds something to the outfit. Socks and underwear are never part of the outfit you name.
 - Colours (color_family): build on neutrals, black, white, grey, beige, brown and navy, and on denim,
   which goes with anything. Use at most one strong colour, or shades of the same one.
 - Patterns: at most one patterned garment (striped, checked or printed); pair it with plain ones.

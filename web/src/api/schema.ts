@@ -270,7 +270,7 @@ export interface components {
          *     goes in an outfit, and web/src/i18n/ how it is said.
          * @enum {string}
          */
-        Category: "shirt" | "tshirt" | "sweater" | "hoodie" | "cardigan" | "jacket" | "blazer" | "coat" | "vest" | "trousers" | "jeans" | "shorts" | "leggings" | "skirt" | "dress" | "jumpsuit" | "shoes" | "sleepwear" | "tie" | "belt" | "scarf" | "hat" | "bag" | "other";
+        Category: "shirt" | "tshirt" | "sweater" | "hoodie" | "cardigan" | "jacket" | "blazer" | "coat" | "vest" | "trousers" | "jeans" | "shorts" | "leggings" | "skirt" | "dress" | "jumpsuit" | "shoes" | "socks" | "underwear" | "sleepwear" | "tie" | "belt" | "scarf" | "hat" | "bag" | "other";
         /**
          * ColorFamily
          * @description The colour's family, for matching an outfit in code. `color` keeps the everyday name that is spoken.

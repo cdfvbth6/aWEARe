@@ -155,3 +155,20 @@ describe('for screen readers', () => {
     expect(el.buttonLabel.IDLE).toMatch(/^Ας ντυθούμε μαζί/);
   });
 });
+
+describe('socks and underwear', () => {
+  it('are their own garments, with their own words, never shoes', () => {
+    const socks = garment('g1', 'socks', 'μαύρες', { zone: 'bottom-left' });
+    expect(el.inventoryItem(socks, 1)).toBe('Ρούχο ένα: κάλτσες μαύρες, κάτω αριστερά.');
+    expect(el.garmentShort('underwear', 'λευκό')).toBe('Εσώρουχο λευκό');
+    expect(en.inventoryItem({ ...socks, color: 'black' }, 1)).toBe('Item one: the black socks, bottom left.');
+  });
+
+  it('get the right pronoun for washing', () => {
+    const care = {
+      id: 'g1', machine_washable: true, wash_group: 'dark', temperature_c: 40, detergent: 'dark', iron: 'none',
+      scrub_stain: null, stain_care: null,
+    } as const;
+    expect(el.careItem(garment('g1', 'socks', 'μαύρες'), care, 1)).toContain("Βάλ' τις στο πλυντήριο");
+  });
+});
