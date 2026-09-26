@@ -336,6 +336,11 @@ export interface components {
              * @description only what is clearly visible; empty when unsure
              */
             condition: components["schemas"]["Condition"][];
+            /**
+             * Damage
+             * @description a hole, tear or broken part clearly seen, what and where in the request lang, e.g. "τρύπα στη φτέρνα"; null when none is visible. Such a garment is never proposed when another can take its place
+             */
+            damage?: string | null;
             /** Cleaning Tip */
             cleaning_tip?: string | null;
             stain: components["schemas"]["Stain"];

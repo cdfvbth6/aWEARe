@@ -46,10 +46,15 @@ empty list.
 - condition: add "wrinkled" when creases are clear enough that it needs ironing, and "inside_out" when
   you see what belongs inside: exposed seams, a care label, a lining. Only what is clearly visible;
   leave it empty when unsure. It is spoken to the user when they pick the garment up.
+- damage: a hole, a tear, a burst seam, fraying, a missing button or a broken zip, what and where in a few
+  words ("τρύπα στη φτέρνα", "ξήλωμα στη ραφή του μανικιού"). Look for it where clothes wear through: the
+  heel and the toes of socks and tights, elbows, knees, cuffs, collars, the crotch, seams, hems and pockets. A
+  hole shows the surface underneath or a gap in the fabric in every frame; a pattern, the open stitch of a knit,
+  a fold or a shadow is not one. Leave it empty when you see none. The user is told not to wear it.
 
 When frames of the back are given too, every garment was turned over where it lay: check both sides for
-stains, still count each garment once and take zones from the first frame. stain_side: front or back, the
-side where you see the stain (the clearer one if both).
+stains and damage, still count each garment once and take zones from the first frame. stain_side: front or
+back, the side where you see the stain (the clearer one if both).
 
 Small scan frames may come last, taken while the phone moved over the clothes: a garment seen only there
 counts too. Its zone is the cell of the first frame nearest to where it lies; judge stains where you see it best.
@@ -59,7 +64,7 @@ named from quick glances and may be wrong: give seen_as only to a garment you re
 and null to a garment not named yet. Never list a garment just because it was named, and never give a number to
 clothes someone is wearing. Match by what the garment is and its colour. Never give two garments the same number.
 
-Two garments that look alike are common: judge each one on its own, especially for stains.
+Two garments that look alike are common: judge each one on its own, especially for stains and damage.
 
 frame_issues: judge the first frame. Add a code when a garment is cut off at an edge, the frame is too
 dark or blurry, or garments overlap so that one hides another. Leave it empty when the frame is fine.

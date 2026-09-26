@@ -98,6 +98,15 @@ def test_latin_text_in_a_greek_answer_is_retried_once(client, replies):
     assert body["items"][0]["color"] == "σκούρο μπλε"
 
 
+def test_a_hole_reaches_the_list_in_greek(client, replies):
+    replies += [
+        {"garments": [raw_garment("center", "socks", damage="hole at the heel")], "frame_issues": []},
+        {"garments": [raw_garment("center", "socks", damage="τρύπα στη φτέρνα")], "frame_issues": []},
+    ]
+    body = client.post("/api/analyze", json={"images_b64": [JPEG], "lang": "el"}).json()
+    assert body["items"][0]["damage"] == "τρύπα στη φτέρνα"
+
+
 def test_two_invalid_answers_are_a_typed_error(client, replies):
     replies += [{"garments": [raw_garment("center", color="navy blue")], "frame_issues": []}] * 2
     response = client.post("/api/analyze", json={"images_b64": [JPEG], "lang": "el"})

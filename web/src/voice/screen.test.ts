@@ -40,6 +40,7 @@ describe('chips', () => {
         family: null,
         inOutfit: false,
         current: false,
+        damaged: false,
         stained: false,
       },
     ]);
@@ -60,5 +61,9 @@ describe('chips', () => {
     expect(shown.filter((c) => c.current).map((c) => c.number)).toEqual([2]);
     expect(shown[0].stained).toBe(true);
     expect(shown[0].family).toBe(DEMO_INVENTORY.items[0].color_family);
+    expect(shown.some((c) => c.damaged)).toBe(false);
+    const holed = { ...DEMO_INVENTORY.items[2], damage: 'τρύπα στον αγκώνα' };
+    const worn = chips({ ...state, inventory: { ...DEMO_INVENTORY, items: [holed] } });
+    expect(worn[0].damaged).toBe(true);
   });
 });

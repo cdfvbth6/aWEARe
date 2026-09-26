@@ -14,7 +14,7 @@ so keep it short: history goes to CHANGELOG.md.
 | Role | Area | Current task | Branch | State |
 |---|---|---|---|---|
 | A | Voice & UX | Steps 1, 2, 4 built | `main` | Everything in "What is built" below is in main and on Vercel. Next: phone test |
-| B | Camera | Contract v0.19: more garment kinds, a name for "other", honest live names (for A, C, D) | `b/more-garment-kinds` | Built and up to date with main, all checks pass (200 api, 263 web tests), not yet tried with the real model. Camera preview and garment categories in main; Next: phone test with TalkBack, stain photos |
+| B | Camera | Holes and tears (contract v0.22, for A, C, D) | `b/garment-damage` | Built, all checks pass (195 api, 264 web tests), not yet tried with the real model: a sock with a hole passed unnoticed in the team's test. v0.19, sharper frames and washing for stained garments are in main. Next: the sock again, then weather and mood (`b/weather-mood`), phone test with TalkBack |
 | C (same person as A and D, for now) | AI & stylist | Steps 1, 2 built | `main` | Gemini 3.8 Flash (paid key), day rules with gaps, outfit harmony, garment condition, stain cell, care plan in main. Next: a real run once the key is in Vercel |
 | D (same person as A) | Backend | Step 4 built | `main` | Contract v0.21 (7 endpoints) in main and on Vercel; `/api/health` names the deployed commit |
 

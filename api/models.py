@@ -246,6 +246,11 @@ class GarmentBase(BaseModel):
     tactile_cue: str = Field(description='what the hand can feel, e.g. "κουμπάκια στον γιακά"')
     zone: Zone
     condition: Conditions = Field(description="only what is clearly visible; empty when unsure")
+    damage: str | None = Field(
+        default=None,
+        description='a hole, tear or broken part clearly seen, what and where in the request lang, e.g. "τρύπα στη '
+        'φτέρνα"; null when none is visible. Such a garment is never proposed when another can take its place',
+    )
     cleaning_tip: str | None = None
 
     @field_validator("category", "pattern", "color_family", "fabric", mode="before")

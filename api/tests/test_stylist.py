@@ -21,6 +21,7 @@ def garment(
     pattern: str = "solid",
     fabric: str = "cotton",
     wear: tuple = (),
+    damage: str | None = None,
 ) -> Garment:
     return Garment(
         id=gid,
@@ -34,6 +35,7 @@ def garment(
         tactile_cue="κουμπιά",
         zone="center",
         condition=list(condition),
+        damage=damage,
         stain={"level": stain},
     )
 
@@ -396,3 +398,38 @@ def test_underwear_is_never_part_of_an_outfit():
     assert enforce(inventory, ["g1", "g2", "g3"], "", "el", DEFAULT_OCCASION).outfit == ["g1", "g2"]
     only_underwear = Inventory(items=[garment("g1", "underwear")], frame_issues=[])
     assert rules_outfit(only_underwear, "el", DEFAULT_OCCASION).outfit == []
+
+
+def test_a_sock_with_a_hole_is_left_out_and_said_so():
+    socks = garment("g4", "socks", color="λευκό", family="white", damage="τρύπα στη φτέρνα")
+    items = [garment("g1", "shirt"), garment("g2", "jeans"), garment("g3", "shoes"), socks]
+    result = enforce(Inventory(items=items, frame_issues=[]), ["g1", "g2", "g3", "g4"], "Ταιριάζει.", "el", Occasion(2, 4))
+    assert result.outfit == ["g1", "g2", "g3"]
+    assert result.warnings == ["Άφησα έξω το ρούχο χρώματος λευκό: έχει τρύπα στη φτέρνα."]
+
+
+def test_a_damaged_garment_gives_way_to_its_twin_and_the_rationale_says_why():
+    torn = garment("g1", "shirt", damage="σκίσιμο στον αγκώνα")
+    items = [torn, garment("g2", "shirt"), garment("g3", "jeans")]
+    result = enforce(Inventory(items=items, frame_issues=[]), ["g1", "g3"], "Ταιριάζει.", "el", Occasion(2, 4))
+    assert result.outfit == ["g2", "g3"]
+    assert result.rationale == "Από δύο παρόμοια ρούχα διάλεξα αυτό που δεν έχει φθορά."
+    assert result.warnings == []
+
+
+def test_damage_weighs_more_than_a_stain():
+    items = [garment("g1", "shirt", damage="τρύπα στο μανίκι"), garment("g2", "shirt", stain="possible")]
+    items.append(garment("g3", "jeans"))
+    result = enforce(Inventory(items=items, frame_issues=[]), ["g1", "g3"], "", "el", Occasion(2, 4))
+    assert result.outfit == ["g2", "g3"]
+    assert "πιθανός λεκές" in result.warnings[0]
+    rules = rules_outfit(Inventory(items=items, frame_issues=[]), "el", Occasion(2, 4))
+    assert rules.outfit == ["g2", "g3"]
+
+
+def test_a_damaged_garment_with_no_other_of_its_kind_stays_with_a_warning():
+    items = [garment("g1", "shirt"), garment("g2", "jeans", color="μπλε", damage="σκίσιμο στο γόνατο")]
+    result = enforce(Inventory(items=items, frame_issues=[]), ["g1", "g2"], "Ταιριάζει.", "el", Occasion(2, 4))
+    assert result.outfit == ["g1", "g2"]
+    assert result.warnings == ["Προσοχή, το ρούχο χρώματος μπλε έχει σκίσιμο στο γόνατο."]
+

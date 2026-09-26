@@ -29,9 +29,10 @@
 - `recommend.py`: the model proposes, `stylist.enforce()` decides; if the model fails, `stylist.rules_outfit()`.
 - `stylist.py`: pure rules, no network: occasion → `Occasion`, a formality range and a kind of occasion
   (`read_occasion`, default for anything unmapped). The model
-  proposes with its own taste; the rules only make sure a stained garment gives way to an unstained one of
-  the same category (else a warning), a wrinkled one to its identical twin, one garment per category, a top
-  with a bottom (or a one-piece) and shoes, and no clash (at most one pattern and one strong colour; neutrals
+  proposes with its own taste; the rules only make sure a damaged garment (a hole, a tear) gives way to an
+  undamaged one of the same category and a stained one to an unstained one (`_flaw`: damage weighs more than
+  any stain; else a warning, and a damaged accessory, pair of socks or tights is left out and said so), a
+  wrinkled one to its identical twin, one garment per category, a top with a bottom (or a one-piece) and shoes, and no clash (at most one pattern and one strong colour; neutrals
   and denim go with anything), fixed with a same-category garment or said as a warning. Where each category
   goes is in the groups at the top of `stylist.py`; accessories, socks and tights are never needed and never
   count for the occasion, and underwear is never part of an outfit. Clothes for home (`sleepwear`, or `wear` home alone) are left out for any occasion but staying
