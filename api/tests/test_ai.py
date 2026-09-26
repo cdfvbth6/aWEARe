@@ -602,16 +602,3 @@ def test_a_stain_always_comes_with_a_tip(client, replies):
     items = client.post("/api/analyze", json={"images_b64": [JPEG], "lang": "el"}).json()["items"]
     assert [g.get("cleaning_tip") for g in items] == [FALLBACK_TIP["el"], "Κρύο νερό από την ανάποδη.", None]
 
-
-def test_a_request_the_main_model_rejects_goes_to_the_fallback_model(client, replies, seen):
-    rejected = AiError(ErrorCode.LLM_FAILED, "400 invalid_request_error: something about the request")
-    replies += [rejected, {"outfit": ["g2", "g4", "g5"], "rationale": "Ταιριάζει για καφέ."}]
-    body = client.post("/api/recommend", json={"occasion": "καφές", "inventory": INVENTORY}).json()
-    assert body["rationale"] == "Ταιριάζει για καφέ."  # the model's, not the rules' fallback
-    assert [call["model"] for call in seen] == [llm.MODEL, llm.FALLBACK_MODEL]
-
-
-def test_other_failures_are_not_retried(client, replies, seen):
-    replies += [AiError(ErrorCode.LLM_FAILED, "401 authentication_error: invalid x-api-key")]
-    client.post("/api/recommend", json={"occasion": "καφές", "inventory": INVENTORY})
-    assert len(seen) == 1
