@@ -9,6 +9,8 @@ export type Speaker = {
 
   /** Resolves once nothing is speaking or queued, e.g. before a system dialog that TalkBack must read. */
   idle(): Promise<void>;
+  /** Gets these ready to be said at once, later (Gemini's voice, `voice.ts`); nothing for the browser's voice. */
+  prepare?(texts: string[]): void;
 };
 
 // Chrome drops an utterance queued right after cancelling one that was playing; wait this long first.

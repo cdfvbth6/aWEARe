@@ -198,16 +198,16 @@ export const en: Messages = {
     shoot: ['shoot', 'photo', 'take photo', 'take a photo', 'ready', 'go'],
   },
 
-  accessPrompt: 'First I need access to the camera and microphone. Your phone will ask right after this: choose allow.',
+  accessPrompt: 'Your phone will ask for the camera and microphone: choose allow.',
   accessDenied: `I have no access to the camera and microphone. ${ALLOW_STEPS}`,
-  askOccasion: 'What is the occasion, and how do you want to feel? Tap the screen and tell me.',
-  askPlace: 'Which city are you going to today, for the weather? Tap and say it, or say "skip".',
-  weatherSummary: (w) => `Weather in ${w.place}: ${w.min_c} to ${w.max_c} degrees today, ${w.evening_c} in the evening.`,
-  weatherUnknown: 'I could not find the weather for that city, so I am choosing without it.',
+  askOccasion: 'What are you dressing for? Tap and tell me.',
+  askPlace: 'Which city are you going to? Or say "skip".',
+  weatherSummary: (w) => `${w.place}: ${w.min_c} to ${w.max_c} degrees.`,
+  weatherUnknown: 'No weather found, choosing without it.',
   occasionAck: (occasion) => `Okay: ${occasion}.`,
-  captureInstructions: 'Lay the clothes on a surface, hold the phone still above them and tap the screen.',
-  flipInstructions: 'Good, that was the front. Now turn every item over where it lies and tap, so I can see the back too.',
-  frontOnlyNote: 'I only looked at the front, so a stain on the back may have escaped me.',
+  captureInstructions: 'Lay out the clothes and tap.',
+  flipInstructions: 'Turn them over and tap.',
+  frontOnlyNote: 'I only saw the front.',
   tooDark: 'It is too dark. Turn on a light and tap again.',
   noCamera: `I cannot access the camera. ${ALLOW_STEPS}`,
   captureError: 'Recording failed. Tap again.',
@@ -221,9 +221,9 @@ export const en: Messages = {
   liveGarments: (garments) =>
     `${capitalize(joinList(garments.map((g) => `${garmentName(g.number)}, the ${g.color} ${noun(g).bare}`), 'and'))}.`,
   analyzing: 'Analyzing the clothes…',
-  stillWorking: 'Still working, one moment.',
+  stillWorking: 'One moment more.',
   noClothes: 'I do not see any clothes. Lay them under the phone and tap again.',
-  inventoryIntro: 'Here they are one by one.',
+  inventoryIntro: 'I see:',
   inventoryItem: (item, n, laidOut) => {
     const where = `${capitalize(garmentName(n))}: ${named(item)}, ${place(item, laidOut)}.`;
     const said = flaws(item);
@@ -244,18 +244,16 @@ export const en: Messages = {
     cardinals: [['one'], ['two'], ['three'], ['four'], ['five'], ['six'], ['seven'], ['eight'], ['nine'], ['ten'], ['eleven'], ['twelve']],
     prefixes: ['item', 'number'],
   },
-  numberingNote: 'To hear them again, say "list", or ask by number, like "item three".',
   noSuchGarment: (total) => `I only see ${number(total)} ${total === 1 ? 'item' : 'items'}. Say "list" to hear them.`,
   notInOutfit: 'That one is not in the outfit I suggested.',
   nowhereYet: 'We have not been to any item yet. Say "list" to hear them.',
   guideHere: 'That is it.',
-  confirmQuestion: 'Is that right? Tap and say yes or no.',
-  yesOrNo: 'I did not understand. Tap and say yes or no.',
-  thinking: 'Great. Thinking about what you could wear…',
+  confirmQuestion: 'Right? Say yes or no.',
+  yesOrNo: 'Say yes or no.',
+  thinking: 'Thinking…',
   recommendation: (items, laidOut) =>
     `Pick ${joinList(items.map((item) => `the ${noun(item).bare} ${place(item, laidOut)}`), 'and')}.`,
-  locatePrompt: (first) =>
-    `Tap the screen and let us find them, starting with the ${noun(first).bare}. Hold the phone above them and I will guide your hand.`,
+  locatePrompt: (first) => `Tap and I will take you to the ${noun(first).bare}.`,
   locateItem: (item, n, laidOut) => {
     const cue = item.tactile_cue ? `, with ${item.tactile_cue}` : '';
     const where = `${capitalize(garmentName(n))}: ${named(item)}, ${place(item, laidOut)}${cue}.`;
@@ -267,30 +265,32 @@ export const en: Messages = {
     right: 'Further right.',
     up: 'Further up.',
     down: 'Further down.',
-    noHand: 'I do not see your hand. Reach under the phone.',
-    lost: 'I do not see that item here. Move the phone slowly over the clothes.',
-    spotted: 'I see it. Now reach under the phone.',
+    noHand: 'I do not see your hand.',
+    lost: 'Move the phone slowly.',
+    spotted: 'I see it. Reach out.',
   },
-  garmentFound: (item, n) => `That is ${numbered(item, n)}. Tap for the next one.`,
+  garmentFound: 'That is it. Tap for the next one.',
   needsInventory: 'First I need to film the clothes.',
   stainNone: 'I did not see a stain on the clothes.',
-  stainIntro: (item, n) =>
-    `The stain is on ${garmentName(n)}, ${named(item)}${item.stain.side === 'back' ? ', on the back' : ''}${item.stain.location ? `: ${item.stain.location}` : ''}. I will guide your hand to it.`,
+  stainIntro: (item, laidOut) => {
+    const where = [item.stain.side === 'back' ? 'on the back' : '', item.stain.location ?? ''].filter(Boolean).join(', ');
+    return `The stain: on the ${noun(item).bare} ${place(item, laidOut)}${where ? `, ${where}` : ''}. Let us go there.`;
+  },
   stainCloseup: (item) =>
     item.stain.side === 'back'
       ? 'Turn it over to its back, hold the phone steady a hand above it, and tap the screen.'
       : 'Hold the phone steady, a hand above the garment, and tap the screen.',
   stainSearching: 'Looking for the stain…',
-  stainPoint: 'Found it. Point with your finger and I will guide you.',
+  stainPoint: 'Found it. Point with your finger.',
   stainMoved: 'Keep the phone still, as before.',
   stainTouched: (kind, tip) => `${kind ? `That is it, probably ${kind}.` : 'That is it.'}${tip ? ` ${tip}` : ''}`,
   stainNotFound: 'I cannot find the stain in this image. Tap to try again.',
   stainTimeout: 'I stopped guiding. Tap to look for the stain again.',
   stainError: 'Finding the stain failed. Tap to try again.',
-  careAfterOutfit: 'You are dressed, well done! Now the clothes that may have a stain, one by one, for washing: getting the advice ready.',
-  careIntro: 'Let us go one by one through the clothes that may have a stain, for washing. One moment while I get the advice ready…',
+  careAfterOutfit: 'Well done! Now, the washing.',
+  careIntro: 'On to the washing…',
   careNoStain: 'I saw no stain on the clothes, so I have no washing instructions for today.',
-  careLabelNote: 'A small note before we start: if a care label says something different, do what the label says.',
+  careLabelNote: 'The care label has the last word.',
   careItem: (item, care, n, laidOut) => {
     const where = `${capitalize(garmentName(n))}, ${named(item)}, ${place(item, laidOut)}.`;
     if (!care.machine_washable) return `${where} It does not go in the washing machine: wipe it with a damp cloth.`;

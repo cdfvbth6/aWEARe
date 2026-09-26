@@ -11,7 +11,8 @@
     "typecheck": "tsc",
     "test": "vitest run",
     "test:watch": "vitest",
-    "gen:api": "npx -y openapi-typescript@7 http://localhost:8000/openapi.json -o src/api/schema.ts"
+    "gen:api": "npx -y openapi-typescript@7 http://localhost:8000/openapi.json -o src/api/schema.ts",
+    "gen:voice": "node scripts/voice-phrases.mjs"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^1.0.1",

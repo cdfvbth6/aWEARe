@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DEMO_CARE_PLAN, DEMO_INVENTORY, garment } from '../voice/testData';
 import { el } from './el';
 import { en } from './en';
+import { utterances } from '../voice/voice';
 import { langFromUrl } from './index';
 
 describe('inventory, one by one', () => {
@@ -52,18 +53,18 @@ describe('inventory, one by one', () => {
 describe('locateItem', () => {
   it('gives the garment number, position and tactile cue in one sentence', () => {
     expect(el.locateItem(DEMO_INVENTORY.items[0], 1, [])).toBe(
-      'Ρούχο ένα: το πουκάμισο, γαλάζιο, αριστερά, με κουμπάκια στον γιακά.',
+      'Ρούχο ένα: το πουκάμισο αριστερά, με κουμπάκια στον γιακά.',
     );
   });
 
   it('leaves out the tactile cue when there is none', () => {
     const item = garment('g1', 'skirt', 'μαύρη', { zone: 'mid-left' });
-    expect(el.locateItem(item, 3, [])).toBe('Ρούχο τρία: η φούστα, μαύρη, αριστερά.');
+    expect(el.locateItem(item, 3, [])).toBe('Ρούχο τρία: η φούστα αριστερά.');
   });
 
   it('adds the condition as a second, hedged sentence', () => {
     const wrinkled = garment('g2', 'skirt', 'μαύρη', { zone: 'mid-left', condition: ['wrinkled'] });
-    expect(el.locateItem(wrinkled, 2, [])).toBe('Ρούχο δύο: η φούστα, μαύρη, αριστερά. Ίσως θέλει σιδέρωμα.');
+    expect(el.locateItem(wrinkled, 2, [])).toBe('Ρούχο δύο: η φούστα αριστερά. Ίσως θέλει σιδέρωμα.');
     const both = garment('g2', 'shirt', 'white', { zone: 'center', condition: ['wrinkled', 'inside_out'] });
     expect(en.locateItem(both, 2, [])).toBe(
       'Item two: the white shirt, in the center. It may need ironing and it seems to be inside out.',
@@ -97,10 +98,9 @@ describe('care', () => {
   it('fits the pronoun to the garment and says temperatures in words', () => {
     const shirt = garment('g1', 'shirt', 'γαλάζιο', { zone: 'top-right' });
     expect(el.careItem(shirt, care, 1, [])).toBe(
-      'Ρούχο ένα, το πουκάμισο, γαλάζιο, είναι δεξιά. Βάλ\' το στο πλυντήριο στους σαράντα με απορρυπαντικό για χρωματιστά, ' +
-        'μαζί με τα ανοιχτόχρωμα, και θέλει ένα σιδέρωμα σε μέτρια θερμοκρασία.',
+      "Ρούχο ένα: το πουκάμισο δεξιά. Βάλ' το στους σαράντα, με τα ανοιχτόχρωμα, και θέλει ένα σιδέρωμα σε μέτρια θερμοκρασία.",
     );
-    expect(el.careItem(garment('g2', 'tshirt', 'λευκή'), care, 2, [])).toContain("Βάλ' τη στο πλυντήριο");
+    expect(el.careItem(garment('g2', 'tshirt', 'λευκή'), care, 2, [])).toContain("Βάλ' τη στους σαράντα");
     expect(el.careItem(garment('g5', 'shoes', 'λευκά'), { ...care, machine_washable: false }, 5, [])).toContain(
       'Δεν τα βάζουμε στο πλυντήριο',
     );
@@ -113,7 +113,7 @@ describe('care', () => {
 
   it('warns never to mix whites with darks only when both are there', () => {
     const items = DEMO_INVENTORY.items;
-    const warning = 'Και να θυμάσαι: τα λευκά ποτέ μαζί με σκούρα ή χρωματιστά, γιατί ξεβάφουν.';
+    const warning = 'Τα λευκά ποτέ με σκούρα ή χρωματιστά.';
     const mixed = {
       garments: [],
       loads: [
@@ -135,7 +135,8 @@ describe('garment numbers', () => {
     expect(el.recommendation(row, row)).toBe('Διάλεξε το πουλόβερ αριστερά, το τζιν στο κέντρο και τα παπούτσια δεξιά.');
     expect(el.recommendation([garment('g4', 'skirt', 'μαύρη', { zone: 'top-right' })], row)).toBe('Διάλεξε τη φούστα πάνω δεξιά.');
     expect(en.recommendation(row, row)).toBe('Pick the sweater on the left, the jeans in the center and the shoes on the right.');
-    expect(el.locatePrompt(sweater)).toContain('ξεκινώντας από το πουλόβερ.');
+    expect(el.locatePrompt(sweater)).toBe('Πάτα και σε πάω στο πουλόβερ.');
+    expect(el.locatePrompt(garment('g5', 'skirt', 'μαύρη'))).toBe('Πάτα και σε πάω στη φούστα.');
   });
 
   it('says the full place only when another garment shares the side', () => {
@@ -145,8 +146,19 @@ describe('garment numbers', () => {
     expect(el.inventoryItem(top, 1, [top])).toBe('Ρούχο ένα: πουκάμισο λευκό, αριστερά.');
   });
 
-  it('names the garment again when the hand reaches it', () => {
-    expect(el.garmentFound(DEMO_INVENTORY.items[3], 4)).toBe('Εκεί είναι το ρούχο τέσσερα, το τζιν. Πάτα για το επόμενο.');
+  it('says the hand is there in a fixed phrase, played from its file: the garment was named just before', () => {
+    expect(el.garmentFound).toBe('Εκεί είναι. Πάτα για το επόμενο.');
+  });
+
+  it('joins the lines said together into few calls, and keeps the fixed phrases on their own', () => {
+    const fixed = new Set(['Βλέπω:', 'Σωστά; Πες ναι ή όχι.']);
+    const lines = ['Βλέπω:', 'Ρούχο ένα: τζιν, αριστερά.', 'Ρούχο δύο: πουκάμισο, δεξιά.', 'Σωστά; Πες ναι ή όχι.'];
+    expect(utterances(lines, fixed)).toEqual([
+      'Βλέπω:',
+      'Ρούχο ένα: τζιν, αριστερά. Ρούχο δύο: πουκάμισο, δεξιά.',
+      'Σωστά; Πες ναι ή όχι.',
+    ]);
+    expect(utterances(['α'.repeat(200), 'β'.repeat(200)], fixed)).toHaveLength(2); // never over MAX_UTTERANCE_CHARS
   });
 
   it('numbers past the ordinals it knows', () => {
@@ -165,13 +177,14 @@ describe('stain on the back', () => {
   const front = garment('g1', 'shirt', 'γαλάζιο', { stain: { level: 'likely', side: 'front' } });
 
   it('says the stain is on the back, and to turn the garment over for the close-up', () => {
-    expect(el.stainIntro(back, 1)).toContain('στην πίσω πλευρά: πλάτη');
-    expect(el.stainCloseup(back)).toMatch(/^Γύρισε το πουκάμισο από την πίσω πλευρά/);
-    expect(el.careFindStain(back)).toMatch(/^Ο λεκές είναι στην πίσω πλευρά\./);
+    // Where it is, in words, then the fingertip is guided onto it.
+    expect(el.stainIntro(back, [back])).toBe('Ο λεκές: στο πουκάμισο στο κέντρο, από πίσω, πλάτη. Πάμε εκεί.');
+    expect(el.stainCloseup(back)).toMatch(/^Γύρισέ το ανάποδα/);
+    expect(el.careFindStain(back)).toMatch(/^Ο λεκές είναι από πίσω\./);
   });
 
   it('says nothing about sides for a stain on the front', () => {
-    expect(el.stainIntro(front, 1)).not.toContain('πίσω');
+    expect(el.stainIntro(front, [front])).not.toContain('πίσω');
     expect(el.stainCloseup(front)).not.toContain('πίσω');
     expect(el.careFindStain(front)).not.toContain('πίσω');
   });
@@ -225,7 +238,7 @@ describe('socks and underwear', () => {
       id: 'g1', machine_washable: true, wash_group: 'dark', temperature_c: 40, detergent: 'dark', iron: 'none',
       scrub_stain: null, stain_care: null,
     } as const;
-    expect(el.careItem(garment('g1', 'socks', 'μαύρες'), care, 1, [])).toContain("Βάλ' τις στο πλυντήριο");
+    expect(el.careItem(garment('g1', 'socks', 'μαύρες'), care, 1, [])).toContain("Βάλ' τις στους σαράντα");
   });
 
   it('says a stain with the list, right after the scan, hedged when only possible', () => {

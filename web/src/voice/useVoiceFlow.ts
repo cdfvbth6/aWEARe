@@ -18,6 +18,7 @@ import {
 import { DEFAULT_RATE } from './rate';
 import { createListener } from './stt';
 import { createSpeaker } from './tts';
+import { createVoice, fixedPhrases, loadPhrases, utterances } from './voice';
 import type { GuideHint } from './types';
 import { keepScreenOn } from './wakeLock';
 
@@ -38,7 +39,7 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang, reader = false) {
   depsRef.current = deps;
 
   const io = useRef<ReturnType<typeof createIo> | null>(null);
-  io.current ??= createIo(strings(lang).speechLang);
+  io.current ??= createIo(lang, deps.voice);
   /** The running capture; aborted as soon as the flow stops capturing, so the camera never stays on. */
   const filming = useRef<AbortController | null>(null);
   /** The running hand guidance in LOCATE; aborted on the next item or when guidance ends. */
@@ -74,13 +75,16 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang, reader = false) {
 
   const run = useCallback(
     (effect: Effect) => {
-      const { speaker, listener, earcons } = io.current!;
+      const { speaker, listener, earcons, fixed } = io.current!;
       const api = depsRef.current;
       switch (effect.type) {
         case 'speak':
           setLive(effect.texts.join(' '));
           setSaid((n) => n + 1);
-          if (!reader) effect.texts.forEach((text) => speaker.speak(text));
+          if (!reader) utterances(effect.texts, fixed).forEach((text) => speaker.speak(text));
+          break;
+        case 'prepare':
+          if (!reader) speaker.prepare?.(effect.texts);
           break;
         case 'stopSpeech':
           speaker.cancel();
@@ -304,10 +308,16 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang, reader = false) {
   };
 }
 
-function createIo(speechLang: string) {
+function createIo(lang: Lang, voice: VoiceDeps['voice']) {
+  const s = strings(lang);
+  const browser = createSpeaker(s.speechLang);
+  // Gemini's voice when the app has it (the fixed phrases from files), the browser's as its fallback.
+  const speaker = voice ? createVoice((text) => voice(text, lang), browser, loadPhrases(lang)) : browser;
   return {
-    speaker: createSpeaker(speechLang),
-    listener: createListener(speechLang),
+    speaker,
+    /** The phrases with files: said on their own, never joined with others (see `utterances`). */
+    fixed: new Set(fixedPhrases(s)),
+    listener: createListener(s.speechLang),
     earcons: createEarcons(),
   };
 }

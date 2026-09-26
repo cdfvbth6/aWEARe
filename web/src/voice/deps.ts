@@ -67,6 +67,8 @@ export type StainOptions = {
 };
 
 export type VoiceDeps = {
+  /** Gemini's voice for one utterance (`/api/speak`); without it, the browser's voice. */
+  voice?(text: string, lang: Lang): Promise<Blob>;
   /** Reports the camera and microphone permission now and on every change; returns an unsubscribe. */
   watchAccess(onChange: (access: Exclude<Access, 'unknown'>) => void): () => void;
   /** Makes the browser ask for camera and microphone at once; false only when the user refused. */

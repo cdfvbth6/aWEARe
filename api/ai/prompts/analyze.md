@@ -74,14 +74,15 @@ empty list.
   theatre), formal (a wedding, a ceremony, an interview). Sleepwear and clothes too worn out to go out in
   suit home only. For example a plain t-shirt suits home, sport and casual; a hoodie home, sport and
   casual; a white shirt casual, work, evening and formal; a blazer work, evening and formal.
-- tactile_cue: one thing a hand can feel to recognise this garment among the others: buttons on the
-  collar, a zipper, ribbed knit, a drawstring, a heavy seam.
+- tactile_cue: one thing a hand can feel to recognise this garment among the others, in two to four words:
+  buttons on the collar, a zipper, ribbed knit, a drawstring, a heavy seam.
 - zone: the cell of a 3 by 3 grid over the first frame where most of the garment lies, read row by row.
 - stain_score: 0 when you see no stain, rising to 1 when you are sure there is one. Faint marks,
   discoloured patches and spots count. A stain stays on the same spot of the fabric in every frame; a
   bright patch that moves or disappears between frames is glare, not a stain. When above 0, also give
-  stain_location (for example the right sleeve), stain_kind (for example coffee) and always a one-sentence
-  cleaning_tip for that kind of stain on that fabric; leave cleaning_tip empty when the score is 0.
+  stain_location in two to four words (for example the right sleeve), stain_kind in a word or two (for example
+  coffee) and always a cleaning_tip for that kind of stain on that fabric, at most ten words; leave cleaning_tip
+  empty when the score is 0.
 
 - condition: add "wrinkled" when it needs ironing: sharp fold lines, or many small creases that break the light
   across a woven fabric (shirts, blouses, linen, cotton trousers, skirts and dresses), on either side. Not the

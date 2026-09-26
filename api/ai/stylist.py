@@ -106,50 +106,50 @@ PATTERNED = {Pattern.STRIPED, Pattern.CHECKED, Pattern.PRINTED}
 # Why the model's rationale was replaced; the stain reasons are said first, being the ones that matter most.
 RATIONALES: dict[str, dict[Lang, str]] = {
     "twin_stain": {
-        "el": "Από δύο παρόμοια ρούχα διάλεξα αυτό χωρίς ορατό λεκέ.",
-        "en": "Of two similar items I chose the one with no visible stain.",
+        "el": "Πήρα το ίδιο ρούχο χωρίς ορατό λεκέ.",
+        "en": "I took the twin with no visible stain.",
     },
     "other_stain": {
-        "el": "Ένα ρούχο που είχα διαλέξει έχει λεκέ, οπότε το άλλαξα με άλλο της ίδιας κατηγορίας.",
-        "en": "One item I had picked has a stain, so I swapped it for another of the same kind.",
+        "el": "Άλλαξα ένα ρούχο με λεκέ με άλλο ίδιου είδους.",
+        "en": "I swapped a stained item for another of its kind.",
     },
     "twin_damage": {
-        "el": "Από δύο παρόμοια ρούχα διάλεξα αυτό που δεν έχει φθορά.",
-        "en": "Of two similar items I chose the one with no damage I can see.",
+        "el": "Πήρα το ίδιο ρούχο χωρίς φθορά.",
+        "en": "I took the twin with no damage.",
     },
     "twin_wrinkled": {
-        "el": "Από δύο ίδια ρούχα διάλεξα αυτό που δεν θέλει σιδέρωμα.",
-        "en": "Of two identical items I chose the one that needs no ironing.",
+        "el": "Πήρα το ίδιο ρούχο που δεν θέλει σιδέρωμα.",
+        "en": "I took the twin that needs no ironing.",
     },
     "other_damage": {
-        "el": "Ένα ρούχο που είχα διαλέξει έχει φθορά, οπότε το άλλαξα με άλλο της ίδιας κατηγορίας.",
-        "en": "One item I had picked is damaged, so I swapped it for another of the same kind.",
+        "el": "Άλλαξα ένα ρούχο με φθορά με άλλο ίδιου είδους.",
+        "en": "I swapped a damaged item for another of its kind.",
     },
     "clash": {
-        "el": "Διάλεξα ρούχα που ταιριάζουν στην περίσταση και δένουν μεταξύ τους στα χρώματα και τα σχέδια.",
-        "en": "I chose items that suit the occasion and go together in colour and pattern.",
+        "el": "Διάλεξα ρούχα που δένουν μεταξύ τους.",
+        "en": "I chose items that go together.",
     },
     "home_only": {
-        "el": "Άφησα στην άκρη τα ρούχα του σπιτιού και διάλεξα από αυτά που φοριούνται έξω.",
-        "en": "I left the clothes for home aside and chose from the ones you can wear out.",
+        "el": "Άφησα στην άκρη τα ρούχα του σπιτιού.",
+        "en": "I left the clothes for home aside.",
     },
     "all_home_only": {
-        "el": "Αυτά που βλέπω είναι ρούχα για το σπίτι, όχι για έξω.",
-        "en": "What I see are clothes for home, not for going out.",
+        "el": "Βλέπω μόνο ρούχα για το σπίτι.",
+        "en": "I only see clothes for home.",
     },
     "rules": {
-        "el": "Διάλεξα ρούχα που ταιριάζουν στην περίσταση και μεταξύ τους, χωρίς ορατό λεκέ όπου γινόταν.",
-        "en": "I chose items that suit the occasion and each other, with no visible stain where possible.",
+        "el": "Διάλεξα ρούχα που ταιριάζουν, χωρίς ορατό λεκέ όπου γινόταν.",
+        "en": "I chose items that go together, with no visible stain where possible.",
     },
 }
 CLASH_WARNINGS: dict[str, dict[Lang, str]] = {
     "patterns": {
-        "el": "Έχει δύο ρούχα με σχέδια μαζί: αν θες πιο ήρεμο σύνολο, άλλαξε το ένα με μονόχρωμο.",
-        "en": "Two patterned items together: for a calmer look, swap one for a plain one.",
+        "el": "Δύο ρούχα με σχέδια μαζί: άλλαξε το ένα με μονόχρωμο.",
+        "en": "Two patterns together: swap one for a plain item.",
     },
     "colors": {
-        "el": "Έχει δύο έντονα χρώματα μαζί: αν θες πιο ήρεμο σύνολο, κράτα μόνο το ένα.",
-        "en": "Two strong colours together: for a calmer look, keep just one.",
+        "el": "Δύο έντονα χρώματα μαζί: κράτα μόνο το ένα.",
+        "en": "Two strong colours together: keep just one.",
     },
 }
 
@@ -360,12 +360,12 @@ def rules_outfit(inventory: Inventory, lang: Lang, occasion: Occasion) -> Recomm
 
 def _gap_warning(kind: GapKind, lang: Lang) -> str:
     el = {
-        GapKind.MORE_FORMAL: "Για την περίσταση δεν βλέπω κάτι πιο επίσημο: διάλεξα τα πιο κοντινά.",
-        GapKind.MORE_CASUAL: "Για την περίσταση δεν βλέπω κάτι πιο άνετο: διάλεξα τα πιο κοντινά.",
+        GapKind.MORE_FORMAL: "Δεν βλέπω κάτι πιο επίσημο.",
+        GapKind.MORE_CASUAL: "Δεν βλέπω κάτι πιο άνετο.",
     }
     en = {
-        GapKind.MORE_FORMAL: "I see nothing more formal for the occasion: I chose the closest items.",
-        GapKind.MORE_CASUAL: "I see nothing more relaxed for the occasion: I chose the closest items.",
+        GapKind.MORE_FORMAL: "I see nothing more formal.",
+        GapKind.MORE_CASUAL: "I see nothing more relaxed.",
     }
     return (el if lang == "el" else en)[kind]
 
@@ -401,23 +401,23 @@ def day_rules(
             outfit.append(layer)
             # The outfit, said just before this, names it with its own word: a coat, a blazer, a cardigan.
             warnings.append(
-                f"Θα πέσει στους {coldest} βαθμούς, γι' αυτό πρόσθεσα και κάτι ζεστό να φορέσεις από πάνω."
+                f"Θα πέσει στους {coldest} βαθμούς: πρόσθεσα κάτι ζεστό."
                 if lang == "el"
-                else f"It will drop to {coldest} degrees, so I added something warm to wear on top."
+                else f"Down to {coldest} degrees: I added something warm."
             )
         elif coldest <= COOL_EVENING_C and not has_layer:
             gaps.append(Gap(kind=GapKind.WARM_LAYER))
             warnings.append(
-                f"Θα πέσει στους {coldest} βαθμούς και δεν βλέπω πανωφόρι: πάρε κάτι ζεστό μαζί σου."
+                f"Θα πέσει στους {coldest} βαθμούς και δεν βλέπω πανωφόρι."
                 if lang == "el"
-                else f"It will drop to {coldest} degrees and I see no jacket or coat: take something warm with you."
+                else f"Down to {coldest} degrees and I see no jacket."
             )
         if weather.rain_prob >= RAIN_WARNING_PROB:
             gaps.append(Gap(kind=GapKind.RAIN))
             warnings.append(
-                f"Πιθανότητα βροχής {weather.rain_prob} τοις εκατό: πάρε και ομπρέλα."
+                "Ίσως βρέξει: πάρε ομπρέλα."
                 if lang == "el"
-                else f"{weather.rain_prob} percent chance of rain: take an umbrella."
+                else "It may rain: take an umbrella."
             )
 
     # A stained item still in the outfit had no unstained twin (enforce and rules_outfit prefer one).

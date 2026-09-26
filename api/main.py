@@ -10,14 +10,14 @@ import time
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from ai.analyze import analyze_frames
 from ai.care import plan_care
 from ai.care_label import read_care_label
 from ai.live import look
-from ai.llm import AiError, check_ai, key_hint
+from ai.llm import AiError, check_ai, key_hint, synthesize
 from ai.recommend import recommend_outfit
 from ai.stain import locate_stain
 from logs import log_request
@@ -37,6 +37,7 @@ from models import (
     LiveView,
     Recommendation,
     RecommendRequest,
+    SpeakRequest,
     StainRequest,
     StainSpot,
 )
@@ -142,6 +143,11 @@ def create_app(origins: list[str] | None = None) -> FastAPI:
     def care(request: CareRequest) -> CarePlan:
         """How to wash each garment, and the machine loads: whites never go in with darks."""
         return plan_care(request)
+
+    @app.post("/api/speak", response_class=Response, responses={200: {"content": {"audio/wav": {}}}, **ERROR_RESPONSES})
+    def speak(request: SpeakRequest) -> Response:
+        """One utterance in Gemini's voice, as WAV. The web falls back to the browser's voice when this fails."""
+        return Response(content=synthesize(request.text, request.lang), media_type="audio/wav")
 
     return app
 

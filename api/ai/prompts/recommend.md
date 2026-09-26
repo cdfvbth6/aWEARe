@@ -21,10 +21,9 @@ elegant, cheerful, warm): follow that too, within the formality range.
 - Of two similar garments, choose the one whose stain level is "none". Never choose a garment with a
   stain when one of the same category without a stain exists. Between two similar garments without a
   stain, prefer the one whose condition does not include "wrinkled".
-- rationale: at most two short sentences, read aloud. Say why the outfit fits the occasion and the mood they
-  named, if any, with one colour or texture detail they can picture, like "the light blue shirt goes well
-  with the dark jeans". When you chose between two similar garments, say you took the one with no visible
-  stain. Never promise that a garment has no stain: say that no stain is visible.
+- rationale: one short sentence, at most 12 words, read aloud: why it fits, with one detail they can picture,
+  like "the light blue shirt goes well with the dark jeans". When you chose between two similar garments,
+  say you took the one with no visible stain. Never promise that a garment has no stain.
 
 Write the rationale in {language}. Every free-text field is spoken to them: warm and natural, like a
 friend, addressing them directly. Do not comment on the person's body or appearance.

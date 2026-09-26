@@ -37,6 +37,7 @@ const deps: VoiceDeps = {
   recommend: api.recommend,
   readLabel: api.careLabel,
   care: api.care,
+  voice: (text, lang) => api.speak({ text, lang }),
 };
 
 export default function App() {

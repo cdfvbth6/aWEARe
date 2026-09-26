@@ -77,7 +77,6 @@ export type Messages = {
   locateItem: (item: Garment, n: number, laidOut: readonly Garment[]) => string;
   /** The session's numbering: said once with the inventory, then "λίστα" and a number work everywhere. */
   numbers: NumberWords;
-  numberingNote: string;
   noSuchGarment: (total: number) => string;
   notInOutfit: string;
   /** "πού ήμασταν" before any garment was talked about. */
@@ -87,12 +86,13 @@ export type Messages = {
   /** LOCATE: which way to move the hand; 'lost' and 'spotted' when the garment leaves the frame and is back. */
   guideHints: Record<Exclude<GuideHint, 'found'>, string>;
   /** LOCATE and CARE: the fingertip rests on garment `n`, named again so the user knows which it is. */
-  garmentFound: (item: Garment, n: number) => string;
+  /** The fingertip reached the garment being walked to; its name was said just before. */
+  garmentFound: string;
   allDone: string;
   /** STAIN: "βρες τον λεκέ". Where it is, the close-up, the search, the pointing and the tip at the spot. */
   needsInventory: string;
   stainNone: string;
-  stainIntro: (item: Garment, n: number) => string;
+  stainIntro: (item: Garment, laidOut: readonly Garment[]) => string;
   /** Hold the phone over the garment; turn it over first when the stain is on the back. */
   stainCloseup: (item: Garment) => string;
   stainSearching: string;

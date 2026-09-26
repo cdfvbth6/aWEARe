@@ -1,6 +1,6 @@
 # Backend & privacy (D)
 
-## Contract v0.23 (`models.py`, the only definition of every shape)
+## Contract v0.24 (`models.py`, the only definition of every shape)
 - A garment has `category` (28 kinds, with `sleepwear`, `socks`, `underwear`, `swimwear` and accessories), a `name` only
   for `other` ("γυαλιά ηλίου", in the analysis, the live view and the scan memory), `formality` 1 to 5 (how dressy) and
   `wear`: the kinds of occasion it suits (home, sport, casual, work, evening, formal), from the model; empty
@@ -27,6 +27,9 @@
   numbered `STAIN_GRID` by `STAIN_GRID` grid drawn by the web; `cell` is a code, null when no stain is visible.
 - `POST /api/care` `{inventory, lang}` → `CarePlan {garments, loads}`: per garment the wash group, temperature,
   detergent, ironing and, for a stain, whether to rub it and how to treat it; `loads` are built by code.
+- `POST /api/speak` `{text, lang}` → `audio/wav`: one utterance in Gemini's voice (`llm.synthesize`), at most
+  `MAX_SPEAK_CHARS`, the silence around the speech cut. The text is never logged. The web plays the fixed phrases
+  from files made once (`web/public/voice/`, `npm run gen:voice`) and asks this for the rest.
 - `GET /api/health` → `{status, commit, ai, key}`: `commit` is the deployed commit (Vercel's
   `VERCEL_GIT_COMMIT_SHA`, short), so a push can be checked from outside. With `?ai=1`, `ai` is an `AiStatus`
   code from one tiny model call cached for a minute (`llm.check_ai()`): `ok`, `no_key`, `malformed_key`,

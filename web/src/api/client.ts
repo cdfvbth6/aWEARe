@@ -14,6 +14,7 @@ export type CareSymbol = Schemas['CareSymbol'];
 export type LiveRequest = Schemas['LiveRequest'];
 export type LiveView = Schemas['LiveView'];
 export type SeenGarment = Schemas['SeenGarment'];
+export type SpeakRequest = Schemas['SpeakRequest'];
 export type StainMark = Schemas['StainMark'];
 export type Weather = Schemas['Weather'];
 export type StainRequest = Schemas['StainRequest'];
@@ -37,6 +38,8 @@ const API_BASE: string = import.meta.env.VITE_API_URL ?? '';
 export const API_TIMEOUT_MS = 30_000;
 /** The live view is only useful while the user still holds the same frame; above the api's 6 s deadline. */
 export const LIVE_TIMEOUT_MS = 8_000;
+/** Above the api's 10 s for one utterance; the voice falls back to the browser's much sooner (voice.ts). */
+export const SPEAK_TIMEOUT_MS = 12_000;
 
 export class ApiFailure extends Error {
   constructor(readonly code: FailureCode) {
@@ -46,6 +49,10 @@ export class ApiFailure extends Error {
 }
 
 async function post<T>(path: string, body: unknown, timeoutMs = API_TIMEOUT_MS): Promise<T> {
+  return (await send(path, body, timeoutMs)).json() as Promise<T>;
+}
+
+async function send(path: string, body: unknown, timeoutMs: number): Promise<Response> {
   let response: Response;
   try {
     response = await fetch(`${API_BASE}${path}`, {
@@ -61,7 +68,7 @@ async function post<T>(path: string, body: unknown, timeoutMs = API_TIMEOUT_MS):
     const error = (await response.json().catch(() => null)) as Schemas['ApiError'] | null;
     throw new ApiFailure(error?.code ?? 'internal');
   }
-  return (await response.json()) as T;
+  return response;
 }
 
 export const api = {
@@ -72,4 +79,6 @@ export const api = {
   live: (request: LiveRequest) => post<LiveView>('/api/live', request, LIVE_TIMEOUT_MS),
   stain: (request: StainRequest) => post<StainSpot>('/api/stain', request),
   care: (request: CareRequest) => post<CarePlan>('/api/care', request),
+  /** One utterance in Gemini's voice, as a WAV file. */
+  speak: async (request: SpeakRequest) => (await send('/api/speak', request, SPEAK_TIMEOUT_MS)).blob(),
 };

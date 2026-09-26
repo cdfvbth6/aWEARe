@@ -80,6 +80,8 @@ export type FlowState = {
   seen: SeenGarment[];
   /** The back was skipped: the inventory is said to cover the front only. */
   frontOnly: boolean;
+  /** The list's likeliest stain was pointed at after "ναι", once a session, before the outfit. */
+  stainShown: boolean;
 };
 
 export type CareState = {
@@ -131,6 +133,8 @@ export type FlowEvent =
 
 export type Effect =
   | { type: 'speak'; texts: string[] }
+  /** What will be said next, got ready now so it plays at once (Gemini's voice takes a second or two). */
+  | { type: 'prepare'; texts: string[] }
   | { type: 'stopSpeech' }
   | { type: 'setRate'; rate: number }
   | { type: 'earcon'; name: Earcon }
@@ -229,6 +233,7 @@ export function initialState(
     frontFrames: null,
     frontScan: [],
     frontOnly: false,
+    stainShown: false,
     seen: [],
   };
 }
@@ -346,12 +351,13 @@ function locateAt(state: FlowState, index: number, ...before: Effect[]): Transit
   return showGarment({ ...state, locateIndex: index }, items[index], [], ...before);
 }
 
-function askRecommendation(state: FlowState): Transition {
+function askRecommendation(state: FlowState, ...before: Effect[]): Transition {
   const s = strings(state.lang);
-  if (!state.inventory) return prompt({ ...state, phase: 'CAPTURE' }, [s.captureInstructions]);
+  if (!state.inventory) return prompt({ ...state, phase: 'CAPTURE' }, [s.captureInstructions], ...before);
   const requestId = state.seq + 1;
   return stay(
     { ...state, phase: 'RECOMMEND', seq: requestId, pendingRequest: requestId, lastSpoken: [s.thinking] },
+    ...before,
     earcon('working'),
     { type: 'speak', texts: [s.thinking] },
     {
@@ -401,7 +407,17 @@ const stainedItems = (state: FlowState): Garment[] =>
  * zone (a tap skips that when it is found by touch), then a close-up locates the stain and the fingertip is
  * guided to it (Roadmap Step 2, stain pointing). Not while the backend is working: its answer would be lost.
  */
-function startStain(state: FlowState): Transition {
+/**
+ * "ναι" to the list: with a stain in it, the likeliest one first, said where it is and the fingertip guided onto
+ * it (MediaPipe), obvious or not; then the outfit. Once a session: after a failed outfit, "ναι" asks again directly.
+ */
+function confirmed(state: FlowState): Transition {
+  if (state.stainShown || stainedItems(state).length === 0) return askRecommendation(state);
+  return startStain({ ...state, stainShown: true }, 'RECOMMEND');
+}
+
+/** `returnTo`: the step after the stain; RECOMMEND asks for the outfit (see `resume`). */
+function startStain(state: FlowState, returnTo: Phase = state.stain?.returnTo ?? state.phase): Transition {
   const s = strings(state.lang);
   if (isBusy(state)) return note(state, [s.stillWorking]);
   if (!state.inventory) return note(state, [s.needsInventory], earcon('error'));
@@ -413,7 +429,6 @@ function startStain(state: FlowState): Transition {
       ? current
       : (stained.find((item) => item.stain.level === 'likely') ?? stained[0]);
   if (!garment) return note(state, [s.stainNone]);
-  const returnTo = state.stain?.returnTo ?? state.phase;
   const next: FlowState = {
     ...state,
     phase: 'STAIN',
@@ -421,7 +436,7 @@ function startStain(state: FlowState): Transition {
     guiding: true,
     stain: { garment, step: 'toGarment', kind: null, tip: null, returnTo },
   };
-  const { state: after, effects } = prompt(next, [s.stainIntro(garment, numberOf(state, garment.id))], STOP_SPEECH);
+  const { state: after, effects } = prompt(next, [s.stainIntro(garment, state.inventory.items)], STOP_SPEECH);
   return { state: after, effects: [...effects, guideTo(state, garment)] };
 }
 
@@ -465,6 +480,10 @@ function leaveStain(state: FlowState, stain: StainState, ...before: Effect[]): T
  */
 function resume(state: FlowState, ...before: Effect[]): Transition {
   const s = strings(state.lang);
+  // After the stain that "ναι" showed: on to the outfit.
+  if (state.phase === 'RECOMMEND' && !state.recommendation && state.pendingRequest === null) {
+    return askRecommendation(state, ...before);
+  }
   const care = state.care;
   if (state.phase === 'CARE' && care?.step === 'item' && care.plan) return careItem(state, care.plan, care.index, ...before);
   if (state.phase === 'LOCATE' && state.locateIndex >= 0) return locateAt(state, state.locateIndex, ...before);
@@ -678,6 +697,7 @@ function onHeard(state: FlowState, alternatives: string[]): Transition {
       return note(state, [s.help[state.phase]]);
     case 'stop':
       // Silence; a filming or guiding camera turns off too (useVoiceFlow aborts it when the flag drops).
+      if (state.stain?.returnTo === 'RECOMMEND') return leaveStain(state, state.stain, STOP_SPEECH); // on to the outfit
       if (state.stain) return stay({ ...state, phase: state.stain.returnTo, guiding: false, stain: null }, STOP_SPEECH);
       return state.capturing
         ? note({ ...state, capturing: false }, [s.captureStopped], STOP_SPEECH)
@@ -691,7 +711,7 @@ function onHeard(state: FlowState, alternatives: string[]): Transition {
       return note({ ...state, rate }, [confirm, ...state.lastSpoken], { type: 'setRate', rate });
     }
     case 'yes':
-      return askRecommendation(state);
+      return confirmed(state);
     case 'call':
       return offerCall(state, s.callOffer);
     case 'stain':
@@ -812,7 +832,6 @@ function onAnalyzed(state: FlowState, inventory: Inventory): Transition {
     s.inventoryIntro,
     ...inventory.items.map((item, i, all) => s.inventoryItem(item, i + 1, all)),
     ...(state.frontOnly ? [s.frontOnlyNote] : []),
-    s.numberingNote,
     ...inventory.frame_issues.slice(0, 1).map((issue) => s.frameIssues[issue]),
     s.confirmQuestion,
   ];
@@ -820,7 +839,10 @@ function onAnalyzed(state: FlowState, inventory: Inventory): Transition {
   const seen = inventory.items
     .slice(0, MAX_SEEN)
     .map((item, i) => ({ number: i + 1, category: item.category, name: item.name, color: item.color }));
-  return prompt({ ...next, phase: 'CONFIRM', inventory, seen }, texts, earcon('done'));
+  const stained = inventory.items.filter((item) => item.stain.level !== 'none');
+  const first = stained.find((item) => item.stain.level === 'likely') ?? stained[0];
+  const ready: Effect[] = first ? [{ type: 'prepare', texts: [s.stainIntro(first, inventory.items), s.stainCloseup(first)] }] : [];
+  return prompt({ ...next, phase: 'CONFIRM', inventory, seen }, texts, earcon('done'), ...ready);
 }
 
 function onRecommended(state: FlowState, recommendation: Recommendation): Transition {
@@ -843,7 +865,8 @@ function onRecommended(state: FlowState, recommendation: Recommendation): Transi
       : [];
   const texts = [...weather, summary, ...notes, ...recommendation.warnings, s.locatePrompt(items[0])];
   const validated = { ...recommendation, outfit: items.map((item) => item.id) };
-  return prompt({ ...next, phase: 'LOCATE', recommendation: validated }, texts, earcon('done'));
+  const upcoming = items.map((item) => s.locateItem(item, numberOf(next, item.id), laidOut));
+  return prompt({ ...next, phase: 'LOCATE', recommendation: validated }, texts, earcon('done'), { type: 'prepare', texts: upcoming });
 }
 
 export function transition(state: FlowState, event: FlowEvent): Transition {
@@ -951,10 +974,10 @@ export function transition(state: FlowState, event: FlowEvent): Transition {
         return prompt(stainStep({ ...state, guiding: false }, state.stain, 'ready'), [closeup], earcon('done'));
       }
       if (event.hint === 'found') {
-        // Named again where a tap moves on to the next garment, so the user knows which one is in hand.
+        // Walking the outfit or the washing: a tap moves on; the garment was named just before.
         const garment = state.inventory?.items.find((item) => item.id === state.current);
         const walking = (state.phase === 'LOCATE' || state.phase === 'CARE') && garment;
-        const text = walking ? s.garmentFound(garment, numberOf(state, garment.id)) : s.guideHere;
+        const text = walking ? s.garmentFound : s.guideHere;
         return note({ ...state, guiding: false }, [text], earcon('done'));
       }
       return note(state, [s.guideHints[event.hint]]);

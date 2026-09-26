@@ -117,7 +117,7 @@ def test_cool_evening_adds_a_free_layer_and_says_why():
     base = Recommendation(outfit=["g2", "g4", "g5"], rationale="Ταιριάζει.", warnings=[])
     result = day_rules(base, INVENTORY, weather(evening=15), "el", Occasion(2, 4))
     assert result.outfit == ["g2", "g4", "g5", "g3"]
-    assert result.warnings == ["Θα πέσει στους 15 βαθμούς, γι' αυτό πρόσθεσα και κάτι ζεστό να φορέσεις από πάνω."]
+    assert result.warnings == ["Θα πέσει στους 15 βαθμούς: πρόσθεσα κάτι ζεστό."]
     assert result.weather is not None and result.weather.place == "Αθήνα"
 
 
@@ -127,7 +127,7 @@ def test_warm_day_keeps_the_outfit_and_rain_means_umbrella():
     base = Recommendation(outfit=["g2", "g4", "g5"], rationale="Ταιριάζει.", warnings=[])
     result = day_rules(base, INVENTORY, weather(rain=70), "el", Occasion(2, 4))
     assert result.outfit == ["g2", "g4", "g5"]
-    assert result.warnings == ["Πιθανότητα βροχής 70 τοις εκατό: πάρε και ομπρέλα."]
+    assert result.warnings == ["Ίσως βρέξει: πάρε ομπρέλα."]
     assert [gap.kind for gap in result.gaps] == ["rain"]
 
 
@@ -144,7 +144,7 @@ def test_nothing_formal_enough_is_said_and_becomes_a_gap():
     base = Recommendation(outfit=["g2", "g4", "g5"], rationale="", warnings=[])
     result = day_rules(base, INVENTORY, None, "el", Occasion(4, 5))  # a wedding; the shirt is 3, the jeans 2
     assert [gap.kind for gap in result.gaps] == ["more_formal"]
-    assert result.warnings == ["Για την περίσταση δεν βλέπω κάτι πιο επίσημο: διάλεξα τα πιο κοντινά."]
+    assert result.warnings == ["Δεν βλέπω κάτι πιο επίσημο."]
     gym = day_rules(base, INVENTORY, None, "el", Occasion(1, 1))
     assert [gap.kind for gap in gym.gaps] == ["more_casual"]
 
@@ -422,7 +422,7 @@ def test_a_damaged_garment_gives_way_to_its_twin_and_the_rationale_says_why():
     items = [torn, garment("g2", "shirt"), garment("g3", "jeans")]
     result = enforce(Inventory(items=items, frame_issues=[]), ["g1", "g3"], "Ταιριάζει.", "el", Occasion(2, 4))
     assert result.outfit == ["g2", "g3"]
-    assert result.rationale == "Από δύο παρόμοια ρούχα διάλεξα αυτό που δεν έχει φθορά."
+    assert result.rationale == stylist.RATIONALES["twin_damage"]["el"]
     assert result.warnings == []
 
 

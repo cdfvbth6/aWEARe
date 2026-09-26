@@ -13,6 +13,13 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → FLIP → ANALYZ
   exception to "never silent for more than 2 s". Refused: `accessDenied` says how to allow it, a tap asks
   again, and allowing it in the site settings carries on by itself (`watchAccess`). Already granted: skipped.
 - Tap = the action of the current step (speak, film, next item). Press and hold = speak a command.
+- The voice (`voice.ts`): Gemini's, not the browser's. The fixed phrases (`fixedPhrases`) play from files made
+  once (`npm run gen:voice` with the api running, `public/voice/`); anything else goes to `/api/speak`, the lines
+  of one speak effect joined into few calls (`utterances`, the speech model allows about ten a minute), kept in
+  memory for "επανάληψη", and `prepare` effects ask early for what comes next. Not ready within `VOICE_WAIT_MS`,
+  or failed: the browser's voice says it (`tts.ts`), never silence. Run `gen:voice` again after changing a
+  fixed phrase; until then it is simply asked for live.
+- Short: every sentence as short as it can be and still tell a blind user what to do (the demo is 2.5 minutes).
 - Noisy rooms (`stt.ts`): Chrome waits for silence to end a recognition, so we end it ourselves once the words
   stop changing for `SETTLE_MS` or after `LISTEN_MAX_MS`, keeping what was heard. Words heard are never thrown
   away: an error after them (noise, network) still returns them, and pieces Chrome splits a noisy utterance into
@@ -57,7 +64,8 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → FLIP → ANALYZ
   point at it (STAIN comes back to CARE). After the last garment the loads, and "never whites with darks or
   colours" when both are there. A tap moves on; "τέλος" stops. With no stain seen, LOCATE ends the day
   without it, and "πλύσιμο" says so.
-- STAIN, on "βρες τον λεκέ" whenever there is an inventory (not while the backend works): hand guidance to
+- STAIN, right after "ναι" to a list with a stain (the likeliest one, once a session, then the outfit;
+  `confirmed`), and on "βρες τον λεκέ" whenever there is an inventory (not while the backend works): hand guidance to
   the stained garment's zone (a tap skips it), "κράτα το κινητό… και πάτα", a tap takes the close-up
   (`camera/stain.ts`), "Ψάχνω τον λεκέ…" with working ticks, then directions and a quickening `near`
   earcon to the stain, and "Εκεί είναι, μάλλον καφές." plus the tip. A tap then (or "όχι" at any

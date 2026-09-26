@@ -6,11 +6,14 @@ that one is busy, LLM_LIVE_MODEL for the live view while filming.
 """
 
 import base64
+import io
 import math
 import os
 import re
 import time
-from collections.abc import Callable, Sequence
+import wave
+from collections.abc import Callable, Iterator, Sequence
+from contextlib import contextmanager
 from typing import TypeVar
 
 import httpx
@@ -20,7 +23,7 @@ from google.genai import types as genai_types
 from pydantic import BaseModel, ValidationError
 
 from logs import log_model_call
-from models import AiStatus, ErrorCode
+from models import AiStatus, ErrorCode, Lang
 
 T = TypeVar("T", bound=BaseModel)
 Image = tuple[str, str]  # (media type, base64 data)
@@ -30,6 +33,12 @@ Image = tuple[str, str]  # (media type, base64 data)
 MODEL = os.getenv("LLM_MODEL", "gemini-3.8-flash")
 FALLBACK_MODEL = os.getenv("LLM_FALLBACK_MODEL", "gemini-3.7-flash")
 LIVE_MODEL = os.getenv("LLM_LIVE_MODEL", "gemini-3.5-flash-lite")
+# The app's voice (/api/speak): Gemini's speech model, instead of the browser's robotic one. Lite answers faster,
+# which the user hears as less silence after each tap. [PROVISIONAL] voice and model, by ear on the demo phone.
+TTS_MODEL = os.getenv("LLM_TTS_MODEL", "gemini-3.8-flash-lite-tts")
+VOICE = os.getenv("LLM_VOICE", "Sulafat")  # "warm", one of Gemini's prebuilt voices
+TTS_TIMEOUT_S = 10.0
+LANGUAGE_CODES = {"el": "el-GR", "en": "en-US"}
 # Garments, stains and label symbols are small details: every image at high media resolution, 1120 tokens. That
 # is also Gemini 3's default today; set here so a change of the default never lowers it. The live view keeps the
 # default: [PROVISIONAL] medium (560 tokens) would halve its cost and speed it up, once checked on real filming.
@@ -139,6 +148,24 @@ def _gemini() -> genai.Client:
     return _gemini_client
 
 
+@contextmanager
+def _upstream_errors() -> Iterator[None]:
+    """Gemini's failures as our codes, for every kind of call."""
+    try:
+        yield
+    except httpx.TimeoutException as error:
+        raise AiError(ErrorCode.TIMEOUT) from error
+    except httpx.TransportError as error:
+        raise AiError(ErrorCode.UPSTREAM_UNAVAILABLE) from error
+    except genai_errors.APIError as error:
+        # 429 is also the quota: worth one retry, then the user can try again later.
+        busy = error.code == 429 or error.code >= 500
+        # Only the status goes to the log: a wrong model name (404), a bad key (400, 403) or the quota (429)
+        # all sound the same to the user.
+        upstream = f"{error.code} {error.status or ''}".rstrip()
+        raise AiError(ErrorCode.UPSTREAM_UNAVAILABLE if busy else ErrorCode.LLM_FAILED, upstream) from error
+
+
 def _http(timeout: float) -> genai_types.HttpOptions:
     return genai_types.HttpOptions(
         timeout=int(timeout * 1000),  # milliseconds, how long we wait
@@ -179,7 +206,7 @@ def _call_gemini(
         None if effort is None else genai_types.ThinkingConfig(thinking_level=genai_types.ThinkingLevel(effort.upper()))
     )
 
-    try:
+    with _upstream_errors():
         response = _gemini().models.generate_content(
             model=model,
             contents=parts,
@@ -193,17 +220,6 @@ def _call_gemini(
                 http_options=_http(timeout),
             ),
         )
-    except httpx.TimeoutException as error:
-        raise AiError(ErrorCode.TIMEOUT) from error
-    except httpx.TransportError as error:
-        raise AiError(ErrorCode.UPSTREAM_UNAVAILABLE) from error
-    except genai_errors.APIError as error:
-        # 429 is also the quota: worth one retry, then the user can try again later.
-        busy = error.code == 429 or error.code >= 500
-        # Only the status goes to the log: a wrong model name (404), a bad key (400, 403) or the quota (429)
-        # all sound the same to the user.
-        upstream = f"{error.code} {error.status or ''}".rstrip()
-        raise AiError(ErrorCode.UPSTREAM_UNAVAILABLE if busy else ErrorCode.LLM_FAILED, upstream) from error
 
     finish = response.candidates[0].finish_reason if response.candidates else None
     if finish == genai_types.FinishReason.MAX_TOKENS:
@@ -214,6 +230,69 @@ def _call_gemini(
         return output.model_validate_json(response.text or "")
     except ValidationError as error:
         raise InvalidOutput from error
+
+
+def synthesize(text: str, lang: Lang) -> bytes:
+    """One utterance in Gemini's voice, as a WAV file in memory. The text is never logged."""
+    started, outcome = time.monotonic(), "ok"
+    try:
+        with _upstream_errors():
+            response = _gemini().models.generate_content(
+                model=TTS_MODEL,
+                # The text alone: an instruction before it was read aloud too ("Ναι." took 3.9 s).
+                contents=text,
+                config=genai_types.GenerateContentConfig(
+                    response_modalities=["AUDIO"],
+                    speech_config=genai_types.SpeechConfig(
+                        voice_config=genai_types.VoiceConfig(
+                            prebuilt_voice_config=genai_types.PrebuiltVoiceConfig(voice_name=VOICE)
+                        ),
+                        language_code=LANGUAGE_CODES[lang],
+                    ),
+                    http_options=_http(TTS_TIMEOUT_S),
+                ),
+            )
+        parts = response.candidates[0].content.parts if response.candidates and response.candidates[0].content else []
+        audio = next((p.inline_data for p in parts or [] if p.inline_data and p.inline_data.data), None)
+        if audio is None:
+            raise AiError(ErrorCode.LLM_FAILED, "no audio")
+        return as_wav(audio.data, audio.mime_type or "")
+    except AiError as error:
+        outcome = f"{error.code.value} {error.upstream}".rstrip()
+        raise
+    finally:
+        log_model_call(TTS_MODEL, outcome, (time.monotonic() - started) * 1000)
+
+
+# Below this a 16 bit sample is silence; a little of it is kept around the speech so no sound is cut. [PROVISIONAL]
+SILENCE_LEVEL = 500
+KEEP_SILENCE_S = 0.05
+
+
+def as_wav(data: bytes, mime_type: str) -> bytes:
+    """Gemini's audio as a WAV file the browser plays: raw 16 bit PCM ("audio/L16;rate=24000") gets a header, and
+    the silence around the speech is cut (a quarter of a second before every sentence, heard as a delay)."""
+    if mime_type.startswith(("audio/wav", "audio/x-wav")) or data[:4] == b"RIFF":
+        return data
+    rate = next((int(v) for k, _, v in (p.strip().partition("=") for p in mime_type.split(";")) if k == "rate"), 24000)
+    out = io.BytesIO()
+    with wave.open(out, "wb") as file:
+        file.setnchannels(1)
+        file.setsampwidth(2)
+        file.setframerate(rate)
+        file.writeframes(trim_silence(data, rate))
+    return out.getvalue()
+
+
+def trim_silence(pcm: bytes, rate: int) -> bytes:
+    """16 bit little-endian mono PCM without the silence before and after the speech; all of it if all is quiet."""
+    samples = memoryview(pcm[: len(pcm) - len(pcm) % 2]).cast("h")
+    loud = [i for i in range(len(samples)) if abs(samples[i]) > SILENCE_LEVEL]
+    if not loud:
+        return pcm
+    keep = int(KEEP_SILENCE_S * rate)
+    start, end = max(0, loud[0] - keep), min(len(samples), loud[-1] + keep)
+    return samples[start:end].tobytes()
 
 
 # `/api/health?ai=1`: one tiny call, cached so that the public endpoint can never cost more than a call a minute.

@@ -72,7 +72,7 @@ With 3 people: C also owns D's backend, B owns deploy.
 | Area | Choice | Step |
 |---|---|---|
 | Frontend | React + Vite + TypeScript in the phone browser (demo: Android + Chrome) | 0 |
-| Speech | Web Speech API (SpeechRecognition) + speechSynthesis, lang from config | 0 |
+| Speech | Web Speech API (SpeechRecognition) in; Gemini's voice out (`/api/speak`, phrase files), speechSynthesis as fallback | 0 |
 | Backend | FastAPI, Pydantic v2, httpx | 0 |
 | Vision LLM | Google Gemini 3.8 Flash (paid key), 3.5 Flash-Lite for live, behind `api/ai/llm.py`; env `GEMINI_API_KEY` | 0 |
 | Types | Pydantic is the source of truth; `openapi-typescript` generates `web/src/api/schema.ts` | 0 |
@@ -230,3 +230,8 @@ updated if shapes changed.
 - 2026-09-26: at most three garments per view on the demo's stage, so a garment's place is its side ("αριστερά",
   "στο κέντρο", "δεξιά"), the full zone only when another garment shares that side; the outfit says what to pick:
   "Διάλεξε το πουλόβερ αριστερά, το τζιν στο κέντρο και τα παπούτσια δεξιά." At the owner's request.
+- 2026-09-26: Gemini's voice instead of the browser's robotic one, and very short sentences, for a demo that fits
+  a 2.5 minute pitch, at the owner's request. The fixed phrases are files made once (`npm run gen:voice`), the
+  rest asked of `/api/speak` and joined into few calls (the speech model allows about ten a minute); anything
+  slow or failed is said by the browser's voice. "ναι" to a list with a stain first says where it is and guides
+  the fingertip to it (MediaPipe), obvious or not, then the outfit. Contract v0.24. [PROVISIONAL]

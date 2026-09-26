@@ -1,4 +1,4 @@
-"""API contract v0.23: the single source of truth for request and response shapes.
+"""API contract v0.24: the single source of truth for request and response shapes.
 
 Change it only in its own PR, and in that PR regenerate web/src/api/schema.ts (npm run gen:api)
 and update api/tests/samples/.
@@ -24,6 +24,8 @@ MAX_SCAN_FRAMES = 2
 MAX_SEEN = 30
 # Stains our on-device detector marked on the analysis frames, most confident first.
 MAX_STAIN_MARKS = 12
+# One spoken utterance (/api/speak): the app's sentences are short, a list line at most.
+MAX_SPEAK_CHARS = 500
 # One close-up of a garment (/api/stain), sharp enough to show a faint stain.
 MAX_CLOSEUP_B64_CHARS = 1_500_000
 # The close-up carries a numbered STAIN_GRID by STAIN_GRID grid, cells 1.. row by row from the top left, drawn by
@@ -581,6 +583,13 @@ class AiStatus(StrEnum):
     BUSY = "busy"  # 429 or 5xx: rate limit, quota or overload; try again later
     BAD_REQUEST = "bad_request"  # any other 400
     UNREACHABLE = "unreachable"  # no answer at all
+
+
+class SpeakRequest(BaseModel):
+    """One utterance, spoken with Gemini's voice. Like every text of the user's, never logged."""
+
+    text: str = Field(min_length=1, max_length=MAX_SPEAK_CHARS)
+    lang: Lang = "el"
 
 
 class Health(BaseModel):

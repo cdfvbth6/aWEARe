@@ -1,0 +1,115 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { el } from '../i18n/el';
+import type { Speaker } from './tts';
+import { createVoice, fixedPhrases, PREPARE_AT_ONCE, VOICE_WAIT_MS, type Player } from './voice';
+
+/** An <audio> element that records what it plays; `end()` finishes the current sound. */
+function fakePlayer() {
+  const played: string[] = [];
+  const player = {
+    src: '',
+    playbackRate: 1,
+    preservesPitch: false,
+    onended: null,
+    onerror: null,
+    play: vi.fn(async function (this: void) {
+      played.push(player.src);
+    }),
+    pause: vi.fn(),
+  } as unknown as Player & { src: string };
+  const end = () => (player.onended as (() => void) | null)?.();
+  return { player, played, end };
+}
+
+/** The browser's voice: records what it said, done at once. */
+function fakeBrowser() {
+  const said: string[] = [];
+  const speaker: Speaker = {
+    speak: (text) => void said.push(text),
+    cancel: vi.fn(),
+    setRate: vi.fn(),
+    idle: () => Promise.resolve(),
+  };
+  return { speaker, said };
+}
+
+const settle = () => vi.advanceTimersByTimeAsync(0);
+
+describe("Gemini's voice", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('plays each utterance in order, asks for each text once, and keeps it for "επανάληψη"', async () => {
+    const synthesize = vi.fn(async (text: string) => new Blob([text]));
+    const { player, played, end } = fakePlayer();
+    const voice = createVoice(synthesize, fakeBrowser().speaker, undefined, player);
+    voice.speak('Ένα.');
+    voice.speak('Δύο.');
+    await settle();
+    expect(played.slice(1)).toHaveLength(1); // the first sound; the silent unlock came before it
+    end();
+    await settle();
+    expect(played.slice(1)).toHaveLength(2);
+    voice.speak('Ένα.');
+    end();
+    await settle();
+    expect(synthesize).toHaveBeenCalledTimes(2); // "Ένα." again came from memory
+    expect(played[0]).toMatch(/^data:audio\/wav/); // the first tap unlocked the element
+  });
+
+  it('says it with the browser voice when Gemini fails, so the app is never silent', async () => {
+    const browser = fakeBrowser();
+    const voice = createVoice(() => Promise.reject(new Error('503')), browser.speaker, undefined, fakePlayer().player);
+    voice.speak('Άπλωσε τα ρούχα.');
+    await settle();
+    expect(browser.said).toEqual(['Άπλωσε τα ρούχα.']);
+  });
+
+  it('does not keep the user waiting: past VOICE_WAIT_MS the browser voice says it', async () => {
+    const browser = fakeBrowser();
+    const voice = createVoice(() => new Promise<Blob>(() => {}), browser.speaker, undefined, fakePlayer().player);
+    voice.speak('Σκέφτομαι…');
+    await vi.advanceTimersByTimeAsync(VOICE_WAIT_MS - 1);
+    expect(browser.said).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(browser.said).toEqual(['Σκέφτομαι…']);
+  });
+
+  it('a tap stops it and drops what was queued', async () => {
+    const { player, played } = fakePlayer();
+    const browser = fakeBrowser();
+    const voice = createVoice(async (text) => new Blob([text]), browser.speaker, undefined, player);
+    voice.speak('Ένα.');
+    voice.speak('Δύο.');
+    await settle();
+    voice.cancel();
+    (player.onended as () => void)();
+    await settle();
+    expect(played.slice(1)).toHaveLength(1);
+    expect(player.pause).toHaveBeenCalled();
+    expect(browser.speaker.cancel).toHaveBeenCalled();
+  });
+
+  it('gets what comes next ready a couple at a time', async () => {
+    const pending: ((blob: Blob) => void)[] = [];
+    const synthesize = vi.fn(() => new Promise<Blob>((resolve) => pending.push(resolve)));
+    const voice = createVoice(synthesize, fakeBrowser().speaker, undefined, fakePlayer().player);
+    voice.prepare?.(fixedPhrases(el));
+    await settle();
+    expect(synthesize).toHaveBeenCalledTimes(PREPARE_AT_ONCE);
+    pending[0](new Blob(['x']));
+    await settle();
+    expect(synthesize).toHaveBeenCalledTimes(PREPARE_AT_ONCE + 1);
+  });
+
+  it('plays a fixed phrase from its file, with no call', async () => {
+    const synthesize = vi.fn(async (text: string) => new Blob([text]));
+    const { player, played } = fakePlayer();
+    const files = Promise.resolve(new Map([['Για πού ντύνεσαι;', '/voice/el/abc.wav']]));
+    const voice = createVoice(synthesize, fakeBrowser().speaker, files, player);
+    voice.speak('Για πού ντύνεσαι;');
+    await settle();
+    expect(played.slice(1)).toEqual(['/voice/el/abc.wav']);
+    expect(synthesize).not.toHaveBeenCalled();
+  });
+});

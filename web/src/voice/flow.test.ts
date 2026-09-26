@@ -21,6 +21,8 @@ const find = <T extends Effect['type']>(effects: Effect[], type: T) =>
 
 const TAP: FlowEvent = { type: 'TAP' };
 const heard = (...alternatives: string[]): FlowEvent => ({ type: 'HEARD', alternatives });
+/** "ναι" to the list: the demo's stained shirt is pointed at first, and "όχι" skips it on to the outfit. */
+const YES: FlowEvent[] = [TAP, heard('ναι'), { type: 'LONG_PRESS' }, heard('όχι')];
 
 const toPlace: FlowEvent[] = [TAP, TAP, heard('βραδινή έξοδος')];
 const toCapture: FlowEvent[] = [...toPlace, TAP, heard('παράλειψη')];
@@ -31,8 +33,7 @@ const toAnalyzing: FlowEvent[] = [...toCapture, TAP, FRONT, TAP, BACK];
 const toConfirm: FlowEvent[] = [...toAnalyzing, { type: 'ANALYZED', requestId: 1, inventory: DEMO_INVENTORY }];
 const toLocate: FlowEvent[] = [
   ...toConfirm,
-  TAP,
-  heard('ναι'),
+  ...YES,
   { type: 'RECOMMENDED', requestId: 2, recommendation: DEMO_RECOMMENDATION },
 ];
 
@@ -103,13 +104,17 @@ describe('happy path', () => {
     expect(spoken(effects)).toEqual([
       el.inventoryIntro,
       ...DEMO_INVENTORY.items.map((item, i) => el.inventoryItem(item, i + 1, DEMO_INVENTORY.items)),
-      el.numberingNote,
       el.confirmQuestion,
     ]);
   });
 
-  it('"ναι" asks for a recommendation with the occasion and inventory', () => {
-    const { state, effects } = run([...toConfirm, TAP, heard('ναι')]);
+  it('"ναι" first says where the stain is and guides the hand there, obvious or not, then asks for the outfit', () => {
+    const pointed = run([...toConfirm, TAP, heard('ναι')]);
+    const stained = DEMO_INVENTORY.items[0];
+    expect(pointed.state.phase).toBe('STAIN');
+    expect(spoken(pointed.effects)).toEqual([el.stainIntro(stained, DEMO_INVENTORY.items)]);
+    expect(find(pointed.effects, 'guide')).toMatchObject({ zone: stained.zone });
+    const { state, effects } = run([{ type: 'LONG_PRESS' }, heard('όχι')], pointed.state);
     expect(state.phase).toBe('RECOMMEND');
     expect(find(effects, 'recommend')).toMatchObject({
       requestId: 2,
@@ -132,7 +137,7 @@ describe('happy path', () => {
     const first = run([TAP], state);
     // The demo's chosen shirt is the wrinkled twin without a stain: its condition is said when it is found.
     expect(spoken(first.effects)).toEqual([
-      'Ρούχο δύο: το πουκάμισο, γαλάζιο, πάνω δεξιά, με κουμπάκια στον γιακά. Ίσως θέλει σιδέρωμα.',
+      'Ρούχο δύο: το πουκάμισο πάνω δεξιά, με κουμπάκια στον γιακά. Ίσως θέλει σιδέρωμα.',
     ]);
   });
 
@@ -219,19 +224,37 @@ describe('errors and stale results', () => {
     },
   );
 
+  it('once the fingertip is on the stain, a tap goes on to the outfit, and "ναι" never points again', () => {
+    let step = run([
+      ...toConfirm,
+      TAP,
+      heard('ναι'),
+      { type: 'GUIDE_HINT', hint: 'found' },
+      TAP,
+      { type: 'STAIN_LOCATING' },
+      { type: 'STAIN_LOCATED', kind: 'καφές', tip: 'Κρύο νερό.' },
+      { type: 'STAIN_HINT', hint: 'found' },
+    ]);
+    expect(spoken(step.effects)).toEqual([el.stainTouched('καφές', 'Κρύο νερό.')]);
+    step = run([TAP], step.state);
+    expect(step.state.phase).toBe('RECOMMEND');
+    const failed = { type: 'RECOMMEND_FAILED', requestId: step.state.pendingRequest!, code: 'timeout' } as const;
+    step = run([failed, TAP, heard('ναι')], step.state);
+    expect(step.state.phase).toBe('RECOMMEND'); // the stain was shown once: straight to the outfit
+  });
+
   it('drops outfit ids that are not in the inventory', () => {
     const recommendation = { ...DEMO_RECOMMENDATION, outfit: ['g2', 'g99'] };
     const { state } = run([
       ...toConfirm,
-      TAP,
-      heard('ναι'),
+      ...YES,
       { type: 'RECOMMENDED', requestId: 2, recommendation },
     ]);
     expect(state.recommendation?.outfit).toEqual(['g2']);
   });
 
   it('recommend failure returns to CONFIRM so "ναι" retries', () => {
-    const { state } = run([...toConfirm, TAP, heard('ναι'), { type: 'RECOMMEND_FAILED', requestId: 2, code: 'timeout' }]);
+    const { state } = run([...toConfirm, ...YES, { type: 'RECOMMEND_FAILED', requestId: 2, code: 'timeout' }]);
     expect(state.phase).toBe('CONFIRM');
     expect(state.inventory).toEqual(DEMO_INVENTORY);
     expect(state.lastSpoken).toEqual([`${el.failures.timeout} ${el.retryRecommend}`]);
@@ -312,7 +335,7 @@ describe('voice search', () => {
 
   it('works even in long sentences, which never count as short commands', () => {
     const { effects } = run([...toConfirm, TAP, heard('βρες μου σε παρακαλώ το σκούρο μπλε τζιν')]);
-    expect(spoken(effects)[0]).toContain('το τζιν, σκούρο μπλε');
+    expect(spoken(effects)[0]).toContain('το τζιν κάτω αριστερά');
   });
 
   it('before any video: says so', () => {
@@ -478,8 +501,7 @@ describe('place and weather', () => {
       TAP,
       FRONT, TAP, BACK,
       { type: 'ANALYZED', requestId: 1, inventory: DEMO_INVENTORY },
-      TAP,
-      heard('ναι'),
+      ...YES,
     ]);
     expect(find(asked.effects, 'recommend')).toMatchObject({ place: 'στη Θεσσαλονίκη' });
   });
@@ -490,13 +512,12 @@ describe('place and weather', () => {
       TAP,
       FRONT, TAP, BACK,
       { type: 'ANALYZED', requestId: 1, inventory: DEMO_INVENTORY },
-      TAP,
-      heard('ναι'),
+      ...YES,
     ];
     const recommendation = { ...DEMO_RECOMMENDATION, warnings: ['Πάρε ομπρέλα.'], weather: WEATHER };
     const { effects } = run([...toAsked, { type: 'RECOMMENDED', requestId: 2, recommendation }]);
     const texts = spoken(effects);
-    expect(texts[0]).toBe('Καιρός, Θεσσαλονίκη: σήμερα από 12 έως 21 βαθμούς, το βράδυ 13.');
+    expect(texts[0]).toBe('Θεσσαλονίκη: 12 έως 21 βαθμοί.');
     expect(texts[2]).toBe('Προσοχή, στο πουκάμισο πάνω δεξιά: ίσως θέλει σιδέρωμα.');
     expect(texts[3]).toBe('Πάρε ομπρέλα.');
   });
@@ -507,8 +528,7 @@ describe('place and weather', () => {
       TAP,
       FRONT, TAP, BACK,
       { type: 'ANALYZED', requestId: 1, inventory: DEMO_INVENTORY },
-      TAP,
-      heard('ναι'),
+      ...YES,
     ];
     const { state, effects } = run([...toAsked, { type: 'RECOMMENDED', requestId: 2, recommendation: DEMO_RECOMMENDATION }]);
     expect(state.phase).toBe('LOCATE');
@@ -538,7 +558,7 @@ describe('hand guidance', () => {
     expect(spoken(left.effects)).toEqual([el.guideHints.left]);
     expect(left.state.lastSpoken).toEqual(state.lastSpoken); // "επανάλαβε" still repeats the location
     const found = run([{ type: 'GUIDE_HINT', hint: 'found' }], state);
-    expect(spoken(found.effects)).toEqual(['Εκεί είναι το ρούχο δύο, το πουκάμισο. Πάτα για το επόμενο.']);
+    expect(spoken(found.effects)).toEqual([el.garmentFound]);
     expect(found.state.guiding).toBe(false);
   });
 
@@ -661,7 +681,7 @@ describe('stain pointing', () => {
     const { state, effects } = ask(confirming(), 'βρες τον λεκέ');
     expect(state.phase).toBe('STAIN');
     expect(state.stain).toMatchObject({ step: 'toGarment', returnTo: 'CONFIRM', garment: { id: stained.id } });
-    expect(spoken(effects)).toEqual([el.stainIntro(stained, 1)]);
+    expect(spoken(effects)).toEqual([el.stainIntro(stained, DEMO_INVENTORY.items)]);
     expect(find(effects, 'guide')).toMatchObject({ type: 'guide', zone: stained.zone });
   });
 
@@ -741,7 +761,7 @@ describe('stain pointing with the Step 1 commands', () => {
 
 describe('the end of the day', () => {
   const locating = (recommendation: Recommendation) =>
-    run([...toConfirm, TAP, heard('ναι'), { type: 'RECOMMENDED', requestId: 2, recommendation }]).state;
+    run([...toConfirm, ...YES, { type: 'RECOMMENDED', requestId: 2, recommendation }]).state;
   // After the last item the care walk runs (garments, then loads); then the session ends.
   const pastLastItem = (state: FlowState) => {
     let step = run(Array(state.recommendation!.outfit.length + 1).fill(TAP), state);
@@ -937,7 +957,7 @@ describe('no outfit', () => {
   it('says why before the usual line, for example that all the clothes are for home', () => {
     const rationale = 'Αυτά που βλέπω είναι ρούχα για το σπίτι, όχι για έξω.';
     const recommendation = { ...DEMO_RECOMMENDATION, outfit: [], rationale, warnings: [] };
-    const toAsked: FlowEvent[] = [...toConfirm, TAP, heard('ναι')];
+    const toAsked: FlowEvent[] = [...toConfirm, ...YES];
     const { state, effects } = run([...toAsked, { type: 'RECOMMENDED', requestId: 2, recommendation }]);
     expect(state.phase).toBe('DONE');
     expect(spoken(effects)).toEqual([`${rationale} ${el.noOutfit}`]);
@@ -982,14 +1002,14 @@ describe('scan memory', () => {
     const inventory: Inventory = { ...DEMO_INVENTORY, items: [watch] };
     const { state, effects } = run([...toAnalyzing, { type: 'ANALYZED', requestId: 1, inventory }]);
     expect(state.seen).toEqual([{ number: 1, category: 'other', name: 'ρολόι', color: 'χρυσό' }]);
-    expect(spoken(effects).slice(0, 2)).toEqual(['Σου τα λέω ένα ένα.', 'Ρούχο ένα: ρολόι χρυσό, αριστερά.']);
+    expect(spoken(effects).slice(0, 2)).toEqual(['Βλέπω:', 'Ρούχο ένα: ρολόι χρυσό, αριστερά.']);
   });
 });
 
 describe('noisy room', () => {
   it('"ναι" followed by other voices still confirms the list', () => {
     const { state } = run([...toConfirm, TAP, heard('ναι και μετά πάμε για φαγητό όλοι μαζί')]);
-    expect(state.phase).toBe('RECOMMEND');
+    expect(state.phase).toBe('STAIN'); // confirmed: the list's stain first
   });
 
   it('an occasion that starts like a command is still the occasion', () => {
