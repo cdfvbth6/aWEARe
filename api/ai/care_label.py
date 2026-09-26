@@ -1,4 +1,4 @@
-"""POST /api/care-label without MOCK: close-up frames of a care label → symbols and wash temperature."""
+"""POST /api/care-label: close-up frames of a care label → symbols and wash temperature."""
 
 from ai import prompts
 from ai.analyze import decode_image

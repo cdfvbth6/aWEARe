@@ -6,8 +6,6 @@ images or transcripts; log only method, path, status, timing and error codes.
 
 import os
 import time
-from pathlib import Path
-from typing import NamedTuple
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -18,13 +16,10 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from ai.analyze import analyze_frames
 from ai.care import plan_care
 from ai.care_label import read_care_label
-from ai.laundry import care_plan
-from ai.live import look, remember
+from ai.live import look
 from ai.llm import AiError, check_ai, key_hint
 from ai.recommend import recommend_outfit
-from ai.schemas import LlmCare
 from ai.stain import locate_stain
-from ai.stylist import day_rules, read_occasion
 from logs import log_request
 from models import (
     MAX_IMAGES_B64_CHARS,
@@ -44,12 +39,8 @@ from models import (
     RecommendRequest,
     StainRequest,
     StainSpot,
-    Weather,
-    assign_ids,
 )
-from services.weather import place_name
 
-FIXTURES = Path(__file__).resolve().parent / "fixtures"
 DEFAULT_ORIGINS = "http://localhost:5173"
 # The frames plus a little JSON around them; larger bodies are refused before they are read.
 MAX_BODY_BYTES = MAX_IMAGES_B64_CHARS + 64_000
@@ -74,43 +65,11 @@ def error_response(status: int, code: ErrorCode) -> JSONResponse:
     return JSONResponse(status_code=status, content=body.model_dump(mode="json"))
 
 
-class Fixtures(NamedTuple):
-    """What MOCK=1 answers, one file each in api/fixtures/."""
-
-    inventory: Inventory
-    recommendation: Recommendation
-    care_label: CareLabel
-    live_view: LiveView
-    weather: Weather
-    stain_spot: StainSpot
-    care: LlmCare  # per-garment advice; the laundry rules still run on it, as without MOCK
-
-
-def load_fixtures() -> Fixtures:
-    """Validated at startup, so fixtures can never drift from the contract."""
-
-    def read(name: str) -> str:
-        return (FIXTURES / f"{name}.json").read_text(encoding="utf-8")
-
-    return Fixtures(
-        inventory=Inventory.model_validate_json(read("analyze")),
-        recommendation=Recommendation.model_validate_json(read("recommend")),
-        care_label=CareLabel.model_validate_json(read("care_label")),
-        live_view=LiveView.model_validate_json(read("live")),
-        weather=Weather.model_validate_json(read("weather")),
-        stain_spot=StainSpot.model_validate_json(read("stain")),
-        care=LlmCare.model_validate_json(read("care")),
-    )
-
-
-def create_app(mock: bool | None = None, origins: list[str] | None = None) -> FastAPI:
-    if mock is None:
-        mock = os.getenv("MOCK") == "1"
+def create_app(origins: list[str] | None = None) -> FastAPI:
     if origins is None:
         origins = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", DEFAULT_ORIGINS).split(",") if o.strip()]
 
     app = FastAPI(title="aWEARe api", version="0.1")
-    fixtures = load_fixtures() if mock else None
 
     @app.middleware("http")
     async def guard_and_time(request: Request, call_next):
@@ -155,50 +114,34 @@ def create_app(mock: bool | None = None, origins: list[str] | None = None) -> Fa
         # Set by Vercel on every deploy: tells which commit answers, e.g. after a push.
         commit = (os.getenv("VERCEL_GIT_COMMIT_SHA") or "")[:7] or None
         # ?ai=1 also asks the model provider, so a missing key or credit shows without the Vercel logs.
-        return Health(mock=mock, commit=commit, ai=check_ai() if ai else None, key=key_hint() if ai else None)
+        return Health(commit=commit, ai=check_ai() if ai else None, key=key_hint() if ai else None)
 
     @app.post("/api/analyze", response_model_exclude_none=True, responses=ERROR_RESPONSES)
     def analyze(request: AnalyzeRequest) -> Inventory:
-        if fixtures is None:
-            return analyze_frames(request)
-        inventory = fixtures.inventory
-        return Inventory(items=assign_ids(inventory.items), frame_issues=inventory.frame_issues)
+        return analyze_frames(request)
 
     @app.post("/api/recommend", response_model_exclude_none=True, responses=ERROR_RESPONSES)
     def recommend(request: RecommendRequest) -> Recommendation:
-        if fixtures is None:
-            return recommend_outfit(request)
-        # The fixture forecast, named after the place the user gave, through the same weather rules.
-        weather = fixtures.weather.model_copy(update={"place": place_name(request.place)}) if request.place else None
-        occasion = read_occasion(request.occasion)
-        return day_rules(fixtures.recommendation, request.inventory, weather, request.lang, occasion)
+        return recommend_outfit(request)
 
     @app.post("/api/care-label", response_model_exclude_none=True, responses=ERROR_RESPONSES)
     def care_label(request: CareLabelRequest) -> CareLabel:
-        return fixtures.care_label if fixtures else read_care_label(request)
+        return read_care_label(request)
 
     @app.post("/api/live", responses=ERROR_RESPONSES)
     def live(request: LiveRequest) -> LiveView:
         """Framing feedback while the user films; the web client calls it every few seconds."""
-        if fixtures is None:
-            return look(request)
-        # The fixture's garments, in order, are garments 1, 2, 3…: the ones the web already knows are matched.
-        known = {g.number for g in request.seen}
-        garments = [
-            g.model_copy(update={"seen_as": n if n in known else None})
-            for n, g in enumerate(fixtures.live_view.garments, start=1)
-        ]
-        return remember(fixtures.live_view.model_copy(update={"garments": garments}), request.seen)
+        return look(request)
 
     @app.post("/api/stain", responses=ERROR_RESPONSES)
     def stain(request: StainRequest) -> StainSpot:
         """The grid cell of a stain on a close-up, so the web can guide the user's fingertip to it."""
-        return fixtures.stain_spot if fixtures else locate_stain(request)
+        return locate_stain(request)
 
     @app.post("/api/care", responses=ERROR_RESPONSES)
     def care(request: CareRequest) -> CarePlan:
         """How to wash each garment, and the machine loads: whites never go in with darks."""
-        return care_plan(request.inventory, fixtures.care.garments) if fixtures else plan_care(request)
+        return plan_care(request)
 
     return app
 

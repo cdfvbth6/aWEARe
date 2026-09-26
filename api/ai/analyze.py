@@ -1,4 +1,4 @@
-"""POST /api/analyze without MOCK: frames of one short video → Inventory."""
+"""POST /api/analyze: frames of one short video → Inventory."""
 
 import base64
 import binascii

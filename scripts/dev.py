@@ -1,7 +1,7 @@
 """The whole app on this computer, in one command: python scripts/dev.py (or double-click start.cmd on Windows).
 
 Starts the api on :8000 and the web on :5173, installs what is missing the first time, and opens Chrome.
-With GEMINI_API_KEY in this computer's environment the api uses Gemini; without it, MOCK=1 (the fixtures).
+It asks once for the Gemini key and checks it; without one, the app says there is no connection.
 The key is never read from or written to a file here. `--phone` serves HTTPS on the Wi-Fi for a phone instead.
 Ctrl+C stops both.
 """
@@ -75,8 +75,7 @@ def ask_key(env: dict[str, str], question: str) -> None:
 
 
 def start_api(python: str, env: dict[str, str]) -> subprocess.Popen:
-    env["MOCK"] = env.get("MOCK_FORCED") or ("0" if env.get("GEMINI_API_KEY", "").strip() else "1")
-    say("== api: Gemini" if env["MOCK"] == "0" else "== api: MOCK=1, sample answers (no Gemini key)")
+    say("== api: Gemini" if env.get("GEMINI_API_KEY") else "== api: no Gemini key, the app will say there is no connection")
     return subprocess.Popen(
         [python, "-m", "uvicorn", "main:app", "--port", str(API_PORT), "--no-access-log"], cwd=API, env=env
     )
@@ -102,20 +101,18 @@ def main() -> int:
     python = setup(npm)
 
     env = dict(os.environ)
-    if "MOCK" in env:
-        env["MOCK_FORCED"] = env["MOCK"]
-    elif not env.get("GEMINI_API_KEY", "").strip():
-        ask_key(env, "Gemini key (paste it once and press Enter, or just Enter for sample answers): ")
+    if not env.get("GEMINI_API_KEY", "").strip():
+        ask_key(env, "Gemini key (paste it once and press Enter): ")
     api = start_api(python, env)
     # A key Google refuses is asked for again here, instead of failing later in the middle of the flow.
-    while env["MOCK"] == "0" and (status := ai_status()) in ("invalid_key", "malformed_key", "no_key"):
+    while env.get("GEMINI_API_KEY") and (status := ai_status()) in ("invalid_key", "malformed_key", "no_key"):
         say(f"== Google refused this key ({status}). A Gemini key comes from aistudio.google.com > Get API key.")
         api.terminate()
         api.wait()
         env.pop("GEMINI_API_KEY", None)
-        ask_key(env, "Paste the right key and press Enter, or just Enter for sample answers: ")
+        ask_key(env, "Paste the right key and press Enter: ")
         api = start_api(python, env)
-    if env["MOCK"] == "0":
+    if env.get("GEMINI_API_KEY"):
         say(f"== Gemini check: {ai_status()}")
 
     # Strict port: another app on 5173 would otherwise be the page the browser opens.

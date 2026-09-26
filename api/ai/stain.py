@@ -1,4 +1,4 @@
-"""POST /api/stain without MOCK: one close-up with a numbered grid → the stain's cell, kind and tip."""
+"""POST /api/stain: one close-up with a numbered grid → the stain's cell, kind and tip."""
 
 from ai import prompts
 from ai.analyze import decode_image

@@ -1,7 +1,7 @@
-"""API contract v0.20: the single source of truth for request and response shapes.
+"""API contract v0.21: the single source of truth for request and response shapes.
 
 Change it only in its own PR, and in that PR regenerate web/src/api/schema.ts (npm run gen:api)
-and update api/fixtures/.
+and update api/tests/samples/.
 """
 
 from enum import StrEnum
@@ -566,7 +566,6 @@ class AiStatus(StrEnum):
 
 class Health(BaseModel):
     status: Literal["ok"] = "ok"
-    mock: bool
     commit: str | None = Field(default=None, description="the deployed git commit, short; None when run locally")
     ai: AiStatus | None = Field(default=None, description="only with ?ai=1: one tiny model call, cached for a minute")
     key: str | None = Field(

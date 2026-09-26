@@ -1,4 +1,4 @@
-"""POST /api/live without MOCK: one small frame of the live video → LiveView, fast."""
+"""POST /api/live: one small frame of the live video → LiveView, fast."""
 
 from ai import prompts
 from ai.analyze import decode_image

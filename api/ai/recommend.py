@@ -1,4 +1,4 @@
-"""POST /api/recommend without MOCK: the model proposes, the stylist rules decide."""
+"""POST /api/recommend: the model proposes, the stylist rules decide."""
 
 import time
 

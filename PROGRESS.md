@@ -16,7 +16,7 @@ so keep it short: history goes to CHANGELOG.md.
 | A | Voice & UX | Steps 1, 2, 4 built | `main` | Everything in "What is built" below is in main and on Vercel. Next: phone test |
 | B | Camera | Contract v0.19: more garment kinds, a name for "other", honest live names (for A, C, D) | `b/more-garment-kinds` | Built and up to date with main, all checks pass (200 api, 263 web tests), not yet tried with the real model. Camera preview and garment categories in main; Next: phone test with TalkBack, stain photos |
 | C (same person as A and D, for now) | AI & stylist | Steps 1, 2 built | `main` | Gemini 3.8 Flash (paid key), day rules with gaps, outfit harmony, garment condition, stain cell, care plan in main. Next: a real run once the key is in Vercel |
-| D (same person as A) | Backend | Step 4 built | `main` | Contract v0.20 (7 endpoints) in main and on Vercel; `/api/health` names the deployed commit |
+| D (same person as A) | Backend | Step 4 built | `main` | Contract v0.21 (7 endpoints) in main and on Vercel; `/api/health` names the deployed commit |
 
 ## What is built (2026-09-25, all in `main` and on Vercel)
 The whole flow, in the order the user meets it. Not yet ticked in the Roadmap until the phone test.
@@ -47,7 +47,7 @@ The whole flow, in the order the user meets it. Not yet ticked in the Roadmap un
   a fresh video call link sent with the phone's share menu to someone the user chooses.
 - **Session end**: "τέλος", the last step or 10 minutes idle wipes everything but the speech rate. Screen kept on during a session.
 - **Backend** (`api/`): 7 endpoints (analyze, recommend, care-label, live, stain, care, health), one
-  Pydantic contract (v0.10), `MOCK=1` fixtures, typed errors, logs with timings and codes only. Gemini only
+  Pydantic contract (v0.10), typed errors, logs with timings and codes only. Gemini only
   (`gemini-3.8-flash`, fallback `gemini-3.5-flash`, live `gemini-3.5-flash-lite`), one retry after a short
   wait with time kept for the fallback. Stain eval (`ai.eval_stain`) and COCO export for our own detector.
 - **Quality and deploy**: `python scripts/check.py` (130 api, 200 web tests, text rules), edit hooks, two

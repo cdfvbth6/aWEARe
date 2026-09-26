@@ -1,6 +1,6 @@
 # Backend & privacy (D)
 
-## Contract v0.20 (`models.py`, the only definition of every shape)
+## Contract v0.21 (`models.py`, the only definition of every shape)
 - A garment has `category` (28 kinds, with `sleepwear`, `socks`, `underwear`, `swimwear` and accessories), a `name` only
   for `other` ("γυαλιά ηλίου", in the analysis, the live view and the scan memory), `formality` 1 to 5 (how dressy) and
   `wear`: the kinds of occasion it suits (home, sport, casual, work, evening, formal), from the model; empty
@@ -20,19 +20,17 @@
 - `POST /api/live` `{image_b64, seen, lang}` → `LiveView {garments, frame_issues, garment_count}`: one small
   frame while the user films, and while the hand is guided in LOCATE and CARE, answered by a fast model within
   6 s and never retried. Each garment is its category, colour words, `zone` in this frame and `seen_as`, the number of a garment in `seen` (the scan memory the web keeps)
-  or null when new; `garment_count` is computed. No stains, no details. MOCK matches the fixture's
-  garments to `seen` in order.
+  or null when new; `garment_count` is computed. No stains, no details.
 - `POST /api/stain` `{image_b64, garment, lang}` → `StainSpot {cell, kind, cleaning_tip}`: a close-up with a
   numbered `STAIN_GRID` by `STAIN_GRID` grid drawn by the web; `cell` is a code, null when no stain is visible.
 - `POST /api/care` `{inventory, lang}` → `CarePlan {garments, loads}`: per garment the wash group, temperature,
   detergent, ironing and, for a stain, whether to rub it and how to treat it; `loads` are built by code.
-- `GET /api/health` → `{status, mock, commit, ai, key}`: `commit` is the deployed commit (Vercel's
+- `GET /api/health` → `{status, commit, ai, key}`: `commit` is the deployed commit (Vercel's
   `VERCEL_GIT_COMMIT_SHA`, short), so a push can be checked from outside. With `?ai=1`, `ai` is an `AiStatus`
   code from one tiny model call cached for a minute (`llm.check_ai()`): `ok`, `no_key`, `malformed_key`,
   `invalid_key`, `no_credits`, `no_access`, `model_not_found`, `busy`, `bad_request`, `unreachable`; and `key`
-  is the key the backend has, masked as the provider console shows it (first 16 and last 4 characters, and
-  its length), to compare with the console. Never more of it. With `MOCK=1` analyze, recommend,
-  care-label, live, stain and care return `api/fixtures/` (care still runs the laundry rules).
+  is the key the backend has, masked: its last 4 characters and its length, as AI Studio lists keys. Never
+  more of it.
 - Every failure: non 2xx with `ApiError {code, retryable}`, built by `error_response()`. Never a stack trace,
   never the request echoed back. A new `ErrorCode` needs a phrase in both languages in `web/src/i18n/`.
 - Enums stay English and are translated in `web/src/i18n/`. Free-text fields come back in the request's
@@ -53,4 +51,4 @@
 - CORS: allow only the web origin(s) from `ALLOWED_ORIGINS`.
 - Any upstream call (LLM, weather) times out before the web client's 30 s (`API_TIMEOUT_MS` in
   `web/src/api/client.ts`) and maps to `ErrorCode.TIMEOUT`, so the user hears an error instead of waiting.
-- Keep `MOCK=1` working at all times: it's how the other roles unblock themselves.
+- No MOCK mode: the app never answers with sample data. Tests use `tests/samples.py` and a fake model.

@@ -1,7 +1,7 @@
-// Test data comes from the api fixtures, so tests and MOCK=1 always agree.
-import analyzeFixture from '../../../api/fixtures/analyze.json';
-import careFixture from '../../../api/fixtures/care.json';
-import recommendFixture from '../../../api/fixtures/recommend.json';
+// Test data comes from the api's test samples, one source for both test suites.
+import analyzeFixture from '../../../api/tests/samples/analyze.json';
+import careFixture from '../../../api/tests/samples/care.json';
+import recommendFixture from '../../../api/tests/samples/recommend.json';
 import type { CarePlan } from '../api/client';
 import type { Garment, Inventory, Recommendation } from './types';
 

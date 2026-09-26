@@ -5,8 +5,9 @@ from fastapi.testclient import TestClient
 
 from ai import llm
 from ai.laundry import care_plan, correct
-from main import create_app, load_fixtures
+from main import create_app
 from models import GarmentCare, Inventory
+from tests.samples import load_fixtures
 
 FIXTURES = load_fixtures()
 INVENTORY = FIXTURES.inventory  # g1 stained shirt, g2 wrinkled twin, g3 black cardigan, g4 dark jeans, g5 white shoes
@@ -56,14 +57,6 @@ def test_no_stain_advice_for_a_garment_without_a_visible_stain():
     assert kept.scrub_stain is False and kept.stain_care == "Κρύο νερό."
 
 
-def test_mock_care_runs_the_laundry_rules_on_the_fixture():
-    client = TestClient(create_app(mock=True, origins=[]))
-    body = client.post("/api/care", json={"inventory": INVENTORY.model_dump(mode="json")}).json()
-    assert [(load["group"], load["temperature_c"], load["garment_ids"]) for load in body["loads"]] == [
-        ("light", 40, ["g1", "g2"]), ("dark", 30, ["g3", "g4"]),
-    ]
-    assert body["garments"][1]["iron"] == "medium"
-
 
 @pytest.fixture
 def replies(monkeypatch):
@@ -79,7 +72,7 @@ def replies(monkeypatch):
 def test_advice_for_every_garment_or_the_model_is_asked_again(replies):
     everything = FIXTURES.care.model_dump(mode="json")
     replies += [{"garments": everything["garments"][:2]}, everything]
-    client = TestClient(create_app(mock=False, origins=[]))
+    client = TestClient(create_app(origins=[]))
     body = client.post("/api/care", json={"inventory": INVENTORY.model_dump(mode="json")}).json()
     assert len(body["garments"]) == len(INVENTORY.items)
     assert replies == []
@@ -87,6 +80,6 @@ def test_advice_for_every_garment_or_the_model_is_asked_again(replies):
 
 def test_care_of_an_empty_inventory_is_empty(replies):
     replies.append({"garments": []})
-    client = TestClient(create_app(mock=False, origins=[]))
+    client = TestClient(create_app(origins=[]))
     body = client.post("/api/care", json={"inventory": Inventory(items=[], frame_issues=[]).model_dump()}).json()
     assert body == {"garments": [], "loads": []}

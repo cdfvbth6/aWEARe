@@ -386,8 +386,6 @@ export interface components {
              * @constant
              */
             status: "ok";
-            /** Mock */
-            mock: boolean;
             /**
              * Commit
              * @description the deployed git commit, short; None when run locally

@@ -10,8 +10,9 @@ from ai import llm
 from ai.analyze import decode_image
 from ai.llm import AiError
 from ai.schemas import STAIN_LIKELY_FROM, STAIN_POSSIBLE_FROM, LlmAnalysis, LlmProposal
-from main import create_app, load_fixtures
+from main import create_app
 from models import ErrorCode
+from tests.samples import load_fixtures
 
 JPEG = base64.b64encode(b"\xff\xd8\xff\xe0" + b"\0" * 32).decode()
 PNG = base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"\0" * 8).decode()
@@ -61,7 +62,7 @@ def replies(monkeypatch, seen):
 
 @pytest.fixture
 def client() -> TestClient:
-    return TestClient(create_app(mock=False, origins=[]))
+    return TestClient(create_app(origins=[]))
 
 
 def test_analyze_numbers_garments_and_maps_stain_scores(client, replies):

@@ -8,7 +8,7 @@ import { defineConfig } from 'vite';
 export default defineConfig(({ mode }) => ({
   plugins: mode === 'phone' ? [react(), basicSsl()] : [react()],
   server: {
-    // The api runs on :8000 during development (MOCK=1 uvicorn main:app --port 8000).
+    // The api runs on :8000 during development (python scripts/dev.py starts both).
     proxy: { '/api': 'http://localhost:8000' },
   },
   test: {

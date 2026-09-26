@@ -1,4 +1,4 @@
-"""POST /api/care without MOCK: the model advises per garment, the laundry rules correct it and build the loads."""
+"""POST /api/care: the model advises per garment, the laundry rules correct it and build the loads."""
 
 from ai import prompts
 from ai.laundry import care_plan, missing_ids

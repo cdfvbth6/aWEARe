@@ -4,8 +4,8 @@ import pytest
 
 from ai import stylist
 from ai.stylist import DEFAULT_OCCASION, Occasion, day_rules, enforce, read_occasion, rules_outfit
-from main import load_fixtures
 from models import GapKind, Garment, Inventory, Wear
+from tests.samples import load_fixtures
 
 INVENTORY = load_fixtures().inventory  # g1 stained shirt, g2 same shirt unstained, g3 cardigan, g4 jeans, g5 shoes
 

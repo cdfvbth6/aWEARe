@@ -3,7 +3,8 @@ import logging
 import pytest
 from fastapi.testclient import TestClient
 
-from main import MAX_BODY_BYTES, create_app, load_fixtures
+import main
+from main import MAX_BODY_BYTES, create_app
 from models import (
     MAX_CLOSEUP_B64_CHARS,
     MAX_FRAMES,
@@ -13,16 +14,24 @@ from models import (
     STAIN_GRID,
     ErrorCode,
 )
+from tests.samples import load_fixtures
 
 SECRET = "SECRET_IMAGE_BYTES"
+SAMPLES = load_fixtures()
 
 
 @pytest.fixture
-def client() -> TestClient:
-    return TestClient(create_app(mock=True, origins=["http://localhost:5173"]))
+def client(monkeypatch) -> TestClient:
+    """The AI calls answer with the samples: these tests are about the HTTP layer around them."""
+    monkeypatch.setattr(main, "analyze_frames", lambda request: SAMPLES.inventory)
+    monkeypatch.setattr(main, "recommend_outfit", lambda request: SAMPLES.recommendation)
+    monkeypatch.setattr(main, "read_care_label", lambda request: SAMPLES.care_label)
+    monkeypatch.setattr(main, "look", lambda request: SAMPLES.live_view)
+    monkeypatch.setattr(main, "locate_stain", lambda request: SAMPLES.stain_spot)
+    return TestClient(create_app(origins=["http://localhost:5173"]))
 
 
-def test_fixtures_are_consistent():
+def test_samples_are_consistent():
     fixtures = load_fixtures()
     inventory, recommendation, view = fixtures.inventory, fixtures.recommendation, fixtures.live_view
     spot, care = fixtures.stain_spot, fixtures.care
@@ -33,14 +42,14 @@ def test_fixtures_are_consistent():
     assert len(shirts) == 2 and len(stained) == 1
     assert stained[0] not in recommendation.outfit
     assert view.garment_count == len(inventory.items) and view.frame_issues == []
-    # The live fixture is the inventory's garments in order, where they lie: MOCK numbers and zones match.
+    # The live sample is the inventory's garments in order, where they lie: numbers and zones match.
     assert [(g.category, g.zone) for g in view.garments] == [(i.category, i.zone) for i in inventory.items]
     assert spot.cell is not None and 1 <= spot.cell <= STAIN_GRID * STAIN_GRID
     assert [g.id for g in care.garments] == [item.id for item in inventory.items]
 
 
 def test_health(client: TestClient):
-    assert client.get("/api/health").json() == {"status": "ok", "mock": True, "commit": None, "ai": None, "key": None}
+    assert client.get("/api/health").json() == {"status": "ok", "commit": None, "ai": None, "key": None}
 
 
 def test_health_with_ai_asks_the_provider(client: TestClient, monkeypatch):
@@ -54,23 +63,14 @@ def test_health_with_ai_asks_the_provider(client: TestClient, monkeypatch):
 
 def test_health_names_the_deployed_commit(monkeypatch):
     monkeypatch.setenv("VERCEL_GIT_COMMIT_SHA", "ac894c9d0e1f")
-    assert TestClient(create_app(mock=True)).get("/api/health").json()["commit"] == "ac894c9"
+    assert TestClient(create_app()).get("/api/health").json()["commit"] == "ac894c9"
 
 
-def test_analyze_returns_fixture_with_backend_ids(client: TestClient):
+def test_analyze_leaves_out_empty_fields(client: TestClient):
     response = client.post("/api/analyze", json={"images_b64": [SECRET], "lang": "el"})
     assert response.status_code == 200
-    body = response.json()
-    fixture = load_fixtures().inventory.model_dump(mode="json", exclude_none=True)
-    assert body == fixture  # the fixture is already in canonical reading order
-    assert "cleaning_tip" not in body["items"][1]  # None fields are left out
+    assert "cleaning_tip" not in response.json()["items"][1]  # None fields are left out
 
-
-def test_recommend_returns_fixture(client: TestClient):
-    inventory = client.post("/api/analyze", json={"images_b64": [SECRET]}).json()
-    response = client.post("/api/recommend", json={"occasion": "βραδινή έξοδος", "inventory": inventory})
-    assert response.status_code == 200
-    assert response.json()["outfit"] == ["g2", "g4", "g5"]
 
 
 def test_oversized_body_is_bad_image_without_reading_it(client: TestClient):
@@ -115,7 +115,7 @@ def test_unknown_route_is_typed(client: TestClient):
 
 
 def test_crash_is_typed_internal_error():
-    app = create_app(mock=True, origins=[])
+    app = create_app(origins=[])
 
     @app.get("/api/boom")
     def boom():
@@ -150,33 +150,12 @@ def test_cors_allows_only_configured_origins(client: TestClient):
     assert "access-control-allow-origin" not in preflight("https://evil.example").headers
 
 
-def test_care_label_returns_fixture(client: TestClient):
-    response = client.post("/api/care-label", json={"images_b64": [SECRET], "lang": "el"})
-    assert response.status_code == 200
-    assert response.json() == {
-        "readable": True,
-        "wash_temp_c": 30,
-        "symbols": ["machine_wash", "no_bleach", "do_not_tumble_dry", "iron_low"],
-    }
-
 
 def test_care_label_rejects_missing_frames_as_bad_image(client: TestClient):
     response = client.post("/api/care-label", json={"images_b64": []})
     assert response.json() == {"code": "bad_image", "retryable": False}
 
 
-def test_live_returns_fixture(client: TestClient):
-    response = client.post("/api/live", json={"image_b64": SECRET})
-    assert response.status_code == 200
-    body = response.json()
-    assert body["garment_count"] == 5 and body["frame_issues"] == []
-    assert all(g["seen_as"] is None for g in body["garments"])
-
-
-def test_live_mock_matches_the_garments_the_web_already_named(client: TestClient):
-    named = [{"number": 1, "category": "shirt", "color": "γαλάζιο"}, {"number": 2, "category": "shirt", "color": "γαλάζιο"}]
-    body = client.post("/api/live", json={"image_b64": SECRET, "seen": named}).json()
-    assert [g["seen_as"] for g in body["garments"]] == [1, 2, None, None, None]
 
 
 def test_scan_frames_are_live_sized_and_share_the_size_limit(client: TestClient):
@@ -194,27 +173,10 @@ def test_live_frame_over_the_limit_is_bad_image(client: TestClient):
     assert response.json() == {"code": "bad_image", "retryable": False}
 
 
-def test_recommend_mock_with_a_place_says_the_weather(client: TestClient):
-    inventory = client.post("/api/analyze", json={"images_b64": [SECRET]}).json()
-    body = client.post(
-        "/api/recommend", json={"occasion": "δουλειά", "inventory": inventory, "place": "στη Θεσσαλονίκη"}
-    ).json()
-    assert body["weather"]["place"] == "Θεσσαλονίκη"
-    assert any("ομπρέλα" in w for w in body["warnings"])  # the fixture forecast has a 60 % chance of rain
 
 
-def test_recommend_mock_without_a_place_has_no_weather(client: TestClient):
-    inventory = client.post("/api/analyze", json={"images_b64": [SECRET]}).json()
-    body = client.post("/api/recommend", json={"occasion": "δουλειά", "inventory": inventory}).json()
-    assert "weather" not in body
+STAINED = SAMPLES.inventory.items[0].model_dump(mode="json", exclude_none=True)
 
-STAINED = load_fixtures().inventory.items[0].model_dump(mode="json", exclude_none=True)
-
-
-def test_stain_returns_fixture(client: TestClient):
-    response = client.post("/api/stain", json={"image_b64": SECRET, "garment": STAINED})
-    assert response.status_code == 200
-    assert response.json()["cell"] == 8
 
 
 def test_stain_close_up_over_the_limit_is_bad_image(client: TestClient):

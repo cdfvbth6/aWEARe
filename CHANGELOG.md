@@ -127,3 +127,4 @@ context; read it when you need history.
 - 2026-09-26 · D · `main` · `start.cmd` asks once for the Gemini key (kept in the user environment, never in the repo), checks it with `/api/health?ai=1`, and asks again when Google refuses it.
 - 2026-09-26 · C · `main` · The key check accepts Google's newer Gemini keys (`AQ.` with a dot), which it called malformed.
 - 2026-09-26 · D · `main` · `start.cmd` opens Chrome (or Edge), never the default browser: Firefox has no speech recognition.
+- 2026-09-26 · D, A · `main` · Contract v0.21: no MOCK mode, at the owner's request. The api always calls the model, `Health.mock` is gone, the samples moved to `api/tests/samples/` as test data only, and `start.cmd` no longer falls back to sample answers. Every backend failure is spoken as "Δεν υπάρχει σύνδεση." (A).

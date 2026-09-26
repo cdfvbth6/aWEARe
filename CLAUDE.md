@@ -38,7 +38,7 @@ Built by a team of 4 at Open Hackathon Athens: a reliable demo beats extra featu
 - Short speech: max 2 sentences per utterance; details only when the user asks.
 - Honest uncertainty: stain level "possible" is spoken as "πιθανός λεκές"; never present guesses as facts,
   and never claim an item is clean: say "δεν βλέπω λεκέ".
-- The contract (`api/models.py` + `api/fixtures/`) is shared: change it only in its own PR, and in
+- The contract (`api/models.py` + `api/tests/samples/`) is shared: change it only in its own PR, and in
   that PR regenerate `web/src/api/schema.ts` and update the fixtures. Details in api/CLAUDE.md.
 
 ## Code & docs rules
@@ -61,8 +61,7 @@ web/                  React + Vite + TypeScript
   src/call/           video call link to someone the user chooses     → D
   src/api/            generated types + typed client                  → D
 api/                  FastAPI, Python 3.11+
-  main.py, models.py  routes, MOCK mode, Pydantic contract, logs.py   → D
-  fixtures/           mock responses served when MOCK=1               → D
+  main.py, models.py  routes, Pydantic contract, logs.py             → D
   ai/                 LLM adapter, prompts/, stylist rules, eval.py   → C
 scripts/              check.py, check_file.py, guard_paths.py         → D
 ml/                   stain detector training notebook (Colab)        → B, C
@@ -95,14 +94,14 @@ cd web && npm install && npm run dev
 cd web && npm run dev:phone   # HTTPS on the Wi-Fi (self-signed): open the Network URL on the phone
 cd web && npm run gen:api   # api must be running; regenerates src/api/schema.ts from api/models.py
 cd api && python -m venv .venv && . .venv/bin/activate && pip install -r requirements-dev.txt   # Windows: .venv\Scripts\activate
-cd api && MOCK=1 uvicorn main:app --reload --port 8000 --no-access-log   # PowerShell: $env:MOCK=1; uvicorn …
+cd api && uvicorn main:app --reload --port 8000 --no-access-log   # needs GEMINI_API_KEY in the environment
 ```
 `--no-access-log`: uvicorn's access log records client IPs and query strings; our own log keeps only timings.
 
 ## Deploy (Vercel, two projects from this repo, Git push deploys)
 - `aweare-api`: Root Directory `api`, FastAPI preset (entrypoint `main.py`), config in `api/vercel.json`,
-  Python from `api/.python-version`, runtime deps only from `api/requirements.txt`. Env: `MOCK`, and
-  `GEMINI_API_KEY` (paid, billing on) when `MOCK` is off, set in the Vercel dashboard, never in the repo.
+  Python from `api/.python-version`, runtime deps only from `api/requirements.txt`. Env: `GEMINI_API_KEY`
+  (paid, billing on), set in the Vercel dashboard, never in the repo.
 - Hobby plan: Vercel deploys only commits authored by the owner (`cdfvbth6`). Pushes by others wait until
   the owner merges or redeploys them.
 - Only `main` deploys (`git.deploymentEnabled` in both `vercel.json`): the Hobby plan allows 100 deployments a
@@ -210,3 +209,6 @@ updated if shapes changed.
 - 2026-09-26: shopping ideas from partner stores (`/api/shop`, `api/shop/`, the SHOP step) and the profile that
   fed them ("θυμήσου με") removed at the owner's request: no shops or orders in the app. `gaps` stay, said as
   warnings. Nothing is kept between sessions again. Contract v0.20.
+- 2026-09-26: no MOCK mode and no sample answers in the app, at the owner's request: without the model, or when
+  anything fails, the app says there is no connection. The samples live on only as test data
+  (`api/tests/samples/`). Contract v0.21: `Health` has no `mock`.

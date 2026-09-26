@@ -24,7 +24,7 @@ GREEK = re.compile(r"[Ͱ-Ͽἀ-῿]")
 STRING_LITERAL = re.compile(r"""(['"`])(?:\\.|(?!\1).)*?\1""")
 # "dry clean" is a care instruction (care-label symbols), not a claim that an item is clean.
 CLEAN_CLAIM = re.compile(r"\bκαθαρ|(?<!dry )\bclean\b", re.IGNORECASE)
-CLEAN_CLAIM_SCOPE = ("web/src/i18n/", "api/fixtures/", "api/ai/prompts/")
+CLEAN_CLAIM_SCOPE = ("web/src/i18n/", "api/tests/samples/", "api/ai/prompts/")
 
 
 def check(rel: str, text: str) -> list[str]:
