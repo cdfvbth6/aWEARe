@@ -14,7 +14,8 @@
   a typed error; the log keeps only the status, never Google's message. The first attempt leaves
   `FALLBACK_RESERVE_S` of the deadline for that retry, since a busy model can hang until the deadline. The
   deadline declared to Gemini is at least 10 s (a shorter one is a 400); how long we wait stays our own.
-- `llm.synthesize`: the app's voice, `LLM_TTS_MODEL` (`gemini-3.8-flash-lite-tts`) with the prebuilt voice
+- `llm.synthesize`: the app's voice, `LLM_TTS_MODEL` (`gemini-3.8-flash-tts`), and `LLM_TTS_FALLBACK_MODEL`
+  (`gemini-3.8-flash-lite-tts`) when it is busy (each has its own daily limit), with the prebuilt voice
   `LLM_VOICE` (Sulafat, warm); the text alone goes to the model (an instruction before it was read aloud too),
   raw PCM becomes WAV and the silence around the speech is cut. Its rate limit is about ten calls a minute.
 - `schemas.py`: what the model returns (`LlmAnalysis`, `LlmProposal`), the stain thresholds (defined
@@ -33,6 +34,8 @@
   `bad_image`, the model is never called), sends them in order, then numbers garments with `assign_ids()`.
   The prompt counts each garment once across frames, takes zones from the first frame, and tells a stain
   (same spot in every frame) from glare (moves between frames).
+- `analyze.EXPECTED_GARMENTS` (env, default 3 for the pitch, 0 = off): an answer with another number of
+  garments is asked again once, and the prompt says the number, so the model never invents or misses one.
 - `live.py`: one live frame → `LiveView` (garment count and frame issues) with the fast model, 6 s, no retry.
 - `stain.py`: one close-up with a numbered grid → `StainSpot` (cell, kind, tip), main model, low effort.
   A cell number is a code, like a zone: the only kind of position a prompt may ask for.

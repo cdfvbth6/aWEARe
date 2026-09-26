@@ -5,7 +5,7 @@ import type { Messages } from './types';
 export type { Messages } from './types';
 export type Lang = 'el' | 'en';
 
-export const DEFAULT_LANG: Lang = 'el'; // [PROVISIONAL] demo language still open
+export const DEFAULT_LANG: Lang = 'en'; // the demo is in English, at the owner's request; ?lang=el for Greek
 
 const MESSAGES: Record<Lang, Messages> = { el, en };
 

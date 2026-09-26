@@ -64,8 +64,9 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → FLIP → ANALYZ
   point at it (STAIN comes back to CARE). After the last garment the loads, and "never whites with darks or
   colours" when both are there. A tap moves on; "τέλος" stops. With no stain seen, LOCATE ends the day
   without it, and "πλύσιμο" says so.
-- STAIN, right after "ναι" to a list with a stain (the likeliest one, once a session, then the outfit;
-  `confirmed`), and on "βρες τον λεκέ" whenever there is an inventory (not while the backend works): hand guidance to
+- STAIN, right after the outfit when the list has a stain (the likeliest one, once a session, said where it is
+  and the fingertip guided onto it; then LOCATE from the first garment), and on "βρες τον λεκέ" whenever there is
+  an inventory (not while the backend works): hand guidance to
   the stained garment's zone (a tap skips it), "κράτα το κινητό… και πάτα", a tap takes the close-up
   (`camera/stain.ts`), "Ψάχνω τον λεκέ…" with working ticks, then directions and a quickening `near`
   earcon to the stain, and "Εκεί είναι, μάλλον καφές." plus the tip. A tap then (or "όχι" at any

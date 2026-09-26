@@ -33,9 +33,11 @@ Image = tuple[str, str]  # (media type, base64 data)
 MODEL = os.getenv("LLM_MODEL", "gemini-3.8-flash")
 FALLBACK_MODEL = os.getenv("LLM_FALLBACK_MODEL", "gemini-3.7-flash")
 LIVE_MODEL = os.getenv("LLM_LIVE_MODEL", "gemini-3.5-flash-lite")
-# The app's voice (/api/speak): Gemini's speech model, instead of the browser's robotic one. Lite answers faster,
-# which the user hears as less silence after each tap. [PROVISIONAL] voice and model, by ear on the demo phone.
-TTS_MODEL = os.getenv("LLM_TTS_MODEL", "gemini-3.8-flash-lite-tts")
+# The app's voice (/api/speak): Gemini's speech model, instead of the browser's robotic one. Each speech model has
+# its own daily limit (the lite one ran out in a day of testing), so a busy one hands over to the other.
+# [PROVISIONAL] voice and models, by ear on the demo phone.
+TTS_MODEL = os.getenv("LLM_TTS_MODEL", "gemini-3.8-flash-tts")
+TTS_FALLBACK_MODEL = os.getenv("LLM_TTS_FALLBACK_MODEL", "gemini-3.8-flash-lite-tts")
 VOICE = os.getenv("LLM_VOICE", "Sulafat")  # "warm", one of Gemini's prebuilt voices
 TTS_TIMEOUT_S = 10.0
 LANGUAGE_CODES = {"el": "el-GR", "en": "en-US"}
@@ -233,12 +235,22 @@ def _call_gemini(
 
 
 def synthesize(text: str, lang: Lang) -> bytes:
-    """One utterance in Gemini's voice, as a WAV file in memory. The text is never logged."""
+    """One utterance in Gemini's voice, as a WAV file in memory; the other speech model when the first is busy
+    (its rate or daily limit). The text is never logged."""
+    try:
+        return _synthesize(TTS_MODEL, text, lang)
+    except AiError as error:
+        if error.code != ErrorCode.UPSTREAM_UNAVAILABLE:
+            raise
+        return _synthesize(TTS_FALLBACK_MODEL, text, lang)
+
+
+def _synthesize(model: str, text: str, lang: Lang) -> bytes:
     started, outcome = time.monotonic(), "ok"
     try:
         with _upstream_errors():
             response = _gemini().models.generate_content(
-                model=TTS_MODEL,
+                model=model,
                 # The text alone: an instruction before it was read aloud too ("Ναι." took 3.9 s).
                 contents=text,
                 config=genai_types.GenerateContentConfig(
@@ -261,7 +273,7 @@ def synthesize(text: str, lang: Lang) -> bytes:
         outcome = f"{error.code.value} {error.upstream}".rstrip()
         raise
     finally:
-        log_model_call(TTS_MODEL, outcome, (time.monotonic() - started) * 1000)
+        log_model_call(model, outcome, (time.monotonic() - started) * 1000)
 
 
 # Below this a 16 bit sample is silence; a little of it is kept around the speech so no sound is cut. [PROVISIONAL]

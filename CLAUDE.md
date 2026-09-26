@@ -235,3 +235,7 @@ updated if shapes changed.
   rest asked of `/api/speak` and joined into few calls (the speech model allows about ten a minute); anything
   slow or failed is said by the browser's voice. "ναι" to a list with a stain first says where it is and guides
   the fingertip to it (MediaPipe), obvious or not, then the outfit. Contract v0.24. [PROVISIONAL]
+- 2026-09-26: the demo is in English (`DEFAULT_LANG`, `?lang=el` for Greek), in this order: the questions, the
+  clothes, what it sees, "is that right?", the outfit, then the stain (said where it is, the fingertip guided
+  onto it), then finding each garment. Exactly three garments are laid out: `EXPECTED_GARMENTS` asks the model
+  again when it counts another number. At the owner's request, for the pitch. [PROVISIONAL]

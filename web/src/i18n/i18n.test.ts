@@ -84,8 +84,9 @@ describe('every api code has a phrase in both languages', () => {
 describe('langFromUrl', () => {
   it('reads ?lang= and falls back to Greek', () => {
     expect(langFromUrl('?lang=en')).toBe('en');
-    expect(langFromUrl('?lang=fr')).toBe('el');
-    expect(langFromUrl('')).toBe('el');
+    expect(langFromUrl('?lang=el')).toBe('el');
+    expect(langFromUrl('?lang=fr')).toBe('en');
+    expect(langFromUrl('')).toBe('en');
   });
 });
 

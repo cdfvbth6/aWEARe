@@ -102,3 +102,21 @@ def test_empty_or_long_texts_are_refused(speech):
     client = TestClient(create_app(origins=[]))
     for text in ("", "α" * (MAX_SPEAK_CHARS + 1)):
         assert client.post("/api/speak", json={"text": text}).json() == {"code": "bad_request", "retryable": False}
+
+
+def test_a_busy_speech_model_hands_over_to_the_other(monkeypatch):
+    from google.genai import errors
+
+    calls = []
+
+    class Busy(FakeSpeech):
+        def generate_content(self, **kwargs):
+            calls.append(kwargs["model"])
+            if kwargs["model"] == llm.TTS_MODEL:
+                raise errors.APIError(429, {"error": {"message": "quota"}})
+            return super().generate_content(**kwargs)
+
+    monkeypatch.setattr(llm, "_gemini_client", type("Client", (), {"models": Busy()})())
+    assert llm.synthesize("Ναι.", "el")[:4] == b"RIFF"
+    assert calls == [llm.TTS_MODEL, llm.TTS_FALLBACK_MODEL]
+

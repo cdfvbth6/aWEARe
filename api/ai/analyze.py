@@ -2,10 +2,11 @@
 
 import base64
 import binascii
+import os
 import time
 
 from ai import detector, prompts
-from ai.llm import DEADLINE_S, AiError, Image, complete
+from ai.llm import DEADLINE_S, AiError, Image, InvalidOutput, complete
 from ai.schemas import (
     LlmAnalysis,
     analysis_texts,
@@ -19,6 +20,9 @@ from models import AnalyzeRequest, ErrorCode, Inventory, StainMark, assign_ids
 
 # Stain detection is the hard part; tune with eval.py against latency [PROVISIONAL].
 EFFORT = "medium"
+# The demo lays out exactly this many garments: an answer with another count is asked again once, so the model
+# never invents a garment or misses one. 0 turns it off. [PROVISIONAL] for the pitch.
+EXPECTED_GARMENTS = int(os.getenv("EXPECTED_GARMENTS", "3"))
 _SIGNATURES = {b"\xff\xd8\xff": "image/jpeg", b"\x89PNG": "image/png"}
 
 
@@ -47,6 +51,21 @@ def stain_hints(marks: list[StainMark]) -> str:
     )
 
 
+def count_line() -> str:
+    return (
+        f"Exactly {EXPECTED_GARMENTS} garments are laid out: list exactly {EXPECTED_GARMENTS}."
+        if EXPECTED_GARMENTS
+        else ""
+    )
+
+
+def check_analysis(result: LlmAnalysis, request: AnalyzeRequest) -> None:
+    """The answer's rules: the request's language, and the demo's number of garments."""
+    require_language(request.lang, analysis_texts(result))
+    if EXPECTED_GARMENTS and len(result.garments) != EXPECTED_GARMENTS:
+        raise InvalidOutput
+
+
 def analyze_frames(request: AnalyzeRequest) -> Inventory:
     started = time.monotonic()
     front = [decode_image(frame) for frame in request.images_b64]  # every frame, before the model is called
@@ -64,14 +83,22 @@ def analyze_frames(request: AnalyzeRequest) -> Inventory:
         system=prompts.load("analyze", request.lang),
         prompt=" ".join(
             filter(
-                None, [frames, found, seen_line(request.seen), "List the garments.", stain_hints(request.stain_marks)]
+                None,
+                [
+                    frames,
+                    found,
+                    seen_line(request.seen),
+                    count_line(),
+                    "List the garments.",
+                    stain_hints(request.stain_marks),
+                ],
             )
         ),
         output=LlmAnalysis,
         effort=EFFORT,
         images=[*front, *back, *scan],
         deadline_s=DEADLINE_S - (time.monotonic() - started),
-        check=lambda result: require_language(request.lang, analysis_texts(result)),
+        check=lambda result: check_analysis(result, request),
     )
     detected = [to_detected(g, back_seen=bool(back), lang=request.lang) for g in analysis.garments]
     # The phone's detector as a safety net: only where the model saw no stain, and only up to "possible".

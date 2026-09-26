@@ -208,21 +208,21 @@ export const en: Messages = {
   captureInstructions: 'Lay out the clothes and tap.',
   flipInstructions: 'Turn them over and tap.',
   frontOnlyNote: 'I only saw the front.',
-  tooDark: 'It is too dark. Turn on a light and tap again.',
+  tooDark: 'Too dark. Turn on a light and tap.',
   noCamera: `I cannot access the camera. ${ALLOW_STEPS}`,
   captureError: 'Recording failed. Tap again.',
   captureHints: {
-    dark: 'It is dark. Turn on a light.',
-    tilted: 'Hold the phone flatter, level with the surface.',
-    shaky: 'Hold the phone steadier.',
-    recording: 'Recording, keep still.',
+    dark: 'Turn on a light.',
+    tilted: 'Hold the phone level.',
+    shaky: 'Steadier.',
+    recording: 'Recording.',
   },
   liveEmpty: 'I do not see any clothes yet.',
   liveGarments: (garments) =>
     `${capitalize(joinList(garments.map((g) => `${garmentName(g.number)}, the ${g.color} ${noun(g).bare}`), 'and'))}.`,
   analyzing: 'Analyzing the clothes…',
   stillWorking: 'One moment more.',
-  noClothes: 'I do not see any clothes. Lay them under the phone and tap again.',
+  noClothes: 'I see no clothes. Tap again.',
   inventoryIntro: 'I see:',
   inventoryItem: (item, n, laidOut) => {
     const where = `${capitalize(garmentName(n))}: ${named(item)}, ${place(item, laidOut)}.`;
@@ -231,13 +231,13 @@ export const en: Messages = {
     return `${where} ${capitalize(joinList(said, 'and'))}${item.damage ? ', so better not wear it' : ''}.`;
   },
   frameIssues: {
-    cut_off_left: 'Note: an item is cut off on the left.',
-    cut_off_right: 'Note: an item is cut off on the right.',
-    cut_off_top: 'Note: an item is cut off at the top.',
-    cut_off_bottom: 'Note: an item is cut off at the bottom.',
-    too_dark: 'Note: the image is dark.',
-    overlapping: 'Note: some items overlap.',
-    blurry: 'Note: the image is blurry.',
+    cut_off_left: 'An item is cut off on the left.',
+    cut_off_right: 'An item is cut off on the right.',
+    cut_off_top: 'An item is cut off at the top.',
+    cut_off_bottom: 'An item is cut off at the bottom.',
+    too_dark: 'The image is dark.',
+    overlapping: 'Some items overlap.',
+    blurry: 'The image is blurry.',
   },
   numbers: {
     ordinals: ORDINALS.map((word) => [word]),
@@ -278,18 +278,18 @@ export const en: Messages = {
   },
   stainCloseup: (item) =>
     item.stain.side === 'back'
-      ? 'Turn it over to its back, hold the phone steady a hand above it, and tap the screen.'
+      ? 'Turn it over, hold the phone a hand above it and tap.'
       : 'Hold the phone steady, a hand above the garment, and tap the screen.',
   stainSearching: 'Looking for the stain…',
   stainPoint: 'Found it. Point with your finger.',
-  stainMoved: 'Keep the phone still, as before.',
+  stainMoved: 'Keep the phone still.',
   stainTouched: (kind, tip) => `${kind ? `That is it, probably ${kind}.` : 'That is it.'}${tip ? ` ${tip}` : ''}`,
-  stainNotFound: 'I cannot find the stain in this image. Tap to try again.',
-  stainTimeout: 'I stopped guiding. Tap to look for the stain again.',
-  stainError: 'Finding the stain failed. Tap to try again.',
+  stainNotFound: 'I cannot find it. Tap again.',
+  stainTimeout: 'I stopped. Tap to try again.',
+  stainError: 'That did not work. Tap again.',
   careAfterOutfit: 'Well done! Now, the washing.',
   careIntro: 'On to the washing…',
-  careNoStain: 'I saw no stain on the clothes, so I have no washing instructions for today.',
+  careNoStain: 'I saw no stain, nothing to wash.',
   careLabelNote: 'The care label has the last word.',
   careItem: (item, care, n, laidOut) => {
     const where = `${capitalize(garmentName(n))}, ${named(item)}, ${place(item, laidOut)}.`;
@@ -302,7 +302,7 @@ export const en: Messages = {
     return `${care.stain_care ?? ''}${rub}`;
   },
   careFindStain: (item) =>
-    `${item.stain.side === 'back' ? 'The stain is on the back. ' : ''}If you want me to guide you to it, press and hold and say "find the stain".`,
+    `${item.stain.side === 'back' ? 'The stain is on the back. ' : ''}To go there, say "find the stain".`,
   careLoads: (plan, items) => {
     // By number and name: the user sorts them into piles by it, and hears again which one is which.
     const names = (ids: string[]) =>
@@ -333,12 +333,12 @@ export const en: Messages = {
   callNotShared: 'Not sent. Tap to try again, or press and hold and say "no".',
   callUnsupported: 'This browser cannot send the link. Press and hold and say "no" to go on.',
   callJoining: 'Opening the call. Hold the phone above the clothes.',
-  allDone: 'That is everything. Have a great day!',
+  allDone: 'Have a great day!',
   outfitNote: (item, laidOut) => {
     const said = flaws(item);
     return said.length ? `Note, the ${noun(item).bare} ${place(item, laidOut)}: ${joinList(said, 'and')}.` : null;
   },
-  noOutfit: 'I could not find a matching outfit with these clothes. Tap to try again.',
+  noOutfit: 'No outfit found. Tap again.',
   failures: {
     bad_request: 'There is no connection.',
     bad_image: 'The image could not be read.',
@@ -351,8 +351,8 @@ export const en: Messages = {
     network: 'There is no connection.',
   },
   retryAnalyze: 'Tap to record again.',
-  retryRecommend: 'Tap and say "yes" to try again.',
-  didntHear: 'I did not hear you. Tap and say it again.',
+  retryRecommend: 'Say "yes" to try again.',
+  didntHear: 'I did not hear you. Say it again.',
   didntUnderstand: 'I did not understand. Say "help" for instructions.',
   micDenied: `I cannot access the microphone. ${ALLOW_STEPS}`,
   sttUnsupported: 'This browser cannot recognize speech. Please use Chrome.',
