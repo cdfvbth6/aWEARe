@@ -48,9 +48,15 @@
   instead of `web/public/models/`, since `scripts/guard_paths.py` keeps model weights out of the repo.
   [PROVISIONAL] host it ourselves if the demo network is unreliable.
 - `stainDetector.ts`: our own stain detector (MediaPipe ObjectDetector, model from `ml/stain_detector.ipynb`
-  at `STAIN_MODEL_URL`). Stain pointing runs it on the clean close-up first; a stain at `STAIN_MIN_SCORE` or
-  more is guided to directly (widened to `STAIN_MIN_TARGET`), with no frame leaving the phone. Without the
-  model file, or on any failure, it finds nothing and `/api/stain` is asked as before.
+  at `STAIN_MODEL_URL`). Stain pointing runs it on the clean close-up first: on the whole frame and on
+  overlapping square tiles (`tiles`, sliced inference as in SAHI, since small stains are a few pixels at its
+  input), merged to one detection per stain. A stain at `STAIN_ALONE_SCORE` or more is guided to directly
+  (widened to `STAIN_MIN_TARGET`), with no frame leaving the phone; below that `/api/stain` is asked, a "no
+  stain" from the model stands, and a detection in or next to the model's cell only makes the target finer.
+  Without the model file, or on any failure, it finds nothing and `/api/stain` is asked as before.
+- Frames go at `MAX_LONG_EDGE` (1920 px): Gemini gets every image at high media resolution, and a small stain needs
+  the pixels. The sharpest frame of a shot always goes: when it alone is over the shot's budget (`fitFrames`),
+  the shot is sent at `FALLBACK_LONG_EDGE`. The stain close-up's budget is `CLOSEUP_MAX_B64_CHARS`.
 - Preview (`preview.ts`, `CameraPreview.tsx`, in `App.tsx`): while any camera session is on, the whole frame is
   shown for the people around (the team, a sighted helper), from the stream `startCamera` opened. It is
   `aria-hidden` and lets taps through, so TalkBack and fingers only ever meet the voice button. Nothing is

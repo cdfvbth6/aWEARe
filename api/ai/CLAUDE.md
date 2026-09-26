@@ -70,7 +70,7 @@
 - `python -m ai.stain_dataset coco OUT`: the same close-ups as COCO (`images/`, `labels.json`, id 0 the
   background) for MediaPipe Model Maker or Roboflow: the stain detector of our own.
 
-## Eval (`python -m ai.eval --long-edge 1280 --quality 0.85`, from `api/`, costs API calls)
+## Eval (`python -m ai.eval --long-edge 1920 --quality 0.85`, from `api/`, costs API calls)
 - Needs 15 to 30 photos of our own clothes in `api/tests/fixtures/` and `labels.json` there (format in
   the `eval.py` docstring), incl. two near-identical items, one of them stained.
 - Reports count and category accuracy, stain precision and recall, and appends a row to

@@ -14,6 +14,8 @@ export interface ShotOptions {
   source?: CaptureSource;
   frames?: number;
   annotate?: Annotate;
+  /** Base64 characters the shot's frames may take together. Default MAX_UPLOAD_B64_CHARS. */
+  maxB64Chars?: number;
 }
 
 /** The frames of one shot and what the dev page shows about them. */

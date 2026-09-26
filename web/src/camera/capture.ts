@@ -3,7 +3,9 @@ import type { Camera } from './camera';
 import {
   BURST_FRAMES,
   BURST_INTERVAL_MS,
+  FALLBACK_LONG_EDGE,
   FRAMES_SENT,
+  MAX_LONG_EDGE,
   MAX_UPLOAD_B64_CHARS,
   MIN_BRIGHTNESS,
   PHOTO_BURST,
@@ -43,12 +45,12 @@ export function canTakePhoto(): boolean {
 
 /**
  * Waits for the camera to settle, checks the light, takes about a second of video and returns its
- * `frames` sharpest frames as JPEGs, sharpest first, within MAX_UPLOAD_B64_CHARS. Nothing is sent when
+ * `frames` sharpest frames as JPEGs, sharpest first, within `maxB64Chars`. Nothing is sent when
  * it is too dark. Every frame is released before this returns.
  */
 export async function captureBest(
   camera: Camera,
-  { source = 'video', frames: wanted = FRAMES_SENT, annotate }: ShotOptions = {},
+  { source = 'video', frames: wanted = FRAMES_SENT, annotate, maxB64Chars = MAX_UPLOAD_B64_CHARS }: ShotOptions = {},
 ): Promise<ShotResult> {
   const warming = camera.startedAt + WARMUP_MS - performance.now();
   if (warming > 0) await sleep(warming);
@@ -64,24 +66,43 @@ export async function captureBest(
   else frames = await videoBurst(camera.video);
   try {
     const { order, scores } = rankSharpest(frames.map(sharpnessOf));
-    const framesB64: string[] = [];
-    const chosen: number[] = [];
-    let size = { width: 0, height: 0 };
-    let total = 0;
-    for (const index of order.slice(0, wanted)) {
-      const jpeg = await encodeJpeg(frames[index], undefined, undefined, annotate);
-      // Sharpest first, so only the least sharp frames are dropped to fit the upload.
-      if (total + jpeg.b64.length > MAX_UPLOAD_B64_CHARS) break;
-      total += jpeg.b64.length;
-      framesB64.push(jpeg.b64);
-      chosen.push(index);
-      size = { width: jpeg.width, height: jpeg.height };
-    }
-    if (framesB64.length === 0) return { ok: false, reason: 'error' };
-    return { ok: true, shot: { framesB64, ...size, brightness, source: used, scores, chosen } };
+    const shot = await fitFrames(
+      order.slice(0, wanted),
+      (index, longEdge) => encodeJpeg(frames[index], longEdge, undefined, annotate),
+      maxB64Chars,
+    );
+    if (shot.framesB64.length === 0) return { ok: false, reason: 'error' };
+    return { ok: true, shot: { ...shot, brightness, source: used, scores } };
   } finally {
     for (const f of frames) f.close();
   }
+}
+
+type Encode = (index: number, longEdge: number) => Promise<{ b64: string; width: number; height: number }>;
+
+/**
+ * The frames of `order` (sharpest first) as JPEGs within `budget` base64 characters: the least sharp ones are dropped
+ * to fit, and when the sharpest alone is over the budget at MAX_LONG_EDGE, the shot is encoded at FALLBACK_LONG_EDGE.
+ */
+export async function fitFrames(order: number[], encode: Encode, budget: number) {
+  let longEdge = MAX_LONG_EDGE;
+  const framesB64: string[] = [];
+  const chosen: number[] = [];
+  let size = { width: 0, height: 0 };
+  let total = 0;
+  for (const index of order) {
+    let jpeg = await encode(index, longEdge);
+    if (framesB64.length === 0 && jpeg.b64.length > budget && longEdge > FALLBACK_LONG_EDGE) {
+      longEdge = FALLBACK_LONG_EDGE; // every frame of a shot has the same size: the first one sets the zones
+      jpeg = await encode(index, longEdge);
+    }
+    if (total + jpeg.b64.length > budget) break;
+    total += jpeg.b64.length;
+    framesB64.push(jpeg.b64);
+    chosen.push(index);
+    size = { width: jpeg.width, height: jpeg.height };
+  }
+  return { framesB64, chosen, ...size };
 }
 
 function sharpnessOf(frame: ImageBitmap): number[] {

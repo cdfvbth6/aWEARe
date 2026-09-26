@@ -5,6 +5,7 @@ import pytest
 from pydantic import ValidationError
 
 from models import (
+    MAX_CLOSEUP_B64_CHARS,
     MAX_FRAMES,
     MAX_IMAGES_B64_CHARS,
     MAX_SCAN_FRAMES,
@@ -82,6 +83,7 @@ def test_the_camera_sends_what_analyze_accepts():
     assert 1 <= constant("SCAN_FRAMES_SENT") <= MAX_SCAN_FRAMES
     assert constant("MAX_SEEN") == MAX_SEEN  # the web numbers garments within what the api takes
     assert constant("STAIN_GRID") == STAIN_GRID  # the web draws the grid the prompt describes
+    assert constant("CLOSEUP_MAX_B64_CHARS") == MAX_CLOSEUP_B64_CHARS  # the stain close-up fits /api/stain
 
 
 def test_care_label_drops_unknown_symbols_and_unprinted_temperatures():
