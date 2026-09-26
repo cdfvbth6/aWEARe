@@ -8,13 +8,15 @@ import sys
 from pathlib import Path
 
 WEIGHT_SUFFIXES = {".pt", ".pth", ".onnx", ".safetensors", ".ckpt", ".h5", ".tflite"}
+# The one place a small on-device model may live: the web app serves it from there (team decision, Decision log).
+SERVED_MODELS = ("web", "public", "models")
 
 
 def reason(path: Path) -> str | None:
     name = path.name
     if name == ".env" or (name.startswith(".env.") and name != ".env.example"):
         return f"{name}: secrets live only in your local env, never in files Claude writes (golden rule)."
-    if path.suffix in WEIGHT_SUFFIXES:
+    if path.suffix in WEIGHT_SUFFIXES and not (path.suffix == ".tflite" and path.parent.parts[-3:] == SERVED_MODELS):
         return f"{name}: model weights are never written or committed from here."
     return None
 

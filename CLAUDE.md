@@ -187,3 +187,6 @@ updated if shapes changed.
 - 2026-09-26: finding a garment again, contract v0.18: the live view gives each garment's zone in its frame, and
   the hand guidance runs it too, so the hand goes to where garment N lies now, after the phone moved; out of
   view it asks to move the phone slowly. One fast model call every 2.5 s while guiding. [PROVISIONAL]
+- 2026-09-26: our stain detector (`stain_detector.tflite`, float16, 6.9 MB, from `ml/stain_detector.ipynb`) is served
+  from `web/public/models/`, the one folder `scripts/guard_paths.py` allows `.tflite` in; bigger or other
+  weights still stay out of the repo. First model on the public Fabric Stain Dataset: AP50 0.52, ARmax10 0.40.
