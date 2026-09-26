@@ -63,6 +63,19 @@ def setup(npm: str) -> str:
     return api_python()
 
 
+def saved_key() -> str:
+    """The key setx saved, for a window opened before it (its environment is older than the key)."""
+    if os.name != "nt":
+        return ""
+    import winreg
+
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment") as key:
+            return str(winreg.QueryValueEx(key, "GEMINI_API_KEY")[0]).strip()
+    except OSError:
+        return ""
+
+
 def ask_key(env: dict[str, str], question: str) -> None:
     """The user pastes the key into this window; on Windows it is kept in the user environment, never in the repo."""
     if not sys.stdin.isatty():
@@ -101,6 +114,8 @@ def main() -> int:
     python = setup(npm)
 
     env = dict(os.environ)
+    if not env.get("GEMINI_API_KEY", "").strip() and saved_key():
+        env["GEMINI_API_KEY"] = saved_key()
     if not env.get("GEMINI_API_KEY", "").strip():
         ask_key(env, "Gemini key (paste it once and press Enter): ")
     api = start_api(python, env)
