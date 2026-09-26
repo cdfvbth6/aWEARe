@@ -1,7 +1,9 @@
 """Hard stylist rules (golden rule: in code, not prompts). Pure functions: no network, no model.
 
 The model proposes an outfit (ai/recommend.py) with its own taste; these rules decide only what must hold:
-- a stained garment gives way to an unstained one of the same category (a warning when there is none);
+- a damaged garment (a hole, a tear) gives way to an undamaged one of the same category, and a stained one to
+  an unstained one (`_flaw`: damage weighs more than any stain); when there is none, a warning, and a damaged
+  accessory, pair of socks or tights, which no outfit needs, is left out and said so;
 - a wrinkled garment gives way to its unwrinkled twin, which looks the same;
 - one garment per category, and a top gets a bottom, and shoes, when there are any;
 - no clash: at most one patterned garment and one strong colour (neutrals and denim go with anything),
@@ -67,6 +69,8 @@ COOL_EVENING_C = 17
 RAIN_WARNING_PROB = 50
 
 STAIN_RANK = {StainLevel.NONE: 0, StainLevel.POSSIBLE: 1, StainLevel.LIKELY: 2}
+# A hole or a tear weighs more than any stain: a stain may wash out, a hole shows whatever the user does.
+DAMAGE_RANK = 3
 # Where each category goes in an outfit; the rest (a vest, "other") only when the model picks it.
 TOPS = {Category.SHIRT, Category.TSHIRT, Category.SWEATER, Category.HOODIE}
 BOTTOMS = {Category.TROUSERS, Category.JEANS, Category.SHORTS, Category.LEGGINGS, Category.SKIRT}
@@ -107,6 +111,14 @@ RATIONALES: dict[str, dict[Lang, str]] = {
     "other_stain": {
         "el": "Ένα ρούχο που είχα διαλέξει έχει λεκέ, οπότε το άλλαξα με άλλο της ίδιας κατηγορίας.",
         "en": "One item I had picked has a stain, so I swapped it for another of the same kind.",
+    },
+    "twin_damage": {
+        "el": "Από δύο παρόμοια ρούχα διάλεξα αυτό που δεν έχει φθορά.",
+        "en": "Of two similar items I chose the one with no damage I can see.",
+    },
+    "other_damage": {
+        "el": "Ένα ρούχο που είχα διαλέξει έχει φθορά, οπότε το άλλαξα με άλλο της ίδιας κατηγορίας.",
+        "en": "One item I had picked is damaged, so I swapped it for another of the same kind.",
     },
     "clash": {
         "el": "Διάλεξα ρούχα που ταιριάζουν στην περίσταση και δένουν μεταξύ τους στα χρώματα και τα σχέδια.",
@@ -199,12 +211,17 @@ def clashes(outfit: list[Garment]) -> list[str]:
     return found
 
 
+def _flaw(garment: Garment) -> int:
+    """What speaks against wearing it as it is: damage first, then how likely a stain is."""
+    return DAMAGE_RANK * bool(garment.damage) + STAIN_RANK[garment.stain.level]
+
+
 def _pick(candidates: list[Garment], outfit: list[Garment], occasion: Occasion) -> Garment:
-    """The candidate that fits best next to `outfit`: least stain, fewest clashes, closest formality, not
+    """The candidate that fits best next to `outfit`: least flawed, fewest clashes, closest formality, not
     wrinkled. Ties keep inventory order."""
     return min(
         candidates,
-        key=lambda g: (STAIN_RANK[g.stain.level], len(clashes([*outfit, g])), mismatch(g, occasion), _wrinkled(g)),
+        key=lambda g: (_flaw(g), len(clashes([*outfit, g])), mismatch(g, occasion), _wrinkled(g)),
     )
 
 
@@ -227,7 +244,7 @@ def _complete(outfit: list[Garment], inventory: Inventory, occasion: Occasion) -
 
 
 def _unclash(outfit: list[Garment], inventory: Inventory, occasion: Occasion) -> tuple[list[Garment], bool]:
-    """Swaps garments for others of the same category, never more stained, while that removes a clash."""
+    """Swaps garments for others of the same category, never more flawed, while that removes a clash."""
     repaired = False
     while clashes(outfit):
         best: tuple[tuple, list[Garment]] | None = None
@@ -235,10 +252,10 @@ def _unclash(outfit: list[Garment], inventory: Inventory, occasion: Occasion) ->
             for other in inventory.items:
                 if other.category != garment.category or other in outfit:
                     continue
-                if STAIN_RANK[other.stain.level] > STAIN_RANK[garment.stain.level]:
+                if _flaw(other) > _flaw(garment):
                     continue
                 trial = [*outfit[:i], other, *outfit[i + 1 :]]
-                key = (len(clashes(trial)), STAIN_RANK[other.stain.level], mismatch(other, occasion), _wrinkled(other))
+                key = (len(clashes(trial)), _flaw(other), mismatch(other, occasion), _wrinkled(other))
                 if key[0] < len(clashes(outfit)) and (best is None or key < best[0]):
                     best = (key, trial)
         if best is None:
@@ -258,8 +275,21 @@ def stain_warning(garment: Garment, lang: Lang) -> str:
     return f"Note: {'a stain' if likely else 'a possible stain'} {on} {garment.color} item{where}."
 
 
-def _finish(outfit: list[Garment], rationale: str, lang: Lang) -> Recommendation:
-    warnings = [stain_warning(g, lang) for g in outfit if g.stain.level != StainLevel.NONE]
+def damage_warning(garment: Garment, lang: Lang, *, left_out: bool = False) -> str:
+    """Said for a damaged garment in the outfit (there was no other of its kind), or one left out of it."""
+    if lang == "el":
+        if left_out:
+            return f"Άφησα έξω το ρούχο χρώματος {garment.color}: έχει {garment.damage}."
+        return f"Προσοχή, το ρούχο χρώματος {garment.color} έχει {garment.damage}."
+    if left_out:
+        return f"I left out the {garment.color} item: it has {garment.damage}."
+    return f"Note: the {garment.color} item has {garment.damage}."
+
+
+def _finish(outfit: list[Garment], rationale: str, lang: Lang, left_out: tuple[Garment, ...] = ()) -> Recommendation:
+    warnings = [damage_warning(g, lang, left_out=True) for g in left_out]
+    warnings += [damage_warning(g, lang) for g in outfit if g.damage]
+    warnings += [stain_warning(g, lang) for g in outfit if g.stain.level != StainLevel.NONE]
     warnings += [CLASH_WARNINGS[kind][lang] for kind in clashes(outfit)]
     return Recommendation(outfit=[g.id for g in outfit], rationale=rationale, warnings=warnings)
 
@@ -278,23 +308,29 @@ def enforce(
             continue  # one garment per category
         free = [g for g in usable.items if g.category == garment.category and g is not garment and g not in outfit]
         choice = garment
-        cleaner = [g for g in free if STAIN_RANK[g.stain.level] < STAIN_RANK[garment.stain.level]]
-        if cleaner:
-            twins = [g for g in cleaner if _twins(g, garment)]
-            choice = twins[0] if twins else _pick(cleaner, outfit, occasion)
-            reason = reason or ("twin_stain" if twins else "other_stain")
+        better = [g for g in free if _flaw(g) < _flaw(garment)]
+        if better:
+            twins = [g for g in better if _twins(g, garment)]
+            choice = twins[0] if twins else _pick(better, outfit, occasion)
+            flaw = "damage" if garment.damage else "stain"
+            reason = reason or (f"twin_{flaw}" if twins else f"other_{flaw}")
         elif _wrinkled(garment):
-            smooth = [g for g in free if _twins(g, garment) and not _wrinkled(g) and g.stain == garment.stain]
+            smooth = [
+                g for g in free if _twins(g, garment) and not _wrinkled(g) and g.stain == garment.stain and not g.damage
+            ]
             choice = smooth[0] if smooth else garment
         outfit.append(choice)
     outfit, repaired = _unclash(_complete(outfit, usable, occasion), usable, occasion)
+    # No outfit needs an accessory, socks or tights: a damaged one stays out rather than go out with a hole.
+    left_out = tuple(g for g in outfit if g.damage and g.category in ACCESSORIES)
+    outfit = [g for g in outfit if g not in left_out]
     if not outfit:
         return rules_outfit(inventory, lang, occasion)  # nothing the model chose can go out
     if left_home and reason is None:
         reason = "home_only"
     if repaired and reason is None:
         reason = "clash"
-    return _finish(outfit, RATIONALES[reason][lang] if reason else rationale, lang)
+    return _finish(outfit, RATIONALES[reason][lang] if reason else rationale, lang, left_out)
 
 
 def rules_outfit(inventory: Inventory, lang: Lang, occasion: Occasion) -> Recommendation:
@@ -318,7 +354,7 @@ def rules_outfit(inventory: Inventory, lang: Lang, occasion: Occasion) -> Recomm
     outfit = min(
         bases,
         key=lambda o: (
-            sum(STAIN_RANK[g.stain.level] for g in o),
+            sum(_flaw(g) for g in o),
             len(clashes(o)),
             sum(mismatch(g, occasion) for g in o),
             sum(_wrinkled(g) for g in o),

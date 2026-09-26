@@ -127,7 +127,12 @@ export const en: Messages = {
   },
   garmentShort: (category, color, name) => capitalize(`${color} ${noun({ category, name }).bare}`),
   garmentFull: (chip) => {
-    const marks = [chip.inOutfit && 'in the outfit', chip.current && 'the one we are finding', chip.stained && 'may have a stain'];
+    const marks = [
+      chip.inOutfit && 'in the outfit',
+      chip.current && 'the one we are finding',
+      chip.damaged && 'is damaged',
+      chip.stained && 'may have a stain',
+    ];
     const name = `${capitalize(garmentName(chip.number))}: the ${chip.color} ${noun(chip).bare}`;
     return `${[name, ...marks.filter(Boolean)].join(', ')}.`;
   },
@@ -200,7 +205,10 @@ export const en: Messages = {
   stillWorking: 'Still working, one moment.',
   noClothes: 'I do not see any clothes. Lay them under the phone and tap again.',
   inventoryIntro: 'Here they are one by one.',
-  inventoryItem: (item, n) => `${capitalize(garmentName(n))}: ${named(item)}, ${ZONES[item.zone]}.`,
+  inventoryItem: (item, n) => {
+    const where = `${capitalize(garmentName(n))}: ${named(item)}, ${ZONES[item.zone]}.`;
+    return item.damage ? `${where} It has ${item.damage}, so better not wear it.` : where;
+  },
   frameIssues: {
     cut_off_left: 'Note: an item is cut off on the left.',
     cut_off_right: 'Note: an item is cut off on the right.',

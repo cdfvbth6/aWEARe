@@ -222,3 +222,8 @@ updated if shapes changed.
 - 2026-09-26: Gemini judges the whole photo on its own; MediaPipe is only extra protection, at the owner's
   request. Its marks come after the model's own judgment, as a last check, and a very sure mark on a garment the
   model called unstained makes it "πιθανός λεκές", never more. [PROVISIONAL]
+- 2026-09-26: contract v0.23 (after v0.22's stain marks), holes and tears, since a sock with a hole went unnoticed in the team's test:
+  `Garment.damage` says what and where ("τρύπα στη φτέρνα"), the list says it at once with "better not wear it",
+  and the stylist rules put damage before any stain: a damaged garment gives way to an undamaged one of its kind,
+  a damaged accessory, pair of socks or tights stays out, said so, and a main garment with no other stays with a
+  warning. [PROVISIONAL]

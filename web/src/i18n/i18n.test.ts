@@ -35,6 +35,18 @@ describe('inventory, one by one', () => {
     expect(el.garmentShort('other', 'χρυσό', 'ρολόι')).toBe('Ρολόι χρυσό');
     expect(en.liveGarments([{ number: 1, category: 'other', name: 'watch', color: 'gold' }])).toBe('Item one, the gold watch.');
   });
+
+  it('says a hole or a tear plainly, with the pronoun of the garment, and not to wear it', () => {
+    const holed = garment('g1', 'socks', 'λευκές', { damage: 'τρύπα στη φτέρνα' });
+    expect(el.inventoryItem(holed, 2)).toBe(
+      'Ρούχο δύο: κάλτσες λευκές, στο κέντρο. Έχει τρύπα στη φτέρνα, οπότε καλύτερα να μην τις φορέσεις.',
+    );
+    const torn = garment('g2', 'shirt', 'γαλάζιο', { damage: 'σκίσιμο στον αγκώνα' });
+    expect(el.inventoryItem(torn, 1)).toContain('καλύτερα να μην το φορέσεις.');
+    expect(en.inventoryItem({ ...holed, color: 'white', damage: 'a hole at the heel' }, 2)).toContain(
+      'It has a hole at the heel, so better not wear it.',
+    );
+  });
 });
 
 describe('locateItem', () => {
@@ -157,7 +169,16 @@ describe('stain on the back', () => {
 });
 
 describe('for screen readers', () => {
-  const chip = { number: 2, category: 'shirt', color: 'γαλάζιο', family: 'blue', inOutfit: true, current: true, stained: true } as const;
+  const chip = {
+    number: 2,
+    category: 'shirt',
+    color: 'γαλάζιο',
+    family: 'blue',
+    inOutfit: true,
+    current: true,
+    damaged: false,
+    stained: true,
+  } as const;
 
   it('says a garment with its number and every mark the screen shows, never by colour alone', () => {
     expect(el.garmentFull(chip)).toBe('Ρούχο δύο: πουκάμισο γαλάζιο, στο σύνολο, αυτό ψάχνουμε τώρα, ίσως έχει λεκέ.');
@@ -167,6 +188,9 @@ describe('for screen readers', () => {
     );
     const watch = { ...chip, category: 'other', name: 'ρολόι', color: 'χρυσό', inOutfit: false, current: false } as const;
     expect(el.garmentFull(watch)).toBe('Ρούχο δύο: ρολόι χρυσό, ίσως έχει λεκέ.');
+    expect(el.garmentFull({ ...chip, inOutfit: false, current: false, damaged: true, stained: false })).toBe(
+      'Ρούχο δύο: πουκάμισο γαλάζιο, έχει φθορά.',
+    );
   });
 
   it('says the step as text, and the start label is the words shown (WCAG 2.5.3)', () => {

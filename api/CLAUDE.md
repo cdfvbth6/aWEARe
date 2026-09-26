@@ -1,6 +1,6 @@
 # Backend & privacy (D)
 
-## Contract v0.22 (`models.py`, the only definition of every shape)
+## Contract v0.23 (`models.py`, the only definition of every shape)
 - A garment has `category` (28 kinds, with `sleepwear`, `socks`, `underwear`, `swimwear` and accessories), a `name` only
   for `other` ("γυαλιά ηλίου", in the analysis, the live view and the scan memory), `formality` 1 to 5 (how dressy) and
   `wear`: the kinds of occasion it suits (home, sport, casual, work, evening, formal), from the model; empty
@@ -39,6 +39,9 @@
   `lang`, e.g. "σκούρο μπλε", never "navy blue".
 - The backend numbers garments with `assign_ids()` in reading order; ids from the model are ignored.
 - `Garment.condition`: codes (`wrinkled`, `inside_out`), only what is clearly visible. Spoken in LOCATE.
+- `Garment.damage`: a hole, tear or broken part the model clearly sees, what and where in the request's `lang`
+  ("τρύπα στη φτέρνα"); null when none is visible. Said in the list with "better not wear it"; the stylist
+  never proposes such a garment when another can take its place (`ai/stylist.py`).
 - `Garment.color_family` and `Garment.fabric` (also the texture) are codes for matching outfits in code;
   `color` stays the everyday name that is spoken. An unknown colour family becomes `multi`, a strong one.
 - Step 2 fields still to come (bbox) are added in the PR that uses them.

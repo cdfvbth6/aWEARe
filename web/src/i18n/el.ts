@@ -178,7 +178,12 @@ export const el: Messages = {
   },
   garmentShort: (category, color, name) => capitalize(described({ category, name, color })),
   garmentFull: (chip) => {
-    const marks = [chip.inOutfit && 'στο σύνολο', chip.current && 'αυτό ψάχνουμε τώρα', chip.stained && 'ίσως έχει λεκέ'];
+    const marks = [
+      chip.inOutfit && 'στο σύνολο',
+      chip.current && 'αυτό ψάχνουμε τώρα',
+      chip.damaged && 'έχει φθορά',
+      chip.stained && 'ίσως έχει λεκέ',
+    ];
     return `${[`${capitalize(garmentName(chip.number))}: ${described(chip)}`, ...marks.filter(Boolean)].join(', ')}.`;
   },
   timeoutWarning: 'Η συνεδρία θα κλείσει σε μισό λεπτό, για το απόρρητό σου. Πάτα οπουδήποτε για να συνεχίσουμε.',
@@ -253,7 +258,11 @@ export const el: Messages = {
   stillWorking: 'Δουλεύω ακόμα, περίμενε λίγο.',
   noClothes: 'Δεν βλέπω ρούχα. Άπλωσέ τα κάτω από το κινητό και πάτα ξανά.',
   inventoryIntro: 'Σου τα λέω ένα ένα.',
-  inventoryItem: (item, n) => `${capitalize(garmentName(n))}: ${described(item)}, ${ZONES[item.zone]}.`,
+  inventoryItem: (item, n) => {
+    const where = `${capitalize(garmentName(n))}: ${described(item)}, ${ZONES[item.zone]}.`;
+    // Said at once and plainly: the user cannot see the hole, and the outfit never picks the garment.
+    return item.damage ? `${where} Έχει ${item.damage}, οπότε καλύτερα να μην ${noun(item).it} φορέσεις.` : where;
+  },
   frameIssues: {
     cut_off_left: 'Προσοχή: ένα ρούχο κόβεται αριστερά.',
     cut_off_right: 'Προσοχή: ένα ρούχο κόβεται δεξιά.',

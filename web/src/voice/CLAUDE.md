@@ -27,7 +27,8 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → FLIP → ANALYZ
   to analyze. "προσπέρασε" analyses the front alone, and the inventory then says honestly that only the
   front was looked at. A stain on the back is said as such, and stain pointing asks to turn the garment over.
 - CONFIRM: the garments one by one in the order of their numbers, each with its number, what it is and where it lies
-  ("Ρούχο ένα: πουκάμισο γαλάζιο, πάνω αριστερά."), never "I see five garments"; "ναι" continues, "όχι"
+  ("Ρούχο ένα: πουκάμισο γαλάζιο, πάνω αριστερά."), and a hole or a tear at once, plainly ("Έχει τρύπα στη
+  φτέρνα, οπότε καλύτερα να μην τις φορέσεις."), never "I see five garments"; "ναι" continues, "όχι"
   re-captures.
 - Garment numbers: a garment's number is its place in the inventory (the backend's reading order), the same
   all session, and said the same way everywhere so the user can keep it in mind: "ρούχο τρία" (live count,

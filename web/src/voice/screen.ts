@@ -47,6 +47,8 @@ export type Chip = {
   family: Garment['color_family'] | null;
   inOutfit: boolean;
   current: boolean;
+  /** A hole or a tear the analysis saw: the list tells the user not to wear it. */
+  damaged: boolean;
   stained: boolean;
 };
 
@@ -65,6 +67,7 @@ export function chips(state: FlowState): Chip[] {
       family: item.color_family,
       inOutfit: outfit.has(item.id),
       current: state.guiding && item.id === state.current,
+      damaged: Boolean(item.damage),
       stained: item.stain.level !== 'none',
     }));
   }
@@ -73,6 +76,7 @@ export function chips(state: FlowState): Chip[] {
     family: null,
     inOutfit: false,
     current: false,
+    damaged: false,
     stained: false,
   }));
 }

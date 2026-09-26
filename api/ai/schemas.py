@@ -150,5 +150,5 @@ def analysis_texts(analysis: LlmAnalysis) -> list[str | None]:
     return [
         text
         for g in analysis.garments
-        for text in (g.name, g.color, g.tactile_cue, g.stain_location, g.stain_kind, g.cleaning_tip)
+        for text in (g.name, g.color, g.tactile_cue, g.damage, g.stain_location, g.stain_kind, g.cleaning_tip)
     ]
