@@ -289,6 +289,7 @@ def test_gemini_gets_frames_first_the_json_schema_and_the_thinking_level(monkeyp
     assert config.system_instruction == "system"
     assert config.response_json_schema == LlmProposal.model_json_schema()
     assert config.thinking_config.thinking_level == types.ThinkingLevel.LOW
+    assert models.sent["contents"][0].media_resolution == llm.DETAIL  # small stains need the detail
 
 
 def test_gemini_is_told_a_deadline_it_accepts_while_we_wait_less(monkeypatch):
@@ -301,8 +302,9 @@ def test_gemini_is_told_a_deadline_it_accepts_while_we_wait_less(monkeypatch):
 
 def test_gemini_live_calls_leave_thinking_to_the_model(monkeypatch):
     models = FakeModels()
-    gemini_call(monkeypatch, models, effort=None)
+    gemini_call(monkeypatch, models, effort=None, images=[("image/jpeg", JPEG)])
     assert models.sent["config"].thinking_config is None
+    assert models.sent["contents"][0].media_resolution is None  # the small live frame stays fast
 
 
 def test_every_output_schema_is_accepted_by_the_sdk():
@@ -340,7 +342,6 @@ def test_gemini_refusal_logs_only_its_status(monkeypatch, caplog):
 
     secret = "user text that must never reach the logs"
     error = errors.APIError(404, {"error": {"message": secret, "status": "NOT_FOUND"}})
-    monkeypatch.setattr(llm, "PROVIDER", "gemini")
     monkeypatch.setattr(llm, "_gemini_client", type("Client", (), {"models": FakeModels(error=error)})())
     with caplog.at_level("INFO"), pytest.raises(AiError):
         llm.complete(system="s", prompt="p", output=LlmProposal, effort="low", model="some-model")
@@ -417,141 +418,73 @@ def test_the_first_attempt_leaves_time_for_the_fallback_after_a_short_wait(monke
     assert waits == [llm.BACKOFF_S]
 
 
-class FakeMessages:
-    """Stands in for anthropic's client.messages: records the call, answers or raises."""
-
-    def __init__(self, parsed=None, stop="end_turn", error=None):
-        self.parsed, self.stop, self.error, self.sent = parsed, stop, error, {}
-
-    def parse(self, **kwargs):
-        self.sent.update(kwargs)
-        if self.error:
-            raise self.error
-        return type("Message", (), {"stop_reason": self.stop, "parsed_output": self.parsed})()
-
-    def create(self, **kwargs):
-        return self.parse(**kwargs)
+def test_the_defaults_are_the_newest_flash_the_previous_one_and_the_fast_lite(monkeypatch):
+    assert (llm.MODEL, llm.FALLBACK_MODEL, llm.LIVE_MODEL) == ("gemini-3.8-flash", "gemini-3.7-flash", "gemini-3.5-flash-lite")
 
 
-def anthropic_call(monkeypatch, messages: FakeMessages, model="claude-haiku-4-5", effort="low", images=()):
-    monkeypatch.setattr(llm, "_anthropic_client", type("Client", (), {"messages": messages})())
-    return llm._call_anthropic("system", "prompt", LlmProposal, model, effort, images, 5.0)
-
-
-def test_haiku_gets_frames_first_the_pydantic_output_and_no_effort(monkeypatch):
-    answer = LlmProposal(outfit=["g1"], rationale="Ταιριάζει.")
-    messages = FakeMessages(parsed=answer)
-    assert anthropic_call(monkeypatch, messages, images=[("image/jpeg", JPEG)]) == answer
-    sent = messages.sent
-    assert sent["model"] == "claude-haiku-4-5" and sent["output_format"] is LlmProposal and sent["timeout"] == 5.0
-    assert [block["type"] for block in sent["messages"][0]["content"]] == ["image", "text"]
-    assert "thinking" not in sent and "output_config" not in sent  # Haiku would reject them
-    anthropic_call(monkeypatch, messages, model="claude-sonnet-5")
-    assert messages.sent["output_config"] == {"effort": "low"}
-
-
-def _status_error(status: int, message: str = "x"):
-    import anthropic
-
-    request = httpx.Request("POST", "https://api.anthropic.com/v1/messages")
-    response = httpx.Response(status, request=request)
-    body = {"type": "error", "error": {"type": "invalid_request_error", "message": message}}
-    return anthropic.APIStatusError(message, response=response, body=body)
-
-
-@pytest.mark.parametrize(
-    ("status", "code"),
-    [(529, ErrorCode.UPSTREAM_UNAVAILABLE), (429, ErrorCode.UPSTREAM_UNAVAILABLE), (401, ErrorCode.LLM_FAILED)],
-)
-def test_anthropic_errors_map_to_codes(monkeypatch, status, code):
+def test_a_missing_gemini_key_is_a_clear_failure(monkeypatch):
+    monkeypatch.setattr(llm, "_gemini_client", None)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     with pytest.raises(AiError) as caught:
-        anthropic_call(monkeypatch, FakeMessages(error=_status_error(status)))
-    assert caught.value.code == code
-    assert caught.value.upstream.startswith(str(status))
+        llm._call_gemini("system", "prompt", LlmProposal, "some-model", None, (), 5.0)
+    assert (caught.value.code, caught.value.upstream) == (ErrorCode.LLM_FAILED, "no GEMINI_API_KEY")
 
 
-def test_anthropic_refusal_and_cut_answers(monkeypatch):
-    with pytest.raises(AiError) as caught:
-        anthropic_call(monkeypatch, FakeMessages(stop="refusal"))
-    assert caught.value.code == ErrorCode.LLM_FAILED
-    with pytest.raises(llm.InvalidOutput):
-        anthropic_call(monkeypatch, FakeMessages(stop="max_tokens"))
+def _api_error(code: int, message: str = "x"):
+    from google.genai import errors
 
-
-def test_the_provider_defaults_to_sonnet_with_haiku_for_live_and_fallback():
-    assert llm.DEFAULTS["anthropic"] == ("claude-sonnet-5", "claude-haiku-4-5-20251001", "claude-haiku-4-5-20251001")
-
-
-def test_a_missing_anthropic_key_is_a_clear_failure(monkeypatch):
-    monkeypatch.setattr(llm, "_anthropic_client", None)
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-    with pytest.raises(AiError) as caught:
-        llm._call_anthropic("system", "prompt", LlmProposal, "claude-haiku-4-5", None, (), 5.0)
-    assert (caught.value.code, caught.value.upstream) == (ErrorCode.LLM_FAILED, "no ANTHROPIC_API_KEY")
+    return errors.APIError(code, {"error": {"message": message}})
 
 
 @pytest.mark.parametrize(
     ("error", "status"),
     [
         (None, "ok"),
-        (_status_error(401, "invalid x-api-key"), "invalid_key"),
-        (_status_error(400, "Your credit balance is too low to access the Anthropic API."), "no_credits"),
-        (_status_error(404, "model: claude-haiku-x"), "model_not_found"),
-        (_status_error(529, "Overloaded"), "busy"),
-        (_status_error(400, "messages: something else"), "bad_request"),
+        (_api_error(400, "API key not valid. Please pass a valid API key."), "invalid_key"),
+        (_api_error(403, "This API method requires billing to be enabled."), "no_credits"),
+        (_api_error(403, "Permission denied."), "no_access"),
+        (_api_error(404, "models/gemini-x is not found"), "model_not_found"),
+        (_api_error(503, "The model is overloaded."), "busy"),
+        (_api_error(400, "something else"), "bad_request"),
+        (httpx.ConnectError("offline"), "unreachable"),
     ],
 )
 def test_the_ai_check_names_what_is_wrong(monkeypatch, error, status):
-    monkeypatch.setattr(llm, "PROVIDER", "anthropic")
     monkeypatch.setattr(llm, "_checked", None)
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-api03-a-well-shaped-test-value")
-    monkeypatch.setattr(llm, "_anthropic_client", type("Client", (), {"messages": FakeMessages(error=error)})())
+    monkeypatch.setenv("GEMINI_API_KEY", "AIzaSy-a-well-shaped-test-value")
+    monkeypatch.setattr(llm, "_gemini_client", type("Client", (), {"models": FakeModels(error=error)})())
     assert llm.check_ai() == status
 
 
 def test_the_ai_check_without_a_key_and_its_one_minute_cache(monkeypatch):
-    monkeypatch.setattr(llm, "PROVIDER", "anthropic")
     monkeypatch.setattr(llm, "_checked", None)
-    monkeypatch.setattr(llm, "_anthropic_client", None)
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setattr(llm, "_gemini_client", None)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     assert llm.check_ai() == "no_key"
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "set-now")
+    monkeypatch.setenv("GEMINI_API_KEY", "set-now")
     assert llm.check_ai() == "no_key"  # cached: the public endpoint costs at most a call a minute
-
-
-def test_a_refusal_logs_the_providers_reason_not_the_request(monkeypatch, caplog):
-    error = _status_error(400, "Your credit balance is too low to access the Anthropic API.")
-    monkeypatch.setattr(llm, "PROVIDER", "anthropic")
-    monkeypatch.setattr(llm, "_anthropic_client", type("Client", (), {"messages": FakeMessages(error=error)})())
-    with caplog.at_level("INFO"), pytest.raises(AiError):
-        llm.complete(system="s", prompt="the user's own words", output=LlmProposal, effort=None)
-    assert "400 invalid_request_error: Your credit balance is too low" in caplog.text
-    assert "the user's own words" not in caplog.text
 
 
 @pytest.mark.parametrize(
     ("value", "status"),
     [
-        ('"sk-ant-api03-abcdefghijklmnopqrstuvwxyz"', "malformed_key"),
-        ("ANTHROPIC_API_KEY=sk-ant-api03-abcdefghijklmnopqrstuvwxyz", "malformed_key"),
-        ("sk-ant-api03-abcdefghij\u200bklmnopqrstuvwxyz", "malformed_key"),  # a hidden zero-width space
-        ("  sk-ant-api03-abcdefghijklmnopqrstuvwxyz \n", "ok"),  # spaces around are cut
+        ('"AIzaSyabcdefghijklmnopqrstuvwxyz"', "malformed_key"),
+        ("GEMINI_API_KEY=AIzaSyabcdefghijklmnopqrstuvwxyz", "malformed_key"),
+        ("AIzaSyabcdefghij\u200bklmnopqrstuvwxyz", "malformed_key"),  # a hidden zero-width space
+        ("  AIzaSyabcdefghijklmnopqrstuvwxyz \n", "ok"),  # spaces around are cut
     ],
 )
 def test_a_key_pasted_wrong_is_told_apart_from_a_rejected_one(monkeypatch, value, status):
-    monkeypatch.setattr(llm, "PROVIDER", "anthropic")
     monkeypatch.setattr(llm, "_checked", None)
-    monkeypatch.setattr(llm, "_anthropic_client", type("Client", (), {"messages": FakeMessages()})())
-    monkeypatch.setenv("ANTHROPIC_API_KEY", value)
+    monkeypatch.setattr(llm, "_gemini_client", type("Client", (), {"models": FakeModels()})())
+    monkeypatch.setenv("GEMINI_API_KEY", value)
     assert llm.check_ai() == status
 
 
-def test_the_key_hint_shows_only_what_the_console_shows(monkeypatch):
-    monkeypatch.setattr(llm, "PROVIDER", "anthropic")
-    key = "sk-ant-api03-Ss3" + "x" * 88 + "RQAA"
-    monkeypatch.setenv("ANTHROPIC_API_KEY", key)
-    assert llm.key_hint() == "sk-ant-api03-Ss3...RQAA, 108 characters"
-    monkeypatch.delenv("ANTHROPIC_API_KEY")
+def test_the_key_hint_shows_only_what_ai_studio_shows(monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "AIzaSy" + "x" * 29 + "RQAA")
+    assert llm.key_hint() == "...RQAA, 39 characters"
+    monkeypatch.delenv("GEMINI_API_KEY")
     assert llm.key_hint() is None
 
 

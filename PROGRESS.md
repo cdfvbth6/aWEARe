@@ -15,7 +15,7 @@ so keep it short: history goes to CHANGELOG.md.
 |---|---|---|---|---|
 | A | Voice & UX | Steps 1, 2, 4 built | `main` | Everything in "What is built" below is in main and on Vercel. Next: phone test |
 | B | Camera | Camera preview on screen | `b/camera-preview` | Built, all checks pass (188 api, 234 web tests), not yet seen on a phone. Garment categories merged into main (contract v0.16, with Maria's sleepwear). Camera work (Steps 1, 2) in main. Next: phone test with TalkBack, stain photos |
-| C (same person as A and D, for now) | AI & stylist | Steps 1, 2 built | `main` | Claude Haiku 4.5 by default (Gemini by env), day rules with gaps, outfit harmony, garment condition, stain cell, care plan in main. Next: a real run once the key is in Vercel |
+| C (same person as A and D, for now) | AI & stylist | Steps 1, 2 built | `main` | Gemini 3.8 Flash (paid key), day rules with gaps, outfit harmony, garment condition, stain cell, care plan in main. Next: a real run once the key is in Vercel |
 | D (same person as A) | Backend | Step 4 built | `main` | Contract v0.10 (8 endpoints) in main and on Vercel; `/api/health` names the deployed commit |
 
 ## What is built (2026-09-25, all in `main` and on Vercel)
@@ -132,8 +132,8 @@ volunteer network (Supabase). Needs accounts + DB, so it must be a separate opt-
 from the user's own clothes must never be influenced by sponsored content.
 
 ## Open questions
-- Provider: Claude Haiku 4.5 is the default since 2026-09-25 (`ANTHROPIC_API_KEY` in the Vercel dashboard).
-  Gemini stays as `LLM_PROVIDER=gemini`; its free tier is Unpaid Services, not allowed for EEA users.
+- Provider: Gemini only since 2026-09-26. The key in Vercel must be a paid one (billing on): the free tier is
+  Unpaid Services, which Google may use and which is not allowed for EEA users. Check it at `/api/health?ai=1`.
 - Handwritten notes: "wrinkled / needs ironing" and "inside-out / seams" were read with some doubt, and
   "Μαζί όλα και…" was unreadable. Clarify and fix the Roadmap.
 - A: a tap takes the photo in CAPTURE and moves to the next item in LOCATE, so voice commands there need

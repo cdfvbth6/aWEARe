@@ -47,9 +47,9 @@ def test_health_with_ai_asks_the_provider(client: TestClient, monkeypatch):
     import main
 
     monkeypatch.setattr(main, "check_ai", lambda: "no_credits")
-    monkeypatch.setattr(main, "key_hint", lambda: "sk-ant-api03-Ss3...RQAA, 108 characters")
+    monkeypatch.setattr(main, "key_hint", lambda: "...RQAA, 39 characters")
     body = client.get("/api/health?ai=1").json()
-    assert (body["ai"], body["key"]) == ("no_credits", "sk-ant-api03-Ss3...RQAA, 108 characters")
+    assert (body["ai"], body["key"]) == ("no_credits", "...RQAA, 39 characters")
 
 
 def test_health_names_the_deployed_commit(monkeypatch):

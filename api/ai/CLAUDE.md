@@ -3,18 +3,15 @@
 ## Map
 - `llm.py`: the only way to call a model. `complete()` returns a validated Pydantic object, retries once
   (invalid output or unavailable upstream) inside a 25 s deadline, and raises `AiError(code)`.
-  `LLM_PROVIDER` picks the provider: `anthropic` (default: Claude Sonnet 5 with each call's effort and adaptive
-  thinking, Haiku 4.5 for the live view and as the fallback; key from
-  `ANTHROPIC_API_KEY` (whitespace cut), `messages.parse` with the Pydantic model as `output_format`; a refusal
-  logs the provider's error type and message, never the request; Haiku takes no effort
-  or adaptive thinking, so they are sent only to other models; a missing key is `llm_failed` with a log
-  line) or `gemini` (key from `GEMINI_API_KEY`; the JSON schema goes as `response_json_schema`, since
-  `response_schema` refuses enums of numbers such as formality). Models default per provider
-  (`llm.DEFAULTS`: main, fallback, live) and each can be set by env. `effort=None` is the fast live view.
-  A 429 (free tier quota) or 503 (busy) counts as unavailable: after `BACKOFF_S`, one retry on
-  `LLM_FALLBACK_MODEL` (default `gemini-3.5-flash`), then a typed error. The first attempt leaves
-  `FALLBACK_RESERVE_S` of the deadline for that retry, since a busy model can hang until the deadline. The deadline declared to Gemini is at least 10 s (a shorter one is
-  a 400); how long we wait stays our own.
+  The model is Google Gemini, key from `GEMINI_API_KEY` (whitespace cut; a missing key is `llm_failed` with a
+  log line). Defaults: `gemini-3.8-flash` (`LLM_MODEL`), `gemini-3.7-flash` when it is busy
+  (`LLM_FALLBACK_MODEL`), `gemini-3.5-flash-lite` for the live view (`LLM_LIVE_MODEL`). The JSON schema goes as
+  `response_json_schema`, since `response_schema` refuses enums of numbers such as formality. Every image goes
+  at high media resolution (`llm.DETAIL`), except in the live view (`effort=None`, fast, default resolution).
+  A 429 (quota) or 5xx (busy) counts as unavailable: after `BACKOFF_S`, one retry on the fallback model, then
+  a typed error; the log keeps only the status, never Google's message. The first attempt leaves
+  `FALLBACK_RESERVE_S` of the deadline for that retry, since a busy model can hang until the deadline. The
+  deadline declared to Gemini is at least 10 s (a shorter one is a 400); how long we wait stays our own.
 - `schemas.py`: what the model returns (`LlmAnalysis`, `LlmProposal`), the stain thresholds (defined
   only here), and the Greek-only check for free text.
 - `analyze.py`: video frames of the front, and optionally of the back (garments turned over in place) →

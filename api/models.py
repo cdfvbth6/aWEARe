@@ -579,6 +579,6 @@ class Health(BaseModel):
     ai: AiStatus | None = Field(default=None, description="only with ?ai=1: one tiny model call, cached for a minute")
     key: str | None = Field(
         default=None,
-        description='only with ?ai=1: the key the backend has, masked as the provider console shows it, e.g. '
-        '"sk-ant-api03-Ss3...RQAA, 108 characters"',
+        description='only with ?ai=1: the key the backend has, masked: its last 4 characters, as AI Studio lists '
+        'keys, and its length, e.g. "...RQAA, 39 characters"',
     )
