@@ -233,6 +233,20 @@ def test_live_is_not_retried_past_its_deadline(client, replies, seen):
     assert len(seen) == 1  # a late view is useless: the web client asks again with a new frame
 
 
+def test_the_live_schema_goes_to_gemini_without_the_list_limit_it_refuses():
+    from pydantic import ValidationError
+
+    from models import MAX_SEEN, LiveView
+
+    assert "maxItems" in str(LiveView.model_json_schema())  # the contract keeps its limit
+    sent = llm.gemini_schema(LiveView)
+    assert "maxItems" not in str(sent)
+    assert sent["$defs"]["LiveGarment"] == LiveView.model_json_schema()["$defs"]["LiveGarment"]
+    garment = {"category": "shirt", "color": "λευκό", "zone": "center"}
+    with pytest.raises(ValidationError):  # and the answer is still checked against it
+        LiveView.model_validate({"garments": [garment] * (MAX_SEEN + 1), "frame_issues": []})
+
+
 def test_live_bad_image_never_reaches_the_model(client, replies, seen):
     response = client.post("/api/live", json={"image_b64": "not base64!"})
     assert response.json() == {"code": "bad_image", "retryable": False}

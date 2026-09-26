@@ -46,6 +46,9 @@ _sleep = time.sleep  # replaced in tests
 MAX_TOKENS = 8000
 # Gemini refuses a request whose declared deadline is shorter (400 INVALID_ARGUMENT); ours stays shorter.
 MIN_SERVER_TIMEOUT_S = 10
+# Schema keywords Gemini refuses with 400 INVALID_ARGUMENT: a list's maximum length failed every live view. The
+# answer is still validated against the Pydantic model, so its limits hold.
+REFUSED_SCHEMA_KEYWORDS = {"maxItems"}
 
 
 class AiError(Exception):
@@ -142,6 +145,19 @@ def _http(timeout: float) -> genai_types.HttpOptions:
     )
 
 
+def gemini_schema(output: type[BaseModel]) -> dict:
+    """The JSON schema of `output` as Gemini accepts it: without REFUSED_SCHEMA_KEYWORDS."""
+
+    def accepted(node: object) -> object:
+        if isinstance(node, dict):
+            return {key: accepted(value) for key, value in node.items() if key not in REFUSED_SCHEMA_KEYWORDS}
+        if isinstance(node, list):
+            return [accepted(value) for value in node]
+        return node
+
+    return accepted(output.model_json_schema())
+
+
 def _call_gemini(
     system: str,
     prompt: str,
@@ -170,7 +186,7 @@ def _call_gemini(
                 system_instruction=system,
                 response_mime_type="application/json",
                 # JSON Schema, not response_schema: the latter refuses enums of numbers (formality 1 to 5).
-                response_json_schema=output.model_json_schema(),
+                response_json_schema=gemini_schema(output),
                 thinking_config=thinking,
                 max_output_tokens=MAX_TOKENS,
                 http_options=_http(timeout),
