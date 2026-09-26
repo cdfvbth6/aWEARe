@@ -1,0 +1,92 @@
+GARMENTS (analysis, one frame per scene, 3 garments each)
+  scenes answered        36/36 = 100% [90-100]
+  exact count of 3       36/36 = 100% [90-100]
+  garments found         108/108 = 100% [97-100]; extra garments reported: 0
+  kind right             106/108 = 98% [93-99]
+    dress       10/12 = 83% [55-95]
+    hat         14/14 = 100% [78-100]
+    longsleeve  9/9 = 100% [70-100]
+    outwear     14/14 = 100% [78-100]
+    pants       12/12 = 100% [76-100]
+    shirt       12/12 = 100% [76-100]
+    shoes       7/7 = 100% [65-100]
+    shorts      14/14 = 100% [78-100]
+    skirt       7/7 = 100% [65-100]
+    t-shirt     7/7 = 100% [65-100]
+  zone exactly right     108/108 = 100% [97-100]
+  colour family (plain garments, measured from pixels): exact 23/57 = 40% [29-53], close 33/57 = 58% [45-70]
+  time                   median 7.9 s, slowest 13.7 s
+    wrong kind: dress-6 (dress) called sleepwear
+    wrong kind: dress-6 (dress) called sleepwear
+    colour apart: s00 longsleeve-7: pixels brown, model yellow (μουσταρδί με σκούρο γκρι μανίκια)
+    colour apart: s01 shirt-4: pixels navy, model grey (σκούρο γκρι)
+    colour apart: s02 shorts-6: pixels brown, model grey (γκρι)
+    colour apart: s04 shoes-8: pixels purple, model black (μαύρο)
+    colour apart: s07 shorts-1: pixels brown, model grey (γκρι)
+    colour apart: s08 shirt-6: pixels grey, model green (ανοιχτό πράσινο)
+    colour apart: s08 t-shirt-6: pixels blue, model white (λευκό με πορτοκαλί)
+    colour apart: s08 hat-1: pixels black, model brown (σκούρο καφέ)
+    colour apart: s11 hat-1: pixels black, model brown (σκούρο καφέ)
+    colour apart: s12 skirt-1: pixels black, model brown (σκούρο καφέ)
+    colour apart: s13 shorts-6: pixels brown, model grey (γκρι)
+    colour apart: s14 shorts-8: pixels navy, model grey (σκούρο γκρι)
+    colour apart: s21 hat-4: pixels black, model brown (καφέ)
+    colour apart: s22 shirt-7: pixels grey, model green (χακί)
+    colour apart: s22 shirt-4: pixels navy, model grey (σκούρο γκρι)
+    colour apart: s25 outwear-7: pixels grey, model green (χακί)
+    colour apart: s27 shorts-1: pixels brown, model grey (γκρι)
+    colour apart: s28 t-shirt-6: pixels blue, model white (λευκό με πορτοκαλί λεπτομέρειες)
+    colour apart: s29 shorts-6: pixels brown, model grey (γκρι)
+    colour apart: s30 hat-1: pixels black, model brown (σκούρο καφέ)
+    colour apart: s30 hat-6: pixels black, model brown (σκούρο καφέ)
+    colour apart: s34 shorts-8: pixels navy, model grey (γκρι)
+    colour apart: s34 hat-4: pixels black, model brown (καφέ)
+    colour apart: s35 shirt-7: pixels grey, model green (λαδί)
+
+STAINS (analysis: a stain counts as seen at 'possible' or 'likely')
+  painted stains seen    14/18 = 78% [55-91]
+    size large    5/6 = 83% [44-97]
+    size medium   3/6 = 50% [19-81]
+    size small    6/6 = 100% [61-100]
+    type coffee   3/5 = 60% [23-88]
+    type grease   2/4 = 50% [15-85]
+    type ink      4/4 = 100% [51-100]
+    type wine     5/5 = 100% [57-100]
+    contrast 35-  45 7/10 = 70% [40-89]
+    contrast 45-  60 6/7 = 86% [49-97]
+    contrast 60-up   1/1 = 100% [21-100]
+  said as 'likely'       13 of 18 seen on a found garment
+  false alarms           1/84 = 1% [0-6] of garments with nothing painted
+  AUROC of the raw score 0.89 (painted 18, clean 84)
+HOLES (analysis: damage reported)
+  painted holes seen     1/6 = 17% [3-56]; reported as a stain instead: 0
+  false alarms           0/102 = 0% [0-4] of garments with no hole
+
+LIVE VIEW (640 px frame, the fast model)
+  frames answered        36/36 = 100% [90-100]
+  exact count of 3       36/36 = 100% [90-100]
+  garments found         108/108 = 100% [97-100]
+  kind right when named  103/108 = 95% [90-98]; said by colour only ('other'): 0
+  time                   median 1.6 s, slowest 2.0 s
+
+STAIN POINTING (close-up with the 5 by 5 grid)
+  stain pointed at       14/18 = 78% [55-91]
+  right cell             14/14 = 100% [78-100]; within one cell 14/14 = 100% [78-100]
+  clean close-up, a cell given anyway 1/8 = 12% [2-47]
+  time                   median 3.5 s, slowest 7.8 s
+
+CARE LABELS (printed in words)
+  readable               6/6 = 100% [61-100]
+  symbols right          precision 27/27 = 100% [88-100], recall 27/27 = 100% [88-100]
+  whole label right      6/6 = 100% [61-100]; temperature right 6/6 = 100% [61-100]
+
+WASHING ADVICE (wash group against the garment's colour)
+  wash group fits colour 17/18 = 94% [74-99]
+OUTFIT RULES on real answers
+  runs                                             6
+  unknown id                                       0
+  two of one kind                                  0
+  underwear                                        0
+  stained with a clean one of its kind left out    0
+  latin letters in the rationale                   0
+  empty outfit                                     0

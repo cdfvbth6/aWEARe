@@ -10,11 +10,11 @@ so keep it short: history goes to CHANGELOG.md.
   the Decision log in CLAUDE.md.
 - Every change also gets one line in CHANGELOG.md (use `/progress` in Claude Code).
 
-## Status board (updated 2026-09-25)
+## Status board (updated 2026-09-26)
 | Role | Area | Current task | Branch | State |
 |---|---|---|---|---|
 | A | Voice & UX | Steps 1, 2, 4 built | `main` | Everything in "What is built" below is in main and on Vercel. Next: phone test |
-| B | Camera | Holes and tears (contract v0.22, for A, C, D) | `b/garment-damage` | Built and up to date with main, all checks pass (202 api, 264 web tests), not yet tried with the real model: a sock with a hole passed unnoticed in the team's test. v0.19, sharper frames and washing for stained garments are in main. Next: the sock again, then weather and mood (`b/weather-mood`), phone test with TalkBack |
+| B | Camera | Accuracy experiment written up (for C) | `b/eval-scenes` | Holes and tears (v0.23) and the live view fix are in main. First accuracy run on main's api (`ml/eval_scenes/README.md`): kinds 98%, stains 78% (the misses on grey or shiny fabric), holes 1 in 6, stain cells 14/14, care labels 6/6. Next: holes and stains on grey in the analysis prompt, then the experiment again; weather and mood (`b/weather-mood`); phone test with TalkBack |
 | C (same person as A and D, for now) | AI & stylist | Steps 1, 2 built | `main` | Gemini 3.8 Flash (paid key), day rules with gaps, outfit harmony, garment condition, stain cell, care plan in main. Next: a real run once the key is in Vercel |
 | D (same person as A) | Backend | Step 4 built | `main` | Contract v0.21 (7 endpoints) in main and on Vercel; `/api/health` names the deployed commit |
 
@@ -56,8 +56,8 @@ The whole flow, in the order the user meets it. Not yet ticked in the Roadmap un
 ## Next up (in order, each one unblocks others)
 1. All: test on the phone with TalkBack: the permission dialog, filming, the list, the day's weather, finding
    items, "ετικέτα", "βρες τον λεκέ", "πώς τα πλένω", the call. Then tick.
-2. A, C, D: review and merge `b/garment-categories` (contract v0.15, 22 garment categories), then film
-   sweaters, shorts, coats and accessories in the phone test.
+2. B, C: holes are seen 1 in 6 and stains on grey or shiny fabric are missed (`ml/eval_scenes/README.md`):
+   work on the analysis prompt, run the experiment again and compare the reports.
 3. B, C: label 30 or more close-ups of our own stained (and clean) clothes on the dataset page, run
    `python -m ai.eval_stain` with a real key, and tune the grid, the effort and the moved threshold.
 

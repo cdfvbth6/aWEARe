@@ -98,3 +98,8 @@
   them again with no model call, for a rule change. A new prompt or model needs a new run.
   `eval_occasion_labels.json`: occasions checked photo by photo for the 70 sampled dataset photos, which
   overrule `SUITS` (the dataset's labels are often wrong). Checked by Claude: a teammate should review it.
+
+## Accuracy experiment (`ml/eval_scenes/`, about 116 calls)
+- Every part that depends on the model at once (garments, colours, stains, holes, live view, stain pointing,
+  care labels, washing, outfit rules), on frames of three real garments with stains and holes painted at known
+  places. Its README has the method and the first run's results; run it after a prompt or model change.
