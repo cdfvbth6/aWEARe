@@ -90,6 +90,7 @@ Later Steps list their tools in the Roadmap.
 ## Commands
 ```bash
 python scripts/check.py   # ruff, pytest, tsc, vitest, text rules: must pass before a task is called done
+python scripts/dev.py     # the whole app on this computer (api + web), or double-click start.cmd; --phone for HTTPS on the Wi-Fi
 cd web && npm install && npm run dev
 cd web && npm run dev:phone   # HTTPS on the Wi-Fi (self-signed): open the Network URL on the phone
 cd web && npm run gen:api   # api must be running; regenerates src/api/schema.ts from api/models.py

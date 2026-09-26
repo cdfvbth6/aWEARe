@@ -6,3 +6,4 @@
 *.task binary
 # Append-only log: keep both sides' lines instead of conflicting.
 CHANGELOG.md merge=union
+*.cmd text eol=crlf
