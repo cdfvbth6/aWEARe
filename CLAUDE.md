@@ -64,7 +64,7 @@ api/                  FastAPI, Python 3.11+
   main.py, models.py  routes, Pydantic contract, logs.py             → D
   ai/                 LLM adapter, prompts/, stylist rules, eval.py   → C
 scripts/              check.py, check_file.py, guard_paths.py         → D
-ml/                   stain detector training notebook (Colab)        → B, C
+ml/                   stain detector notebook (Colab), eval_scenes/   → B, C
 ```
 With 3 people: C also owns D's backend, B owns deploy.
 

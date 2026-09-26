@@ -1,0 +1,2405 @@
+{
+ "scenes": [
+  {
+   "id": "s00",
+   "slots": [
+    {
+     "photo": "dress-6",
+     "label": "dress",
+     "box": [
+      130,
+      340,
+      400,
+      400
+     ],
+     "pixel_family": "beige",
+     "plain": false,
+     "flaw": null
+    },
+    {
+     "photo": "dress-3",
+     "label": "dress",
+     "box": [
+      775,
+      200,
+      400,
+      679
+     ],
+     "pixel_family": "beige",
+     "plain": true,
+     "flaw": null
+    },
+    {
+     "photo": "longsleeve-7",
+     "label": "longsleeve",
+     "box": [
+      1420,
+      321,
+      400,
+      438
+     ],
+     "pixel_family": "brown",
+     "plain": true,
+     "flaw": null
+    }
+   ]
+  },
+  {
+   "id": "s01",
+   "slots": [
+    {
+     "photo": "longsleeve-8",
+     "label": "longsleeve",
+     "box": [
+      130,
+      317,
+      400,
+      445
+     ],
+     "pixel_family": "grey",
+     "plain": false,
+     "flaw": {
+      "kind": "hole",
+      "size": 24,
+      "centre": [
+       305,
+       426
+      ],
+      "box": [
+       290,
+       413,
+       321,
+       439
+      ],
+      "contrast": 73.0
+     }
+    },
+    {
+     "photo": "pants-6",
+     "label": "pants",
+     "box": [
+      775,
+      273,
+      400,
+      533
+     ],
+     "pixel_family": "grey",
+     "plain": false,
+     "flaw": null
+    },
+    {
+     "photo": "shirt-4",
+     "label": "shirt",
+     "box": [
+      1420,
+      184,
+      400,
+      711
+     ],
+     "pixel_family": "navy",
+     "plain": true,
+     "flaw": null
+    }
+   ]
+  },
+  {
+   "id": "s02",
+   "slots": [
+    {
+     "photo": "shorts-6",
+     "label": "shorts",
+     "box": [
+      130,
+      340,
+      400,
+      400
+     ],
+     "pixel_family": "brown",
+     "plain": true,
+     "flaw": null
+    },
+    {
+     "photo": "outwear-8",
+     "label": "outwear",
+     "box": [
+      775,
+      184,
+      400,
+      711
+     ],
+     "pixel_family": "navy",
+     "plain": true,
+     "flaw": null
+    },
+    {
+     "photo": "outwear-1",
+     "label": "outwear",
+     "box": [
+      1420,
+      184,
+      400,
+      711
+     ],
+     "pixel_family": "grey",
+     "plain": false,
+     "flaw": {
+      "kind": "stain",
+      "type": "ink",
+      "size": "medium",
+      "centre": [
+       1566,
+       664
+      ],
+      "box": [
+       1542,
+       630,
+       1596,
+       683
+      ],
+      "contrast": 43.3
+     }
+    }
+   ]
+  },
+  {
+   "id": "s03",
+   "slots": [
+    {
+     "photo": "hat-3",
+     "label": "hat",
+     "box": [
+      130,
+      273,
+      400,
+      534
+     ],
+     "pixel_family": "black",
+     "plain": false,
+     "flaw": null
+    },
+    {
+     "photo": "pants-7",
+     "label": "pants",
+     "box": [
+      775,
+      273,
+      400,
+      534
+     ],
+     "pixel_family": "grey",
+     "plain": false,
+     "flaw": null
+    },
+    {
+     "photo": "longsleeve-2",
+     "label": "longsleeve",
+     "box": [
+      1420,
+      338,
+      400,
+      403
+     ],
+     "pixel_family": "purple",
+     "plain": true,
+     "flaw": null
+    }
+   ]
+  },
+  {
+   "id": "s04",
+   "slots": [
+    {
+     "photo": "longsleeve-6",
+     "label": "longsleeve",
+     "box": [
+      130,
+      316,
+      400,
+      448
+     ],
+     "pixel_family": "grey",
+     "plain": false,
+     "flaw": null
+    },
+    {
+     "photo": "shoes-8",
+     "label": "shoes",
+     "box": [
+      775,
+      273,
+      400,
+      533
+     ],
+     "pixel_family": "purple",
+     "plain": true,
+     "flaw": null
+    },
+    {
+     "photo": "longsleeve-3",
+     "label": "longsleeve",
+     "box": [
+      1420,
+      314,
+      400,
+      451
+     ],
+     "pixel_family": "purple",
+     "plain": false,
+     "flaw": null
+    }
+   ]
+  },
+  {
+   "id": "s05",
+   "slots": [
+    {
+     "photo": "hat-6",
+     "label": "hat",
+     "box": [
+      130,
+      326,
+      400,
+      428
+     ],
+     "pixel_family": "black",
+     "plain": true,
+     "flaw": null
+    },
+    {
+     "photo": "hat-5",
+     "label": "hat",
+     "box": [
+      775,
+      273,
+      400,
+      534
+     ],
+     "pixel_family": "blue",
+     "plain": false,
+     "flaw": null
+    },
+    {
+     "photo": "outwear-5",
+     "label": "outwear",
+     "box": [
+      1420,
+      340,
+      400,
+      400
+     ],
+     "pixel_family": "beige",
+     "plain": true,
+     "flaw": {
+      "kind": "stain",
+      "type": "grease",
+      "size": "medium",
+      "centre": [
+       1527,
+       499
+      ],
+      "box": [
+       1499,
+       468,
+       1558,
+       530
+      ],
+      "contrast": 46.8
+     }
+    }
+   ]
+  },
+  {
+   "id": "s06",
+   "slots": [
+    {
+     "photo": "shorts-3",
+     "label": "shorts",
+     "box": [
+      130,
+      273,
+      400,
+      534
+     ],
+     "pixel_family": "beige",
+     "plain": true,
+     "flaw": null
+    },
+    {
+     "photo": "outwear-4",
+     "label": "outwear",
+     "box": [
+      770,
+      340,
+      409,
+      400
+     ],
+     "pixel_family": "grey",
+     "plain": false,
+     "flaw": {
+      "kind": "stain",
+      "type": "coffee",
+      "size": "medium",
+      "centre": [
+       974,
+       536
+      ],
+      "box": [
+       941,
+       504,
+       1004,
+       568
+      ],
+      "contrast": 56.4
+     }
+    },
+    {
+     "photo": "t-shirt-7",
+     "label": "t-shirt",
+     "box": [
+      1420,
+      273,
+      400,
+      533
+     ],
+     "pixel_family": "black",
+     "plain": false,
+     "flaw": null
+    }
+   ]
+  },
+  {
+   "id": "s07",
+   "slots": [
+    {
+     "photo": "dress-7",
+     "label": "dress",
+     "box": [
+      130,
+      184,
+      400,
+      711
+     ],
+     "pixel_family": "navy",
+     "plain": false,
+     "flaw": null
+    },
+    {
+     "photo": "shirt-3",
+     "label": "shirt",
+     "box": [
+      775,
+      307,
+      400,
+      465
+     ],
+     "pixel_family": "brown",
+     "plain": false,
+     "flaw": null
+    },
+    {
+     "photo": "shorts-1",
+     "label": "shorts",
+     "box": [
+      1420,
+      340,
+      400,
+      400
+     ],
+     "pixel_family": "brown",
+     "plain": true,
+     "flaw": null
+    }
+   ]
+  },
+  {
+   "id": "s08",
+   "slots": [
+    {
+     "photo": "shirt-6",
+     "label": "shirt",
+     "box": [
+      130,
+      184,
+      400,
+      711
+     ],
+     "pixel_family": "grey",
+     "plain": true,
+     "flaw": null
+    },
+    {
+     "photo": "t-shirt-6",
+     "label": "t-shirt",
+     "box": [
+      775,
+      273,
+      400,
+      534
+     ],
+     "pixel_family": "blue",
+     "plain": true,
+     "flaw": {
+      "kind": "stain",
+      "type": "wine",
+      "size": "medium",
+      "centre": [
+       1039,
+       616
+      ],
+      "box": [
+       1011,
+       583,
+       1069,
+       642
+      ],
+      "contrast": 61.2
+     }
+    },
+    {
+     "photo": "hat-1",
+     "label": "hat",
+     "box": [
+      1420,
+      273,
+      400,
+      534
+     ],
+     "pixel_family": "black",
+     "plain": true,
+     "flaw": null
+    }
+   ]
+  },
+  {
+   "id": "s09",
+   "slots": [
+    {
+     "photo": "pants-5",
+     "label": "pants",
+     "box": [
+      130,
+      273,
+      400,
+      534
+     ],
+     "pixel_family": "grey",
+     "plain": true,
+     "flaw": {
+      "kind": "stain",
+      "type": "wine",
+      "size": "small",
+      "centre": [
+       318,
+       515
+      ],
+      "box": [
+       304,
+       499,
+       334,
+       530
+      ],
+      "contrast": 40.7
+     }
+    },
+    {
+     "photo": "outwear-3",
+     "label": "outwear",
+     "box": [
+      775,
+      316,
+      400,
+      448
+     ],
+     "pixel_family": "black",
+     "plain": true,
+     "flaw": null
+    },
+    {
+     "photo": "skirt-4",
+     "label": "skirt",
+     "box": [
+      1420,
+      322,
+      400,
+      435
+     ],
+     "pixel_family": "black",
+     "plain": true,
+     "flaw": null
+    }
+   ]
+  },
+  {
+   "id": "s10",
+   "slots": [
+    {
+     "photo": "pants-2",
+     "label": "pants",
+     "box": [
+      130,
+      184,
+      400,
+      711
+     ],
+     "pixel_family": "grey",
+     "plain": false,
+     "flaw": {
+      "kind": "hole",
+      "size": 30,
+      "centre": [
+       282,
+       636
+      ],
+      "box": [
+       258,
+       614,
+       298,
+       653
+      ],
+      "contrast": 96.4
+     }
+    },
+    {
+     "photo": "shoes-3",
+     "label": "shoes",
+     "box": [
+      775,
+      273,
+      400,
+      534
+     ],
+     "pixel_family": "black",
+     "plain": false,
+     "flaw": null
+    },
+    {
+     "photo": "shorts-7",
+     "label": "shorts",
+     "box": [
+      1420,
+      322,
+      400,
+      435
+     ],
+     "pixel_family": "grey",
+     "plain": false,
+     "flaw": null
+    }
+   ]
+  },
+  {
+   "id": "s11",
+   "slots": [
+    {
+     "photo": "hat-1",
+     "label": "hat",
+     "box": [
+      130,
+      273,
+      400,
+      534
+     ],
+     "pixel_family": "black",
+     "plain": true,
+     "flaw": null
+    },
+    {
+     "photo": "shirt-5",
+     "label": "shirt",
+     "box": [
+      775,
+      184,
+      400,
+      711
+     ],
+     "pixel_family": "blue",
+     "plain": true,
+     "flaw": {
+      "kind": "stain",
+      "type": "ink",
+      "size": "large",
+      "centre": [
+       989,
+       661
+      ],
+      "box": [
+       943,
+       622,
+       1025,
+       710
+      ],
+      "contrast": 35.6
+     }
+    },
+    {
+     "photo": "hat-5",
+     "label": "hat",
+     "box": [
+      1420,
+      273,
+      400,
+      534
+     ],
+     "pixel_family": "blue",
+     "plain": false,
+     "flaw": null
+    }
+   ]
+  },
+  {
+   "id": "s12",
+   "slots": [
+    {
+     "photo": "outwear-3",
+     "label": "outwear",
+     "box": [
+      130,
+      316,
+      400,
+      448
+     ],
+     "pixel_family": "black",
+     "plain": true,
+     "flaw": null
+    },
+    {
+     "photo": "skirt-1",
+     "label": "skirt",
+     "box": [
+      775,
+      340,
+      400,
+      400
+     ],
+     "pixel_family": "black",
+     "plain": true,
+     "flaw": null
+    },
+    {
+     "photo": "shirt-1",
+     "label": "shirt",
+     "box": [
+      1420,
+      269,
+      400,
+      541
+     ],
+     "pixel_family": "grey",
+     "plain": false,
+     "flaw": {
+      "kind": "hole",
+      "size": 18,
+      "centre": [
+       1731,
+       426
+      ],
+      "box": [
+       1719,
+       412,
+       1745,
+       435
+      ],
+      "contrast": 36.4
+     }
+    }
+   ]
+  },
+  {
+   "id": "s13",
+   "slots": [
+    {
+     "photo": "shorts-6",
+     "label": "shorts",
+     "box": [
+      130,
+      340,
+      400,
+      400
+     ],
+     "pixel_family": "brown",
+     "plain": true,
+     "flaw": null
+    },
+    {
+     "photo": "pants-4",
+     "label": "pants",
+     "box": [
+      775,
+      273,
+      400,
+      534
+     ],
+     "pixel_family": "grey",
+     "plain": true,
+     "flaw": null
+    },
+    {
+     "photo": "skirt-8",
+     "label": "skirt",
+     "box": [
+      1420,
+      340,
+      400,
+      400
+     ],
+     "pixel_family": "purple",
+     "plain": true,
+     "flaw": null
+    }
+   ]
+  },
+  {
+   "id": "s14",
+   "slots": [
+    {
+     "photo": "t-shirt-2",
+     "label": "t-shirt",
+     "box": [
+      130,
+      340,
+      400,
+      400
+     ],
+     "pixel_family": "brown",
+     "plain": false,
+     "flaw": null
+    },
+    {
+     "photo": "shorts-8",
+     "label": "shorts",
+     "box": [
+      775,
+      184,
+      400,
+      711
+     ],
+     "pixel_family": "navy",
+     "plain": true,
+     "flaw": {
+      "kind": "hole",
+      "size": 18,
+      "centre": [
+       1088,
+       482
+      ],
+      "box": [
+       1074,
+       468,
+       1099,
+       496
+      ],
+      "contrast": 70.8
+     }
+    },
+    {
+     "photo": "t-shirt-7",
+     "label": "t-shirt",
+     "box": [
+      1420,
+      273,
+      400,
+      533
+     ],
+     "pixel_family": "black",
+     "plain": false,
+     "flaw": null
+    }
+   ]
+  },
+  {
+   "id": "s15",
+   "slots": [
+    {
+     "photo": "outwear-1",
+     "label": "outwear",
+     "box": [
+      130,
+      184,
+      400,
+      711
+     ],
+     "pixel_family": "grey",
+     "plain": false,
+     "flaw": {
+      "kind": "stain",
+      "type": "coffee",
+      "size": "medium",
+      "centre": [
+       318,
+       689
+      ],
+      "box": [
+       293,
+       659,
+       344,
+       716
+      ],
+      "contrast": 38.5
+     }
+    },
+    {
+     "photo": "dress-2",
+     "label": "dress",
+     "box": [
+      775,
+      312,
+      400,
+      455
+     ],
+     "pixel_family": "grey",
+     "plain": false,
+     "flaw": null
+    },
+    {
+     "photo": "shoes-5",
+     "label": "shoes",
+     "box": [
+      1420,
+      273,
+      400,
+      533
+     ],
+     "pixel_family": "brown",
+     "plain": false,
+     "flaw": null
+    }
+   ]
+  },
+  {
+   "id": "s16",
+   "slots": [
+    {
+     "photo": "shirt-3",
+     "label": "shirt",
+     "box": [
+      130,
+      307,
+      400,
+      465
+     ],
+     "pixel_family": "brown",
+     "plain": false,
+     "flaw": null
+    },
+    {
+     "photo": "shorts-7",
+     "label": "shorts",
+     "box": [
+      775,
+      322,
+      400,
+      435
+     ],
+     "pixel_family": "grey",
+     "plain": false,
+     "flaw": {
+      "kind": "stain",
+      "type": "ink",
+      "size": "large",
+      "centre": [
+       937,
+       558
+      ],
+      "box": [
+       883,
+       516,
+       985,
+       600
+      ],
+      "contrast": 45.9
+     }
+    },
+    {
+     "photo": "shoes-2",
+     "label": "shoes",
+     "box": [
+      1420,
+      273,
+      400,
+      533
+     ],
+     "pixel_family": "yellow",
+     "plain": false,
+     "flaw": null
+    }
+   ]
+  },
+  {
+   "id": "s17",
+   "slots": [
+    {
+     "photo": "shorts-4",
+     "label": "shorts",
+     "box": [
+      82,
+      340,
+      496,
+      400
+     ],
+     "pixel_family": "black",
+     "plain": false,
+     "flaw": null
+    },
+    {
+     "photo": "outwear-5",
+     "label": "outwear",
+     "box": [
+      775,
+      340,
+      400,
+      400
+     ],
+     "pixel_family": "beige",
+     "plain": true,
+     "flaw": {
+      "kind": "stain",
+      "type": "coffee",
+      "size": "large",
+      "centre": [
+       1046,
+       479
+      ],
+      "box": [
+       990,
+       435,
+       1094,
+       525
+      ],
+      "contrast": 54.4
+     }
+    },
+    {
+     "photo": "shirt-8",
+     "label": "shirt",
+     "box": [
+      1420,
+      184,
+      400,
+      711
+     ],
+     "pixel_family": "purple",
+     "plain": false,
+     "flaw": null
+    }
+   ]
+  },
+  {
+   "id": "s18",
+   "slots": [
+    {
+     "photo": "dress-7",
+     "label": "dress",
+     "box": [
+      130,
+      184,
+      400,
+      711
+     ],
+     "pixel_family": "navy",
+     "plain": false,
+     "flaw": null
+    },
+    {
+     "photo": "pants-3",
+     "label": "pants",
+     "box": [
+      775,
+      273,
+      400,
+      534
+     ],
+     "pixel_family": "grey",
+     "plain": true,
+     "flaw": {
+      "kind": "stain",
+      "type": "wine",
+      "size": "small",
+      "centre": [
+       908,
+       648
+      ],
+      "box": [
+       894,
+       630,
+       925,
+       664
+      ],
+      "contrast": 49.8
+     }
+    },
+    {
+     "photo": "shoes-1",
+     "label": "shoes",
+     "box": [
+      1420,
+      273,
+      400,
+      534
+     ],
+     "pixel_family": "grey",
+     "plain": false,
+     "flaw": null
+    }
+   ]
+  },
+  {
+   "id": "s19",
+   "slots": [
+    {
+     "photo": "pants-6",
+     "label": "pants",
+     "box": [
+      130,
+      273,
+      400,
+      533
+     ],
+     "pixel_family": "grey",
+     "plain": false,
+     "flaw": null
+    },
+    {
+     "photo": "dress-4",
+     "label": "dress",
+     "box": [
+      775,
+      273,
+      400,
+      534
+     ],
+     "pixel_family": "blue",
+     "plain": false,
+     "flaw": null
+    },
+    {
+     "photo": "outwear-4",
+     "label": "outwear",
+     "box": [
+      1415,
+      340,
+      409,
+      400
+     ],
+     "pixel_family": "grey",
+     "plain": false,
+     "flaw": {
+      "kind": "stain",
+      "type": "grease",
+      "size": "medium",
+      "centre": [
+       1594,
+       547
+      ],
+      "box": [
+       1566,
+       519,
+       1621,
+       577
+      ],
+      "contrast": 43.3
+     }
+    }
+   ]
+  },
+  {
+   "id": "s20",
+   "slots": [
+    {
+     "photo": "hat-2",
+     "label": "hat",
+     "box": [
+      130,
+      273,
+      400,
+      534
+     ],
+     "pixel_family": "grey",
+     "plain": false,
+     "flaw": null
+    },
+    {
+     "photo": "shirt-2",
+     "label": "shirt",
+     "box": [
+      775,
+      233,
+      400,
+      613
+     ],
+     "pixel_family": "navy",
+     "plain": false,
+     "flaw": null
+    },
+    {
+     "photo": "skirt-3",
+     "label": "skirt",
+     "box": [
+      1420,
+      184,
+      400,
+      711
+     ],
+     "pixel_family": "blue",
+     "plain": true,
+     "flaw": {
+      "kind": "stain",
+      "type": "grease",
+      "size": "large",
+      "centre": [
+       1640,
+       462
+      ],
+      "box": [
+       1584,
+       408,
+       1686,
+       499
+      ],
+      "contrast": 35.4
+     }
+    }
+   ]
+  },
+  {
+   "id": "s21",
+   "slots": [
+    {
+     "photo": "hat-4",
+     "label": "hat",
+     "box": [
+      130,
+      273,
+      400,
+      534
+     ],
+     "pixel_family": "black",
+     "plain": true,
+     "flaw": null
+    },
+    {
+     "photo": "hat-6",
+     "label": "hat",
+     "box": [
+      775,
+      326,
+      400,
+      428
+     ],
+     "pixel_family": "black",
+     "plain": true,
+     "flaw": null
+    },
+    {
+     "photo": "longsleeve-6",
+     "label": "longsleeve",
+     "box": [
+      1420,
+      316,
+      400,
+      448
+     ],
+     "pixel_family": "grey",
+     "plain": false,
+     "flaw": null
+    }
+   ]
+  },
+  {
+   "id": "s22",
+   "slots": [
+    {
+     "photo": "dress-6",
+     "label": "dress",
+     "box": [
+      130,
+      340,
+      400,
+      400
+     ],
+     "pixel_family": "beige",
+     "plain": false,
+     "flaw": null
+    },
+    {
+     "photo": "shirt-7",
+     "label": "shirt",
+     "box": [
+      775,
+      184,
+      400,
+      711
+     ],
+     "pixel_family": "grey",
+     "plain": true,
+     "flaw": {
+      "kind": "hole",
+      "size": 34,
+      "centre": [
+       857,
+       686
+      ],
+      "box": [
+       833,
+       668,
+       880,
+       709
+      ],
+      "contrast": 75.9
+     }
+    },
+    {
+     "photo": "shirt-4",
+     "label": "shirt",
+     "box": [
+      1420,
+      184,
+      400,
+      711
+     ],
+     "pixel_family": "navy",
+     "plain": true,
+     "flaw": null
+    }
+   ]
+  },
+  {
+   "id": "s23",
+   "slots": [
+    {
+     "photo": "outwear-6",
+     "label": "outwear",
+     "box": [
+      130,
+      273,
+      400,
+      534
+     ],
+     "pixel_family": "blue",
+     "plain": true,
+     "flaw": null
+    },
+    {
+     "photo": "skirt-4",
+     "label": "skirt",
+     "box": [
+      775,
+      322,
+      400,
+      435
+     ],
+     "pixel_family": "black",
+     "plain": true,
+     "flaw": null
+    },
+    {
+     "photo": "shorts-3",
+     "label": "shorts",
+     "box": [
+      1420,
+      273,
+      400,
+      534
+     ],
+     "pixel_family": "beige",
+     "plain": true,
+     "flaw": null
+    }
+   ]
+  },
+  {
+   "id": "s24",
+   "slots": [
+    {
+     "photo": "pants-8",
+     "label": "pants",
+     "box": [
+      130,
+      301,
+      400,
+      477
+     ],
+     "pixel_family": "brown",
+     "plain": false,
+     "flaw": null
+    },
+    {
+     "photo": "dress-5",
+     "label": "dress",
+     "box": [
+      775,
+      273,
+      400,
+      534
+     ],
+     "pixel_family": "blue",
+     "plain": true,
+     "flaw": null
+    },
+    {
+     "photo": "pants-5",
+     "label": "pants",
+     "box": [
+      1420,
+      273,
+      400,
+      534
+     ],
+     "pixel_family": "grey",
+     "plain": true,
+     "flaw": {
+      "kind": "stain",
+      "type": "coffee",
+      "size": "large",
+      "centre": [
+       1701,
+       548
+      ],
+      "box": [
+       1652,
+       495,
+       1755,
+       601
+      ],
+      "contrast": 38.9
+     }
+    }
+   ]
+  },
+  {
+   "id": "s25",
+   "slots": [
+    {
+     "photo": "t-shirt-8",
+     "label": "t-shirt",
+     "box": [
+      130,
+      305,
+      400,
+      469
+     ],
+     "pixel_family": "green",
+     "plain": false,
+     "flaw": null
+    },
+    {
+     "photo": "hat-8",
+     "label": "hat",
+     "box": [
+      775,
+      273,
+      400,
+      534
+     ],
+     "pixel_family": "grey",
+     "plain": false,
+     "flaw": null
+    },
+    {
+     "photo": "outwear-7",
+     "label": "outwear",
+     "box": [
+      1420,
+      184,
+      400,
+      711
+     ],
+     "pixel_family": "grey",
+     "plain": true,
+     "flaw": null
+    }
+   ]
+  },
+  {
+   "id": "s26",
+   "slots": [
+    {
+     "photo": "dress-4",
+     "label": "dress",
+     "box": [
+      130,
+      273,
+      400,
+      534
+     ],
+     "pixel_family": "blue",
+     "plain": false,
+     "flaw": null
+    },
+    {
+     "photo": "outwear-5",
+     "label": "outwear",
+     "box": [
+      775,
+      340,
+      400,
+      400
+     ],
+     "pixel_family": "beige",
+     "plain": true,
+     "flaw": null
+    },
+    {
+     "photo": "shorts-7",
+     "label": "shorts",
+     "box": [
+      1420,
+      322,
+      400,
+      435
+     ],
+     "pixel_family": "grey",
+     "plain": false,
+     "flaw": {
+      "kind": "stain",
+      "type": "wine",
+      "size": "large",
+      "centre": [
+       1556,
+       545
+      ],
+      "box": [
+       1501,
+       499,
+       1604,
+       602
+      ],
+      "contrast": 38.0
+     }
+    }
+   ]
+  },
+  {
+   "id": "s27",
+   "slots": [
+    {
+     "photo": "shorts-1",
+     "label": "shorts",
+     "box": [
+      130,
+      340,
+      400,
+      400
+     ],
+     "pixel_family": "brown",
+     "plain": true,
+     "flaw": {
+      "kind": "stain",
+      "type": "ink",
+      "size": "small",
+      "centre": [
+       437,
+       627
+      ],
+      "box": [
+       416,
+       611,
+       453,
+       645
+      ],
+      "contrast": 44.8
+     }
+    },
+    {
+     "photo": "longsleeve-3",
+     "label": "longsleeve",
+     "box": [
+      775,
+      314,
+      400,
+      451
+     ],
+     "pixel_family": "purple",
+     "plain": false,
+     "flaw": null
+    },
+    {
+     "photo": "shoes-7",
+     "label": "shoes",
+     "box": [
+      1420,
+      273,
+      400,
+      534
+     ],
+     "pixel_family": "beige",
+     "plain": false,
+     "flaw": null
+    }
+   ]
+  },
+  {
+   "id": "s28",
+   "slots": [
+    {
+     "photo": "dress-8",
+     "label": "dress",
+     "box": [
+      130,
+      340,
+      400,
+      400
+     ],
+     "pixel_family": "pink",
+     "plain": false,
+     "flaw": null
+    },
+    {
+     "photo": "t-shirt-6",
+     "label": "t-shirt",
+     "box": [
+      775,
+      273,
+      400,
+      534
+     ],
+     "pixel_family": "blue",
+     "plain": true,
+     "flaw": {
+      "kind": "stain",
+      "type": "grease",
+      "size": "small",
+      "centre": [
+       1081,
+       585
+      ],
+      "box": [
+       1061,
+       565,
+       1101,
+       599
+      ],
+      "contrast": 59.7
+     }
+    },
+    {
+     "photo": "shorts-3",
+     "label": "shorts",
+     "box": [
+      1420,
+      273,
+      400,
+      534
+     ],
+     "pixel_family": "beige",
+     "plain": true,
+     "flaw": null
+    }
+   ]
+  },
+  {
+   "id": "s29",
+   "slots": [
+    {
+     "photo": "outwear-4",
+     "label": "outwear",
+     "box": [
+      125,
+      340,
+      409,
+      400
+     ],
+     "pixel_family": "grey",
+     "plain": false,
+     "flaw": null
+    },
+    {
+     "photo": "outwear-8",
+     "label": "outwear",
+     "box": [
+      775,
+      184,
+      400,
+      711
+     ],
+     "pixel_family": "navy",
+     "plain": true,
+     "flaw": {
+      "kind": "hole",
+      "size": 24,
+      "centre": [
+       971,
+       608
+      ],
+      "box": [
+       952,
+       590,
+       988,
+       624
+      ],
+      "contrast": 103.6
+     }
+    },
+    {
+     "photo": "shorts-6",
+     "label": "shorts",
+     "box": [
+      1420,
+      340,
+      400,
+      400
+     ],
+     "pixel_family": "brown",
+     "plain": true,
+     "flaw": null
+    }
+   ]
+  },
+  {
+   "id": "s30",
+   "slots": [
+    {
+     "photo": "hat-1",
+     "label": "hat",
+     "box": [
+      130,
+      273,
+      400,
+      534
+     ],
+     "pixel_family": "black",
+     "plain": true,
+     "flaw": null
+    },
+    {
+     "photo": "hat-6",
+     "label": "hat",
+     "box": [
+      775,
+      326,
+      400,
+      428
+     ],
+     "pixel_family": "black",
+     "plain": true,
+     "flaw": null
+    },
+    {
+     "photo": "shirt-5",
+     "label": "shirt",
+     "box": [
+      1420,
+      184,
+      400,
+      711
+     ],
+     "pixel_family": "blue",
+     "plain": true,
+     "flaw": {
+      "kind": "stain",
+      "type": "coffee",
+      "size": "small",
+      "centre": [
+       1620,
+       668
+      ],
+      "box": [
+       1602,
+       650,
+       1638,
+       681
+      ],
+      "contrast": 36.7
+     }
+    }
+   ]
+  },
+  {
+   "id": "s31",
+   "slots": [
+    {
+     "photo": "skirt-1",
+     "label": "skirt",
+     "box": [
+      130,
+      340,
+      400,
+      400
+     ],
+     "pixel_family": "black",
+     "plain": true,
+     "flaw": null
+    },
+    {
+     "photo": "dress-6",
+     "label": "dress",
+     "box": [
+      775,
+      340,
+      400,
+      400
+     ],
+     "pixel_family": "beige",
+     "plain": false,
+     "flaw": null
+    },
+    {
+     "photo": "pants-3",
+     "label": "pants",
+     "box": [
+      1420,
+      273,
+      400,
+      534
+     ],
+     "pixel_family": "grey",
+     "plain": true,
+     "flaw": {
+      "kind": "stain",
+      "type": "wine",
+      "size": "small",
+      "centre": [
+       1706,
+       400
+      ],
+      "box": [
+       1690,
+       386,
+       1724,
+       415
+      ],
+      "contrast": 56.7
+     }
+    }
+   ]
+  },
+  {
+   "id": "s32",
+   "slots": [
+    {
+     "photo": "pants-6",
+     "label": "pants",
+     "box": [
+      130,
+      273,
+      400,
+      533
+     ],
+     "pixel_family": "grey",
+     "plain": false,
+     "flaw": null
+    },
+    {
+     "photo": "pants-5",
+     "label": "pants",
+     "box": [
+      775,
+      273,
+      400,
+      534
+     ],
+     "pixel_family": "grey",
+     "plain": true,
+     "flaw": null
+    },
+    {
+     "photo": "shoes-4",
+     "label": "shoes",
+     "box": [
+      1420,
+      273,
+      400,
+      534
+     ],
+     "pixel_family": "brown",
+     "plain": false,
+     "flaw": null
+    }
+   ]
+  },
+  {
+   "id": "s33",
+   "slots": [
+    {
+     "photo": "longsleeve-6",
+     "label": "longsleeve",
+     "box": [
+      130,
+      316,
+      400,
+      448
+     ],
+     "pixel_family": "grey",
+     "plain": false,
+     "flaw": null
+    },
+    {
+     "photo": "hat-8",
+     "label": "hat",
+     "box": [
+      775,
+      273,
+      400,
+      534
+     ],
+     "pixel_family": "grey",
+     "plain": false,
+     "flaw": null
+    },
+    {
+     "photo": "t-shirt-5",
+     "label": "t-shirt",
+     "box": [
+      1420,
+      298,
+      400,
+      484
+     ],
+     "pixel_family": "navy",
+     "plain": true,
+     "flaw": null
+    }
+   ]
+  },
+  {
+   "id": "s34",
+   "slots": [
+    {
+     "photo": "shorts-8",
+     "label": "shorts",
+     "box": [
+      130,
+      184,
+      400,
+      711
+     ],
+     "pixel_family": "navy",
+     "plain": true,
+     "flaw": null
+    },
+    {
+     "photo": "hat-4",
+     "label": "hat",
+     "box": [
+      775,
+      273,
+      400,
+      534
+     ],
+     "pixel_family": "black",
+     "plain": true,
+     "flaw": null
+    },
+    {
+     "photo": "skirt-4",
+     "label": "skirt",
+     "box": [
+      1420,
+      322,
+      400,
+      435
+     ],
+     "pixel_family": "black",
+     "plain": true,
+     "flaw": null
+    }
+   ]
+  },
+  {
+   "id": "s35",
+   "slots": [
+    {
+     "photo": "longsleeve-5",
+     "label": "longsleeve",
+     "box": [
+      130,
+      340,
+      400,
+      400
+     ],
+     "pixel_family": "black",
+     "plain": true,
+     "flaw": null
+    },
+    {
+     "photo": "dress-5",
+     "label": "dress",
+     "box": [
+      775,
+      273,
+      400,
+      534
+     ],
+     "pixel_family": "blue",
+     "plain": true,
+     "flaw": null
+    },
+    {
+     "photo": "shirt-7",
+     "label": "shirt",
+     "box": [
+      1420,
+      184,
+      400,
+      711
+     ],
+     "pixel_family": "grey",
+     "plain": true,
+     "flaw": null
+    }
+   ]
+  }
+ ],
+ "closeups": [
+  {
+   "id": "c00",
+   "scene": "s00",
+   "slot": 2,
+   "label": "longsleeve",
+   "stained": false,
+   "box": null,
+   "type": null,
+   "size": null
+  },
+  {
+   "id": "c01",
+   "scene": "s02",
+   "slot": 2,
+   "label": "outwear",
+   "stained": true,
+   "box": {
+    "x": 0.56875,
+    "y": 0.3888888888888889,
+    "w": 0.11250000000000004,
+    "h": 0.19629629629629625
+   },
+   "type": "ink",
+   "size": "medium"
+  },
+  {
+   "id": "c02",
+   "scene": "s03",
+   "slot": 1,
+   "label": "pants",
+   "stained": false,
+   "box": null,
+   "type": null,
+   "size": null
+  },
+  {
+   "id": "c03",
+   "scene": "s04",
+   "slot": 0,
+   "label": "longsleeve",
+   "stained": false,
+   "box": null,
+   "type": null,
+   "size": null
+  },
+  {
+   "id": "c04",
+   "scene": "s05",
+   "slot": 2,
+   "label": "outwear",
+   "stained": true,
+   "box": {
+    "x": 0.6791666666666667,
+    "y": 0.5888888888888889,
+    "w": 0.12291666666666667,
+    "h": 0.22962962962962963
+   },
+   "type": "grease",
+   "size": "medium"
+  },
+  {
+   "id": "c05",
+   "scene": "s06",
+   "slot": 1,
+   "label": "outwear",
+   "stained": true,
+   "box": {
+    "x": 0.33541666666666664,
+    "y": 0.09259259259259259,
+    "w": 0.13125000000000003,
+    "h": 0.23703703703703702
+   },
+   "type": "coffee",
+   "size": "medium"
+  },
+  {
+   "id": "c06",
+   "scene": "s07",
+   "slot": 2,
+   "label": "shorts",
+   "stained": false,
+   "box": null,
+   "type": null,
+   "size": null
+  },
+  {
+   "id": "c07",
+   "scene": "s08",
+   "slot": 1,
+   "label": "t-shirt",
+   "stained": true,
+   "box": {
+    "x": 0.6020833333333333,
+    "y": 0.6407407407407407,
+    "w": 0.12083333333333335,
+    "h": 0.21851851851851856
+   },
+   "type": "wine",
+   "size": "medium"
+  },
+  {
+   "id": "c08",
+   "scene": "s09",
+   "slot": 0,
+   "label": "pants",
+   "stained": true,
+   "box": {
+    "x": 0.4895833333333333,
+    "y": 0.7148148148148148,
+    "w": 0.06250000000000006,
+    "h": 0.11481481481481481
+   },
+   "type": "wine",
+   "size": "small"
+  },
+  {
+   "id": "c09",
+   "scene": "s11",
+   "slot": 1,
+   "label": "shirt",
+   "stained": true,
+   "box": {
+    "x": 0.26666666666666666,
+    "y": 0.44814814814814813,
+    "w": 0.17083333333333334,
+    "h": 0.3259259259259259
+   },
+   "type": "ink",
+   "size": "large"
+  },
+  {
+   "id": "c10",
+   "scene": "s13",
+   "slot": 0,
+   "label": "shorts",
+   "stained": false,
+   "box": null,
+   "type": null,
+   "size": null
+  },
+  {
+   "id": "c11",
+   "scene": "s15",
+   "slot": 0,
+   "label": "outwear",
+   "stained": true,
+   "box": {
+    "x": 0.5166666666666667,
+    "y": 0.23333333333333334,
+    "w": 0.10624999999999996,
+    "h": 0.21111111111111108
+   },
+   "type": "coffee",
+   "size": "medium"
+  },
+  {
+   "id": "c12",
+   "scene": "s16",
+   "slot": 1,
+   "label": "shorts",
+   "stained": true,
+   "box": {
+    "x": 0.2708333333333333,
+    "y": 0.3333333333333333,
+    "w": 0.21250000000000002,
+    "h": 0.31111111111111117
+   },
+   "type": "ink",
+   "size": "large"
+  },
+  {
+   "id": "c13",
+   "scene": "s17",
+   "slot": 1,
+   "label": "outwear",
+   "stained": true,
+   "box": {
+    "x": 0.15833333333333333,
+    "y": 0.05925925925925926,
+    "w": 0.21666666666666667,
+    "h": 0.33333333333333337
+   },
+   "type": "coffee",
+   "size": "large"
+  },
+  {
+   "id": "c14",
+   "scene": "s18",
+   "slot": 1,
+   "label": "pants",
+   "stained": true,
+   "box": {
+    "x": 0.33541666666666664,
+    "y": 0.4444444444444444,
+    "w": 0.06458333333333338,
+    "h": 0.125925925925926
+   },
+   "type": "wine",
+   "size": "small"
+  },
+  {
+   "id": "c15",
+   "scene": "s19",
+   "slot": 2,
+   "label": "outwear",
+   "stained": true,
+   "box": {
+    "x": 0.5958333333333333,
+    "y": 0.3962962962962963,
+    "w": 0.11458333333333337,
+    "h": 0.21481481481481485
+   },
+   "type": "grease",
+   "size": "medium"
+  },
+  {
+   "id": "c16",
+   "scene": "s20",
+   "slot": 2,
+   "label": "skirt",
+   "stained": true,
+   "box": {
+    "x": 0.3,
+    "y": 0.5666666666666667,
+    "w": 0.21249999999999997,
+    "h": 0.337037037037037
+   },
+   "type": "grease",
+   "size": "large"
+  },
+  {
+   "id": "c17",
+   "scene": "s21",
+   "slot": 2,
+   "label": "longsleeve",
+   "stained": false,
+   "box": null,
+   "type": null,
+   "size": null
+  },
+  {
+   "id": "c18",
+   "scene": "s23",
+   "slot": 0,
+   "label": "outwear",
+   "stained": false,
+   "box": null,
+   "type": null,
+   "size": null
+  },
+  {
+   "id": "c19",
+   "scene": "s24",
+   "slot": 2,
+   "label": "pants",
+   "stained": true,
+   "box": {
+    "x": 0.44166666666666665,
+    "y": 0.22962962962962963,
+    "w": 0.21458333333333335,
+    "h": 0.3925925925925926
+   },
+   "type": "coffee",
+   "size": "large"
+  },
+  {
+   "id": "c20",
+   "scene": "s25",
+   "slot": 0,
+   "label": "t-shirt",
+   "stained": false,
+   "box": null,
+   "type": null,
+   "size": null
+  },
+  {
+   "id": "c21",
+   "scene": "s26",
+   "slot": 2,
+   "label": "shorts",
+   "stained": true,
+   "box": {
+    "x": 0.47708333333333336,
+    "y": 0.40370370370370373,
+    "w": 0.2145833333333333,
+    "h": 0.3814814814814815
+   },
+   "type": "wine",
+   "size": "large"
+  },
+  {
+   "id": "c22",
+   "scene": "s27",
+   "slot": 0,
+   "label": "shorts",
+   "stained": true,
+   "box": {
+    "x": 0.4041666666666667,
+    "y": 0.3888888888888889,
+    "w": 0.07708333333333334,
+    "h": 0.12592592592592594
+   },
+   "type": "ink",
+   "size": "small"
+  },
+  {
+   "id": "c23",
+   "scene": "s28",
+   "slot": 1,
+   "label": "t-shirt",
+   "stained": true,
+   "box": {
+    "x": 0.4270833333333333,
+    "y": 0.4888888888888889,
+    "w": 0.08333333333333331,
+    "h": 0.12592592592592594
+   },
+   "type": "grease",
+   "size": "small"
+  },
+  {
+   "id": "c24",
+   "scene": "s30",
+   "slot": 2,
+   "label": "shirt",
+   "stained": true,
+   "box": {
+    "x": 0.6833333333333333,
+    "y": 0.5296296296296297,
+    "w": 0.07499999999999996,
+    "h": 0.11481481481481481
+   },
+   "type": "coffee",
+   "size": "small"
+  },
+  {
+   "id": "c25",
+   "scene": "s31",
+   "slot": 2,
+   "label": "pants",
+   "stained": true,
+   "box": {
+    "x": 0.5208333333333334,
+    "y": 0.34814814814814815,
+    "w": 0.0708333333333333,
+    "h": 0.1074074074074074
+   },
+   "type": "wine",
+   "size": "small"
+  }
+ ],
+ "labels": [
+  {
+   "id": "l0",
+   "lines": [
+    "100% COTTON",
+    "MACHINE WASH 30\u00b0C",
+    "DO NOT BLEACH",
+    "TUMBLE DRY LOW",
+    "IRON LOW",
+    "DO NOT DRY CLEAN"
+   ],
+   "symbols": [
+    "machine_wash",
+    "no_bleach",
+    "tumble_dry_low",
+    "iron_low",
+    "do_not_dry_clean"
+   ],
+   "temp": 30
+  },
+  {
+   "id": "l1",
+   "lines": [
+    "80% WOOL 20% NYLON",
+    "HAND WASH 30\u00b0C",
+    "DO NOT BLEACH",
+    "DO NOT TUMBLE DRY",
+    "DRY FLAT",
+    "IRON LOW"
+   ],
+   "symbols": [
+    "hand_wash",
+    "no_bleach",
+    "do_not_tumble_dry",
+    "dry_flat",
+    "iron_low"
+   ],
+   "temp": 30
+  },
+  {
+   "id": "l2",
+   "lines": [
+    "100% POLYESTER",
+    "MACHINE WASH 40\u00b0C",
+    "DO NOT BLEACH",
+    "LINE DRY",
+    "DO NOT IRON"
+   ],
+   "symbols": [
+    "machine_wash",
+    "no_bleach",
+    "line_dry",
+    "do_not_iron"
+   ],
+   "temp": 40
+  },
+  {
+   "id": "l3",
+   "lines": [
+    "100% SILK",
+    "DO NOT WASH",
+    "DRY CLEAN ONLY",
+    "DO NOT BLEACH",
+    "DO NOT TUMBLE DRY",
+    "IRON LOW"
+   ],
+   "symbols": [
+    "do_not_wash",
+    "dry_clean",
+    "no_bleach",
+    "do_not_tumble_dry",
+    "iron_low"
+   ],
+   "temp": null
+  },
+  {
+   "id": "l4",
+   "lines": [
+    "100% COTTON",
+    "MACHINE WASH 60\u00b0C",
+    "BLEACH ALLOWED",
+    "TUMBLE DRY NORMAL",
+    "IRON HIGH"
+   ],
+   "symbols": [
+    "machine_wash",
+    "bleach_ok",
+    "tumble_dry_normal",
+    "iron_high"
+   ],
+   "temp": 60
+  },
+  {
+   "id": "l5",
+   "lines": [
+    "98% COTTON 2% ELASTANE",
+    "WASH INSIDE OUT",
+    "MACHINE WASH 30\u00b0C",
+    "DO NOT BLEACH",
+    "IRON MEDIUM",
+    "DO NOT DRY CLEAN"
+   ],
+   "symbols": [
+    "machine_wash",
+    "no_bleach",
+    "iron_medium",
+    "do_not_dry_clean"
+   ],
+   "temp": 30
+  }
+ ]
+}

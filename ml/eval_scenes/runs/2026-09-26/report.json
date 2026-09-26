@@ -1,0 +1,111 @@
+{
+ "garments": {
+  "found": [
+   108,
+   108
+  ],
+  "kind": [
+   106,
+   108
+  ],
+  "exact_count": [
+   36,
+   36
+  ],
+  "zone": [
+   108,
+   108
+  ],
+  "colour_near": [
+   33,
+   57
+  ],
+  "extras": 0
+ },
+ "stains": {
+  "seen": [
+   14,
+   18
+  ],
+  "false_alarms": [
+   1,
+   84
+  ],
+  "auroc": 0.8869047619047619
+ },
+ "holes": {
+  "seen": [
+   1,
+   6
+  ],
+  "false_alarms": [
+   0,
+   102
+  ]
+ },
+ "live": {
+  "answered": [
+   36,
+   36
+  ],
+  "kind": [
+   103,
+   108
+  ],
+  "found": [
+   108,
+   108
+  ]
+ },
+ "pointing": {
+  "pointed": [
+   14,
+   18
+  ],
+  "hit": [
+   14,
+   14
+  ],
+  "near": [
+   14,
+   14
+  ],
+  "false_alarms": [
+   1,
+   8
+  ]
+ },
+ "labels": {
+  "precision": [
+   27,
+   27
+  ],
+  "recall": [
+   27,
+   27
+  ],
+  "exact": [
+   6,
+   6
+  ],
+  "temperature": [
+   6,
+   6
+  ]
+ },
+ "care": {
+  "wash_group": [
+   17,
+   18
+  ]
+ },
+ "outfit_rules": {
+  "runs": 6,
+  "unknown id": 0,
+  "two of one kind": 0,
+  "underwear": 0,
+  "stained with a clean one of its kind left out": 0,
+  "latin letters in the rationale": 0,
+  "empty outfit": 0
+ }
+}

@@ -14,7 +14,7 @@ so keep it short: history goes to CHANGELOG.md.
 | Role | Area | Current task | Branch | State |
 |---|---|---|---|---|
 | A | Voice & UX | Steps 1, 2 built | `main` | Everything in "What is built" below is in main and on Vercel. Next: phone test with TalkBack |
-| B | Camera | Holes and tears (contract v0.23, for A, C, D) | `main` | In main, not yet tried with the real model: a sock with a hole passed unnoticed in the team's test. Next: the sock again, then weather and mood (`b/weather-mood`), phone test with TalkBack |
+| B | Camera | Accuracy experiment written up (for C) | `b/eval-scenes` | Holes and tears (v0.23) and the live view fix are in main. First accuracy run on main's api (`ml/eval_scenes/README.md`): kinds 98%, stains 78% (the misses on grey or shiny fabric), holes 1 in 6, stain cells 14/14, care labels 6/6. Next: holes and stains on grey in the analysis prompt, then the experiment again; weather and mood (`b/weather-mood`); phone test with TalkBack |
 | C (same person as A and D, for now) | AI & stylist | Steps 1, 2 built | `main` | Gemini 3.8 Flash (paid key, in Vercel and `start.cmd`), garments told apart by their parts, stains, holes, ironing, outfit rules. Next: our own photos of stained and creased clothes, `eval.py` and `eval_stain` |
 | D (same person as A) | Backend | Step 1 built | `main` | Contract v0.23 (7 endpoints) in main and on Vercel (only `main` deploys); `start.cmd` for the computer |
 
