@@ -89,3 +89,21 @@ def test_the_checked_labels_use_known_occasions():
 
     labels = json.loads(ev.CHECKED.read_text(encoding="utf-8"))
     assert all(occasions and set(occasions) <= set(ev.OCCASIONS) for occasions in labels.values())
+
+
+def test_auroc_by_ranks_matches_counting_every_pair():
+    import random
+
+    rng = random.Random(1)
+    pos, neg = [rng.randint(-5, 0) for _ in range(40)], [rng.randint(-8, -2) for _ in range(50)]
+    counted = sum((p > n) + 0.5 * (p == n) for p in pos for n in neg) / (len(pos) * len(neg))
+    assert math.isclose(ev.auroc(pos, neg), counted)
+
+
+def test_the_overall_auroc_pools_every_garment_and_occasion_with_an_interval():
+    photos = [ev.Photo(ev.Path(f"{i}.jpg"), occasions) for i, occasions in
+              enumerate([["σπίτι"], ["καφές", "δουλειά"], ["δουλειά", "γάμος"], ["σπίτι", "καφές", "γυμναστήριο"]])]
+    garments = [garment("sleepwear", 1), garment("shirt", 3), garment("jacket", 4), garment("tshirt", 2)]
+    metrics = ev.score(photos, garments)
+    assert 0.5 < metrics["auroc_all"] <= 1.0
+    assert metrics["auroc_all_low"] <= metrics["auroc_all"] <= metrics["auroc_all_high"]

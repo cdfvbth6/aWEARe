@@ -72,7 +72,8 @@
   `eval_runs.csv`. Run it after every prompt, threshold, effort or model change; it also settles B's
   image constants.
 - `python -m ai.eval_occasion --dataset DIR --per-label 20` (costs API calls, one per photo): which garment
-  suits which occasion, as AUROC per occasion, plus `home_leak` (clothes for home that would go out) and
+  suits which occasion, as AUROC per occasion, the overall AUROC over every garment and occasion together
+  (`auroc_all`, with a 95% bootstrap interval over the photos), plus `home_leak` (clothes for home that would go out) and
   `kept_home`. Photos: ours in `api/tests/fixtures/occasion/` (occasions per photo in `labels.json`) and,
   outside the repo, the Clothing dataset (CC0), whose labels map to occasions in `SUITS` [PROVISIONAL].
   The score is the stylist's own (`mismatch`, `wearable`), so a rule change is measured too. It prints the
