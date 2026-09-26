@@ -1,29 +1,45 @@
 import { useEffect, useRef } from 'react';
 import { strings, type Lang } from '../i18n';
 import type { VoiceDeps } from './deps';
+import { ReaderView } from './ReaderView';
 import { modeOf } from './screen';
 import { Stage } from './Stage';
 import { useVoiceFlow } from './useVoiceFlow';
 import './VoiceScreen.css';
 
 export const LONG_PRESS_MS = 600;
-type Props = { deps: VoiceDeps; lang: Lang };
+type Props = { deps: VoiceDeps; lang: Lang; reader: boolean };
+
+const isActivation = (key: string) => key === 'Enter' || key === ' ';
 
 /**
- * One full-screen button: tap = the action of the current step, press and hold = speak a command. Over it, for
- * the people around, the Stage: never touched, and never announced beyond what is spoken.
+ * One full-screen button: tap = the action of the current step, press and hold = speak a command, with a finger or
+ * by holding Enter or Space (WCAG 2.1.1). Its name is the step's label, the same words the Stage shows (WCAG
+ * 2.5.3). After it, for screen readers, ReaderView; over it, for the people around, the Stage.
  */
-export function VoiceScreen({ deps, lang }: Props) {
+export function VoiceScreen({ deps, lang, reader }: Props) {
   const s = strings(lang);
-  const { state, live, tap, longPress } = useVoiceFlow(deps, lang);
+  const { state, live, said, tap, longPress } = useVoiceFlow(deps, lang, reader);
   const timer = useRef<number | undefined>(undefined);
   const longPressed = useRef(false);
+  /** When a key ended a press: the click the browser may add right after is not a second tap. */
+  const keyedAt = useRef(-Infinity);
 
   useEffect(() => {
     document.documentElement.lang = s.speechLang;
-  }, [s.speechLang]);
+    document.title = `aWEARe: ${s.screen.tagline}`;
+  }, [s.speechLang, s.screen.tagline]);
 
   const cancelTimer = () => window.clearTimeout(timer.current);
+  const pressStart = () => {
+    longPressed.current = false;
+    cancelTimer();
+    timer.current = window.setTimeout(() => {
+      longPressed.current = true;
+      longPress();
+    }, LONG_PRESS_MS);
+  };
+
   const label = state.listening ? s.listening : s.buttonLabel[state.phase];
 
   return (
@@ -32,19 +48,26 @@ export function VoiceScreen({ deps, lang }: Props) {
         type="button"
         className="voice-button"
         aria-label={label}
-        onPointerDown={() => {
-          longPressed.current = false;
+        onPointerDown={pressStart}
+        onKeyDown={(event) => {
+          if (!isActivation(event.key)) return;
+          event.preventDefault();
+          if (!event.repeat) pressStart();
+        }}
+        onKeyUp={(event) => {
+          if (!isActivation(event.key)) return;
+          event.preventDefault();
           cancelTimer();
-          timer.current = window.setTimeout(() => {
-            longPressed.current = true;
-            longPress();
-          }, LONG_PRESS_MS);
+          keyedAt.current = performance.now();
+          if (longPressed.current) longPressed.current = false;
+          else tap();
         }}
         onPointerUp={cancelTimer}
         onPointerLeave={cancelTimer}
         onPointerCancel={cancelTimer}
         onContextMenu={(event) => event.preventDefault()}
         onClick={() => {
+          if (performance.now() - keyedAt.current < 100) return; // already handled on the key's release
           if (longPressed.current) {
             longPressed.current = false;
             return;
@@ -53,7 +76,8 @@ export function VoiceScreen({ deps, lang }: Props) {
         }}
       />
 
-      <Stage state={state} live={live} lang={lang} />
+      <ReaderView state={state} live={live} said={said} lang={lang} reader={reader} />
+      <Stage state={state} label={label} live={live} lang={lang} />
     </main>
   );
 }

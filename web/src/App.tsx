@@ -9,6 +9,7 @@ import { capture, type LookWithMemory } from './camera/video';
 import { langFromUrl } from './i18n';
 import type { VoiceDeps } from './voice/deps';
 import { createProfile } from './voice/profile';
+import { readerFromUrl } from './voice/reader';
 import { VoiceScreen } from './voice/VoiceScreen';
 
 // The camera films with the live view on: a fast model names the garments as they come into view and checks
@@ -39,7 +40,7 @@ const deps: VoiceDeps = {
 export default function App() {
   return (
     <>
-      <VoiceScreen deps={deps} lang={langFromUrl()} />
+      <VoiceScreen deps={deps} lang={langFromUrl()} reader={readerFromUrl()} />
       <CameraPreview />
     </>
   );
