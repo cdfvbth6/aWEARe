@@ -19,8 +19,10 @@
 - `detector.py`, version 2: with `FASHION_DETECTOR=api4ai` and `API4AI_KEY` (or `RAPIDAPI_KEY`), api4.ai's
   Fashion detector looks at the first frame (5 s at most) and its labels, scores and zones go into the
   analysis prompt as a second opinion. Any failure means no hints, as in version 1. `start-v2.cmd` runs it.
-- `analyze.stain_hints`: the phone's own stain detector (MediaPipe) marks go into the prompt as spots to look at
-  closely; the model's stain_score stays its own.
+- The phone's own stain detector (MediaPipe) is extra protection, never the judge: the model judges every
+  garment on its own first, and only then gets the marks as a last check (`analyze.stain_hints`). After it,
+  `schemas.apply_marks`: a mark at `STAIN_MARK_SURE_FROM` or more on the only garment in its zone, which the model
+  judged unstained, makes it a possible stain. Never more than possible, never less than the model saw.
 - `analyze.py`: video frames of the front, and optionally of the back (garments turned over in place) →
   `Inventory`, one call for both sides; `to_detected` never lets a stain be on an unseen back. Validates every base64 JPEG/PNG first (one bad frame is
   `bad_image`, the model is never called), sends them in order, then numbers garments with `assign_ids()`.

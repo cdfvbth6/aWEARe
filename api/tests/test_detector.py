@@ -110,5 +110,30 @@ def test_the_phones_stain_marks_go_into_the_analysis_prompt(monkeypatch):
     marks = [{"side": "front", "zone": "top-left", "score": 0.72}, {"side": "back", "zone": "center", "score": 0.55}]
     analyze_frames(AnalyzeRequest(images_b64=[JPEG], back_images_b64=[JPEG], stain_marks=marks))
     assert "front, top-left, 0.72; back, center, 0.55" in prompts[0]
+    assert prompts[0].index("List the garments.") < prompts[0].index("stain detector")  # its own judgment first
     analyze_frames(AnalyzeRequest(images_b64=[JPEG]))
     assert "stain detector" not in prompts[1]
+
+
+def test_a_sure_mark_is_a_safety_net_never_more_than_a_possible_stain():
+    from ai.schemas import STAIN_MARK_SURE_FROM, apply_marks
+    from models import DetectedGarment, Stain, StainMark
+    from tests.samples import load_fixtures
+
+    base = load_fixtures().inventory.items[0]
+
+    def garment(zone: str, level: str = "none") -> DetectedGarment:
+        return base.model_copy(update={"zone": zone, "stain": Stain(level=level), "cleaning_tip": None})
+
+    clothes = [garment("top-left"), garment("center", "likely"), garment("bottom-left"), garment("bottom-left")]
+    marks = [
+        StainMark(side="front", zone="top-left", score=STAIN_MARK_SURE_FROM),  # the model saw nothing: possible
+        StainMark(side="front", zone="center", score=0.95),  # the model's "likely" stays
+        StainMark(side="front", zone="bottom-left", score=0.95),  # two garments there: which one? left alone
+        StainMark(side="back", zone="top-left", score=0.95),  # no back frames: ignored
+    ]
+    result = apply_marks(clothes, marks, back_seen=False, lang="el")
+    assert [g.stain.level for g in result] == ["possible", "likely", "none", "none"]
+    assert result[0].cleaning_tip and result[0].stain.side == "front"
+    unsure = apply_marks(clothes, [StainMark(side="front", zone="top-left", score=0.6)], back_seen=False, lang="el")
+    assert unsure[0].stain.level == "none"  # a less sure mark only goes to the model

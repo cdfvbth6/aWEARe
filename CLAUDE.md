@@ -219,3 +219,6 @@ updated if shapes changed.
 - 2026-09-26: our MediaPipe stain detector also looks at the analysis photos, on the phone, and its marks go to
   the model as spots to check (contract v0.22 `stain_marks`), at the owner's request: before, it ran only on
   "βρες τον λεκέ". The model decides. [PROVISIONAL]
+- 2026-09-26: Gemini judges the whole photo on its own; MediaPipe is only extra protection, at the owner's
+  request. Its marks come after the model's own judgment, as a last check, and a very sure mark on a garment the
+  model called unstained makes it "πιθανός λεκές", never more. [PROVISIONAL]
