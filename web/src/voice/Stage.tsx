@@ -45,7 +45,7 @@ export function Stage({ state, label, live, lang }: Props) {
         </header>
 
         <section className="core">
-          {state.phase === 'IDLE' ? <img className="logo" src="/logo.jpg" alt="" /> : null}
+          {state.phase === 'IDLE' || state.phase === 'DONE' ? <img className="logo" src="/logo.jpg" alt="" /> : null}
           <div className="orb">
             <span className="orb-ring" />
             <span className="orb-ring" />

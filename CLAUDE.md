@@ -264,3 +264,8 @@ updated if shapes changed.
 - 2026-09-27: the demo lays out 4 garments in two photos, 2 + 2 (`EXPECTED_GARMENTS` 2 per photo); the logo on the
   first screen; while filming only directions for the phone ("λίγο πιο αριστερά", "κράτα το σταθερό"), never what
   it sees: the garments are said after the analysis. At the owner's request. [PROVISIONAL]
+- 2026-09-27: at the owner's request: after the outfit only the garments that need something are walked to (with
+  none, the washing or the end of the day); "Να συνεχίσουμε;" instead of "σωστά;"; "από την αρχή" redoes the current
+  step keeping nothing of it; the weather said in words from a file and looked up while the model is asked; the
+  hand followed when held sideways; English city answers ("I'm going to Athens") found; the logo at the end too.
+  [PROVISIONAL]

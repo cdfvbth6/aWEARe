@@ -3,7 +3,7 @@
 import httpx
 import pytest
 
-from services.weather import FORECAST_URL, GEOCODING_URL, forecast, place_name
+from services.weather import FORECAST_URL, GEOCODING_URL, candidates, forecast, place_name
 
 ATHENS = {"results": [{"name": "Αθήνα", "latitude": 37.98, "longitude": 23.73}]}
 
@@ -112,3 +112,15 @@ def test_every_call_leaves_time_for_the_next():
     assert forecast("Αθήνα", "el", get=get) is not None
     assert all(timeout <= 5.0 for timeout in timeouts)
 
+
+@pytest.mark.parametrize(
+    ("spoken", "first"),
+    [
+        ("I'm going to Athens", "Athens"),
+        ("to Thessaloniki today", "Thessaloniki"),
+        ("We are heading to Heraklion", "Heraklion"),
+        ("πάω στη Θεσσαλονίκη", "Θεσσαλονίκη"),
+    ],
+)
+def test_the_city_is_found_in_what_was_said_in_english_or_greek(spoken, first):
+    assert candidates(spoken)[0] == first

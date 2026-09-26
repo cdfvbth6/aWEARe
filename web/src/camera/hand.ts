@@ -2,7 +2,7 @@
 // hears which way to move it until it rests on a target part of the frame. LOCATE aims at a garment's zone
 // (3 by 3, as in the analysis) and, with the live view on, finds the garment again wherever it is in the frame
 // after the phone moved; stain pointing (stain.ts) aims at one cell of the close-up's grid.
-import type { HandLandmarker } from '@mediapipe/tasks-vision';
+import type { HandLandmarker, NormalizedLandmark } from '@mediapipe/tasks-vision';
 import wasmLoaderPath from '@mediapipe/tasks-vision/vision_wasm_internal.js?url';
 import wasmBinaryPath from '@mediapipe/tasks-vision/vision_wasm_internal.wasm?url';
 import type { LiveView, Zone } from '../api/client';
@@ -19,6 +19,8 @@ import {
   GUIDE_TIMEOUT_MS,
   HAND_MODEL_URL,
   LOST_AFTER_VIEWS,
+  HAND_HOLD_MS,
+  HAND_MIN_CONFIDENCE,
   NO_HAND_GRACE_MS,
   NO_HAND_REPEAT_MS,
 } from './config';
@@ -113,6 +115,8 @@ export function followFingertip(
     let insideSince: number | null = null;
     let lastBeep = 0;
     let lost = false;
+    /** The fingertip last seen and when: kept a moment through a missed frame. */
+    let held: { tip: NormalizedLandmark; at: number } | null = null;
     const stop = (end: FollowEnd) => {
       clearInterval(timer);
       clearTimeout(timeout);
@@ -139,7 +143,9 @@ export function followFingertip(
         onHint('spotted');
         return;
       }
-      const tip = landmarker.detectForVideo(video, now).landmarks[0]?.[INDEX_TIP] ?? null;
+      const seen = landmarker.detectForVideo(video, now).landmarks[0]?.[INDEX_TIP] ?? null;
+      if (seen) held = { tip: seen, at: now };
+      const tip = seen ?? (held && now - held.at < HAND_HOLD_MS ? held.tip : null);
       if (tip && onBeep && now - lastBeep >= beepInterval(tip, rect)) {
         lastBeep = now;
         onBeep();
@@ -200,7 +206,14 @@ export function loadLandmarker(): Promise<HandLandmarker> {
     const create = (delegate: 'GPU' | 'CPU') =>
       HandLandmarker.createFromOptions(
         { wasmLoaderPath, wasmBinaryPath },
-        { baseOptions: { modelAssetPath: HAND_MODEL_URL, delegate }, runningMode: 'VIDEO', numHands: 1 },
+        {
+          baseOptions: { modelAssetPath: HAND_MODEL_URL, delegate },
+          runningMode: 'VIDEO',
+          numHands: 1,
+          minHandDetectionConfidence: HAND_MIN_CONFIDENCE,
+          minHandPresenceConfidence: HAND_MIN_CONFIDENCE,
+          minTrackingConfidence: HAND_MIN_CONFIDENCE,
+        },
       );
     return create('GPU').catch(() => create('CPU')); // not every phone's browser has a usable GPU delegate
   });

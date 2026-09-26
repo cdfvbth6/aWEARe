@@ -161,7 +161,7 @@ export const en: Messages = {
   },
   timeoutWarning: 'The session will close in half a minute, for your privacy. Tap anywhere to carry on.',
   help: {
-    IDLE: 'Tap the screen to start. At any time, press and hold and say "slower", "faster" or "stop".',
+    IDLE: 'Tap the screen to start. At any time, press and hold and say "slower", "faster", "stop", "repeat" or "restart".',
     ACCESS: 'I need access to the camera and microphone. Tap the screen and your phone will ask again.',
     ASK_OCCASION: 'Tap the screen and say the occasion and, if you like, how you want to feel, for example "work" or "night out, something comfy".',
     ASK_PLACE: 'Tap the screen and say which city you are going to today, so I can check the weather. Or say "skip".',
@@ -169,7 +169,7 @@ export const en: Messages = {
       'Lay the clothes on a surface and hold the phone above them, screen facing you. Tap to record and hold the phone still until I say I am done. Press and hold for a command.',
     FLIP: 'Turn every item over where it lies and tap for the second recording. To skip it, press and hold and say "skip".',
     ANALYZING: 'Analyzing the clothes, one moment.',
-    CONFIRM: 'Tap and say "yes" if the list is right, or "no" to record again.',
+    CONFIRM: 'Tap and say "yes" to continue, or "no" to record again.',
     ASK_MORE: 'Tap and say "yes" to photograph your other clothes too, or "no" and I will choose from these.',
     RECOMMEND: 'Preparing the suggestion, one moment.',
     LOCATE: 'Tap for the next item. Press and hold and say "repeat", "end" or "find" and the item.',
@@ -182,6 +182,7 @@ export const en: Messages = {
   },
   commands: {
     end: ['end', 'quit', 'exit', 'goodbye', 'finish'],
+    restart: ['restart', 'start again', 'start over', 'from the beginning', 'from the start', 'redo'],
     repeat: ['repeat', 'again', 'say again', 'say that again', 'what'],
     greek: ['greek', 'in greek', 'greek please', 'ελληνικά'],
     english: ['english', 'in english'],
@@ -210,7 +211,14 @@ export const en: Messages = {
   welcome: 'Welcome! If you want to proceed in Greek, say Greek.',
   askOccasion: 'What are you dressing for? Tap and tell me.',
   askPlace: 'Which city are you going to? Or say "skip".',
-  weatherSummary: (w) => `${w.place}: ${w.min_c} to ${w.max_c} degrees.`,
+  weather: {
+    hot: 'It is very hot today.',
+    warm: 'It is warm today.',
+    mild: 'It is mild today.',
+    cold: 'It is cold today.',
+    freezing: 'It is very cold today.',
+  },
+  outfitIntro: 'Here is your outfit.',
   weatherUnknown: 'No weather found, choosing without it.',
   gotIt: 'Okay, got it.',
   captureInstructions: 'Lay out the clothes and tap.',
@@ -263,14 +271,13 @@ export const en: Messages = {
   notInOutfit: 'That one is not in the outfit I suggested.',
   nowhereYet: 'We have not been to any item yet. Say "list" to hear them.',
   guideHere: 'That is it.',
-  confirmQuestion: 'Right? Say yes or no.',
+  confirmQuestion: 'Shall we continue? Say yes or no.',
   askMore: 'Do you have more clothes? Say yes or no.',
   captureMore: 'Lay out the other clothes and tap.',
   yesOrNo: 'Say yes or no.',
   thinking: 'Thinking…',
   recommendation: (items, laidOut) =>
     `Pick ${joinList(items.map((item) => `the ${noun(item).bare} ${place(item, laidOut)}`), 'and')}.`,
-  locatePrompt: (first) => `Tap and I will take you to the ${noun(first).bare}.`,
   locateItem: (item, laidOut) => {
     const cue = item.tactile_cue ? `, with ${item.tactile_cue}` : '';
     const where = `${placed(item, laidOut)}${cue}.`;

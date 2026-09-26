@@ -30,8 +30,13 @@ _FILLER = {
     "θα", "ειμαι", "είμαι", "είμαστε", "ειμαστε", "στη", "στην", "στο", "στον", "στα", "στις", "στους", "σε",
     "η", "ο", "το", "τη", "την", "της", "του", "σήμερα", "σημερα", "αύριο", "αυριο", "απόψε", "αποψε",
     "κέντρο", "κεντρο", "πόλη", "πολη", "πόλης", "πολης",
+    "πάω", "παω", "πηγαίνω", "πηγαινω", "πάμε", "παμε", "προς", "για", "κοντά", "κοντα", "μάλλον", "μαλλον",
     "i", "will", "be", "i'll", "im", "i'm", "in", "at", "the", "of", "today", "tomorrow", "tonight",
-    "center", "centre", "downtown", "city",
+    "center", "centre", "downtown", "city", "town",
+    # "I'm going to Athens": without these, "going" and "to" were looked up and "Athens" never was.
+    "to", "going", "go", "gonna", "headed", "heading", "visiting", "visit", "we", "we're", "we'll", "am", "are",
+    "near", "around", "for", "a", "an", "my", "maybe", "probably", "staying", "stay", "trip", "travelling",
+    "traveling", "work", "working",
 }
 # Genitive endings people say after "κέντρο της", "Ηράκλειο Κρήτης": the geocoder knows the nominative.
 _GENITIVES = (("ας", "α"), ("ης", "η"), ("ου", "ο"))

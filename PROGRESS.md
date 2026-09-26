@@ -38,8 +38,8 @@ The whole flow, in the order the user meets it. Not yet ticked in the Roadmap un
   that needs no ironing, one per category, no clash, known ids only; without the model, rules alone. "Διάλεξε
   το πουλόβερ αριστερά, το τζιν στο κέντρο και τα παπούτσια δεξιά.", then each chosen garment's flaw. Then the
   day: today's weather, a layer for a cool evening, an umbrella for rain, and what the clothes cannot cover.
-- **Finding each item**: side, tactile cue and condition ("Ίσως θέλει σιδέρωμα"), then MediaPipe hand
-  guidance on the phone ("πιο αριστερά" … "εκεί είναι").
+- **After the outfit**: only the garments that need something (a stain, creases), each with what to do and
+  MediaPipe hand guidance ("πιο αριστερά" … "εκεί είναι"); with none, the washing or "Καλή σου μέρα!".
 - **Commands from any step**: "επανάληψη" (heard even in a noisy room), "βοήθεια", "τέλος", "πιο αργά" / "πιο
   γρήγορα", "σταμάτα", "βρες …" / "πού είναι …", "ετικέτα", "πλύσιμο", "θέλω άνθρωπο"; vibration next to the
   earcons. A noisy recording goes on with what was heard.

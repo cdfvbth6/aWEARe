@@ -44,6 +44,8 @@
   Feature-detect everything.
 - Hand guidance (`hand.ts`, LOCATE): MediaPipe HandLandmarker, VIDEO mode, on the device; the index
   fingertip is compared with the item's zone (`guideHint`) and the user hears "πιο αριστερά" … "εκεί είναι".
+  A hand held sideways or seen from its back is found less surely: the confidences are lowered to
+  `HAND_MIN_CONFIDENCE`, and a fingertip missed for a moment is taken where it last was for `HAND_HOLD_MS`.
   The WASM is bundled from `@mediapipe/tasks-vision`; the model is loaded from `HAND_MODEL_URL` (Google)
   instead of `web/public/models/`, since `scripts/guard_paths.py` keeps model weights out of the repo.
   [PROVISIONAL] host it ourselves if the demo network is unreliable.

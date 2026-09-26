@@ -3,6 +3,7 @@
    full-screen button underneath, so the stage and the caption let every tap through. */
 .voice {
   --gold: #f4c56a;
+  --brand: #ff7f1f; /* the logo's orange */
   --gold-soft: rgba(244, 197, 106, 0.18);
   --listen: #8fb3ff;
   --ink: #fbf7ef;
@@ -64,14 +65,13 @@
 .brand {
   margin: 0;
   font-size: 1.35rem;
-  font-weight: 300;
-  letter-spacing: 0.04em;
-  color: var(--muted);
+  font-weight: 800;
+  color: var(--ink);
 }
 
 .brand b {
   font-weight: 800;
-  color: var(--gold);
+  color: var(--brand);
 }
 
 .steps {

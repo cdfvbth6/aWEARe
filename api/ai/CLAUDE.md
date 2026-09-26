@@ -53,6 +53,8 @@
   (whites never with darks), the load at its gentlest temperature, darks at most 30°, colours and lights
   40°, delicates 30° [PROVISIONAL], a wrinkled garment always ironed, no stain advice without a stain.
 - `recommend.py`: the model proposes, `stylist.enforce()` decides; if the model fails, `stylist.rules_outfit()`.
+  The weather is looked up while the model is asked: the prompt gets it if it came within `WEATHER_WAIT_S`, the
+  day's rules always (before, the model waited for Open-Meteo, often 3 to 8 s).
 - `stylist.py`: pure rules, no network: occasion → `Occasion`, a formality range and a kind of occasion
   (`read_occasion`, default for anything unmapped). The model
   proposes with its own taste; the rules only make sure a damaged garment (a hole, a tear) gives way to an

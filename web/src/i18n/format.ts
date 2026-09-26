@@ -1,4 +1,4 @@
-import type { Garment, Zone } from '../api/client';
+import type { Garment, Weather, Zone } from '../api/client';
 
 export type Side = 'left' | 'center' | 'right';
 
@@ -18,6 +18,11 @@ export const manyPhotos = (laidOut: readonly Garment[]): boolean => new Set(laid
 export const aloneOnItsSide = (item: Garment, laidOut: readonly Garment[]): boolean =>
   laidOut.filter((g) => g.id !== item.id && photoOf(g) === photoOf(item) && sideOf(g.zone) === sideOf(item.zone))
     .length === 0;
+
+/** Today's weather in a word, by the day's high: said from a file, in the app's voice, with no call. [PROVISIONAL] */
+export type WeatherBand = 'hot' | 'warm' | 'mild' | 'cold' | 'freezing';
+export const weatherBand = (weather: Weather): WeatherBand =>
+  weather.max_c >= 30 ? 'hot' : weather.max_c >= 23 ? 'warm' : weather.max_c >= 16 ? 'mild' : weather.max_c >= 8 ? 'cold' : 'freezing';
 
 /** "a", "a and b", "a, b and c" */
 export function joinList(parts: string[], and: string): string {

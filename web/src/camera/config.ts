@@ -98,6 +98,13 @@ export const GUIDE_HINT_INTERVAL_MS = 1200;
 export const GUIDE_REPEAT_MS = 2500;
 /** No "I do not see your hand" while the camera starts and the hand comes into view. */
 export const NO_HAND_GRACE_MS = 3000;
+/**
+ * MediaPipe finds a hand seen from the side less surely than an open one: below its default 0.5, so a hand held
+ * sideways or seen from its back is still followed. [PROVISIONAL] tune on the phone.
+ */
+export const HAND_MIN_CONFIDENCE = 0.3;
+/** A fingertip missed for a moment (a hand turning) is taken where it last was for this long, not "no hand". */
+export const HAND_HOLD_MS = 700;
 export const NO_HAND_REPEAT_MS = 6000;
 /** The fingertip must rest on the garment's zone this long to count as found. */
 export const FOUND_HOLD_MS = 600;

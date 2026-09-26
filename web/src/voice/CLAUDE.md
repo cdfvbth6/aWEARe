@@ -53,7 +53,8 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → (FLIP) → ANAL
   stain can be behind. The front frames wait in memory only (`frontFrames`) and leave the state when both go
   to analyze. "προσπέρασε" analyses the front alone, and the inventory then says honestly that only the
   front was looked at. A stain on the back is said as such, and stain pointing asks to turn the garment over.
-- CONFIRM: the garments one by one in reading order, each by where it lies, then what it is
+- CONFIRM ("Να συνεχίσουμε; Πες ναι ή όχι.", never "σωστά;", which a blind user cannot check): the garments one by
+  one in reading order, each by where it lies, then what it is
   ("Αριστερά: πουκάμισο γαλάζιο."), never by a number, and a hole or a tear at once, plainly ("Έχει τρύπα στη
   φτέρνα, οπότε καλύτερα να μην τις φορέσεις."), and a stain at once too ("Έχει λεκέ, στο δεξί μανίκι.", or
   "Έχει πιθανό λεκέ" when only possible) and a need for ironing ("Ίσως θέλει σιδέρωμα."), in one sentence, never "I see five garments"; "ναι" continues, "όχι"
@@ -71,8 +72,13 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → (FLIP) → ANAL
   one by one again; "ρούχο τρία", "το τρίτο", "νούμερο τρία" or "3ο" goes to that garment (in LOCATE and CARE the walk carries on from it). A bare cardinal is not a
   number ("βρες ένα τζιν"). The session remembers the garment the user is on (`current`): "πού ήμασταν"
   and the end of a detour (STAIN) go back to it. Wiped with the session, like everything else.
-- LOCATE: per item, place + tactile cue: "Πάνω αριστερά: το πουκάμισο, με κουμπάκια στον γιακά."
-  A garment's condition follows as a hedged second sentence: "Ίσως θέλει σιδέρωμα."
+- The outfit (`onRecommended`): a fixed opening ("Βρήκα τι να φορέσεις.") and the day's weather in words
+  ("Σήμερα κάνει κρύο.", `weatherBand`, the place never said), both from files so the voice starts at once, then
+  the outfit and the day's warnings.
+- LOCATE, the walk after the outfit (`walkAt`): only the garments of the outfit that need something (a stain,
+  creases, inside out: `needsAction`), right after the outfit with no tap, each with its flaw and what to do
+  (`outfitNote`: "Προσοχή, στο πουκάμισο δεξιά: ίσως θέλει σιδέρωμα. Σιδέρωσέ το πριν το φορέσεις."). A garment
+  that needs nothing is not walked to; with none, the washing (stains) or straight to "Καλή σου μέρα!"
   Each item also starts hand guidance (after the speech ends): directions until "Εκεί είναι", which
   ends it. The guidance finds the garment by its number wherever it is in the frame now; when it is out of
   view it says "κούνα αργά το κινητό", then "Το βλέπω" once it is back. Guidance is extra help: if it cannot start, the spoken location still stands.
@@ -95,7 +101,12 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → (FLIP) → ANAL
   the share menu with a new call link (`src/call/`), a second tap wipes the session and opens the call.
   "όχι" goes back to CAPTURE. Not "βιντεοκλήση" as a command: it is also an occasion. The camera and the
   hand guidance stop on the way in.
-- DONE: wipe all session state. Same on "τέλος" and after 10 min idle [PROVISIONAL]. The speech rate survives.
+- DONE: wipe all session state. Same on "τέλος" and after 10 min idle [PROVISIONAL]. The speech rate survives, and
+  the last words said, for "επανάληψη", until the next tap.
+- "από την αρχή" / "restart" (`restartStep`), in any step: that step from its beginning, keeping nothing it made.
+  In the clothes of a photo (filming, the list, "έχεις κι άλλα;") the photo is filmed again with no scan memory,
+  the earlier photos kept; a stain search starts again at its garment; the walk and the washing from their first
+  garment; a question is asked again. "ξανά" alone is still "επανάληψη".
 - Commands in every state: "επανάλαβε", "βοήθεια", "τέλος", "θέλω άνθρωπο", "λίστα", "πού ήμασταν",
   "πιο αργά", "πιο γρήγορα" (rate in `rate.ts`), "σταμάτα" (silence; stops filming too), "βρες …" /
   "πού είναι …" (`search.ts`, matched in the app once the clothes were seen), "ετικέτα", "πλύσιμο".

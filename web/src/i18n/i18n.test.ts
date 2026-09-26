@@ -128,8 +128,6 @@ describe('garment places', () => {
     expect(el.recommendation(row, row)).toBe('Διάλεξε το πουλόβερ αριστερά, το τζιν στο κέντρο και τα παπούτσια δεξιά.');
     expect(el.recommendation([garment('g4', 'skirt', 'μαύρη', { zone: 'top-right' })], row)).toBe('Διάλεξε τη φούστα πάνω δεξιά.');
     expect(en.recommendation(row, row)).toBe('Pick the sweater on the left, the jeans in the center and the shoes on the right.');
-    expect(el.locatePrompt(sweater)).toBe('Πάτα και σε πάω στο πουλόβερ.');
-    expect(el.locatePrompt(garment('g5', 'skirt', 'μαύρη'))).toBe('Πάτα και σε πάω στη φούστα.');
   });
 
   it('says the full place only when another garment shares the side', () => {
@@ -263,5 +261,15 @@ describe('socks and underwear', () => {
     expect(en.outfitNote({ ...shirt, color: 'white' }, [shirt])).toBe(
       'Note, the shirt on the right: it may need ironing. Iron it before you wear it.',
     );
+  });
+});
+
+describe('the weather in words', () => {
+  it("is a fixed phrase by the day's high, the place never said", async () => {
+    const { weatherBand } = await import('./format');
+    const day = (max_c: number) => ({ place: 'Αθήνα', now_c: max_c, min_c: max_c - 8, max_c, evening_c: max_c - 5, rain_prob: 0 });
+    expect([31, 25, 18, 10, 2].map((max) => weatherBand(day(max)))).toEqual(['hot', 'warm', 'mild', 'cold', 'freezing']);
+    expect(el.weather.cold).toBe('Σήμερα κάνει κρύο.');
+    expect(en.confirmQuestion).toBe('Shall we continue? Say yes or no.');
   });
 });

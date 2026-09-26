@@ -25,6 +25,7 @@ export type Phase =
 export type Earcon = 'listening' | 'working' | 'done' | 'error' | 'near';
 export type Command =
   | 'end'
+  | 'restart'
   | 'greek'
   | 'english'
   | 'call'

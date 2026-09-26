@@ -1,4 +1,5 @@
-import type { CarePlan, CareSymbol, FailureCode, FrameIssue, Garment, GarmentCare, Weather } from '../api/client';
+import type { CarePlan, CareSymbol, FailureCode, FrameIssue, Garment, GarmentCare } from '../api/client';
+import type { WeatherBand } from './format';
 import type { SearchVocabulary } from '../voice/search';
 import type { Chip, Step } from '../voice/screen';
 import type { Command, DeviceIssue, GuideHint, Phase } from '../voice/types';
@@ -45,7 +46,10 @@ export type Messages = {
   welcome: string;
   askOccasion: string;
   askPlace: string;
-  weatherSummary: (weather: Weather) => string;
+  /** Today's weather in words (`weatherBand`), a fixed phrase; the place is not said. */
+  weather: Record<WeatherBand, string>;
+  /** Said as soon as the outfit comes, before it: the voice starts at once. */
+  outfitIntro: string;
   weatherUnknown: string;
   /** Right after an answer, from its file, so the voice starts at once. */
   gotIt: string;
@@ -78,8 +82,6 @@ export type Messages = {
   thinking: string;
   /** The outfit, what to pick and where: "Διάλεξε το πουλόβερ αριστερά, το τζιν στο κέντρο και τα παπούτσια δεξιά." */
   recommendation: (items: Garment[], laidOut: readonly Garment[]) => string;
-  /** Then the hand guidance, starting with the garment `first`. */
-  locatePrompt: (first: Garment) => string;
   /** Where the garment is, then what it is and how it feels. */
   locateItem: (item: Garment, laidOut: readonly Garment[]) => string;
   /** Garments are never said by number, but "το τρίτο" is still understood (the reading order). */
