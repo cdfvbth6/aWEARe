@@ -13,6 +13,9 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → FLIP → ANALYZ
   exception to "never silent for more than 2 s". Refused: `accessDenied` says how to allow it, a tap asks
   again, and allowing it in the site settings carries on by itself (`watchAccess`). Already granted: skipped.
 - Tap = the action of the current step (speak, film, next item). Press and hold = speak a command.
+- Noisy rooms (`stt.ts`): Chrome waits for silence to end a recognition, so we end it ourselves once the words
+  stop changing for `SETTLE_MS` or after `LISTEN_MAX_MS`, keeping what was heard. Where the answer is a command
+  (not the occasion or the place), a command followed by other voices still counts (`matchCommand`, trailing).
 - CAPTURE: a tap films. The camera's live hints (a fix on the phone, a framing problem, "no garment yet",
   "recording") are spoken while filming and never change what "επανάλαβε" repeats. Each garment that comes
   into view is named with the number it keeps all session ("Ρούχο τρία, τζιν σκούρο μπλε.") and remembered

@@ -35,6 +35,13 @@ describe('matchCommand', () => {
     expect(matchCommand(['ραντεβού για το τέλος της εβδομάδας'], el.commands, all)).toBeNull();
   });
 
+  it('in a noisy room, a command followed by other voices still counts', () => {
+    expect(matchCommand(['ναι και μετά πάμε για φαγητό όλοι μαζί'], el.commands, all, true)).toBe('yes');
+    expect(matchCommand(['ντύνομαι για το τέλος της εβδομάδας'], el.commands, all, true)).toBeNull();
+    // Where the user says content, a long answer is never a command.
+    expect(matchCommand(['γρήγορα γιατί έχω δουλειά σε λίγο'], el.commands, all)).toBeNull();
+  });
+
   it('common occasions are not commands', () => {
     for (const occasion of ['βραδινή έξοδος', 'δουλειά', 'γάμος', 'γυμναστήριο', 'ραντεβού', 'βιντεοκλήση']) {
       expect(matchCommand([occasion], el.commands, all)).toBeNull();
