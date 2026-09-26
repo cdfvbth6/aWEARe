@@ -46,6 +46,12 @@ def main() -> int:
     python = setup(npm)
 
     env = dict(os.environ)
+    if not env.get("GEMINI_API_KEY", "").strip() and "MOCK" not in env and sys.stdin.isatty():
+        key = input("Gemini key (paste it once and press Enter, or just Enter for sample answers): ").strip()
+        if key:
+            env["GEMINI_API_KEY"] = key
+            if os.name == "nt":  # kept in this computer's user environment for the next runs, never in the repo
+                subprocess.run(["setx", "GEMINI_API_KEY", key], stdout=subprocess.DEVNULL, check=False)
     if "MOCK" not in env:
         env["MOCK"] = "0" if env.get("GEMINI_API_KEY", "").strip() else "1"
     say(
