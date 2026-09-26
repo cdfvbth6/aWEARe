@@ -216,3 +216,6 @@ updated if shapes changed.
   opening, collar, lapels, knit, denim, fly, leg length), written before the category, and the analyze prompt
   has a guide per category built on the Fashionpedia ontology's parts. Version 2 (`start-v2.cmd`): the
   api4.ai Fashion detector gives Gemini a second opinion on the first frame; off unless switched on. [PROVISIONAL]
+- 2026-09-26: our MediaPipe stain detector also looks at the analysis photos, on the phone, and its marks go to
+  the model as spots to check (contract v0.22 `stain_marks`), at the owner's request: before, it ran only on
+  "βρες τον λεκέ". The model decides. [PROVISIONAL]

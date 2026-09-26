@@ -1,6 +1,6 @@
 # Backend & privacy (D)
 
-## Contract v0.21 (`models.py`, the only definition of every shape)
+## Contract v0.22 (`models.py`, the only definition of every shape)
 - A garment has `category` (28 kinds, with `sleepwear`, `socks`, `underwear`, `swimwear` and accessories), a `name` only
   for `other` ("γυαλιά ηλίου", in the analysis, the live view and the scan memory), `formality` 1 to 5 (how dressy) and
   `wear`: the kinds of occasion it suits (home, sport, casual, work, evening, formal), from the model; empty
@@ -13,6 +13,8 @@
   where garments came into view that the shot may miss, and `seen`, the scan memory (`SeenGarment`s by
   number): the model gives each garment's `seen_as`, and the named ones come first in that order, so
   "ρούχο τρία" of the scan is g3. Numbers the web never sent, or used twice, count as new (`known_numbers`).
+  Also optional: `stain_marks`, at most `MAX_STAIN_MARKS` stains our on-device detector marked (side, zone,
+  score), hints the model checks.
 - `POST /api/recommend` `{occasion, inventory, lang, place?}` → `Recommendation` (+ `weather` when `place` was
   given and found: `services/weather.py`, Open-Meteo, no key, 3 s budget, best effort, the place never logged)
   and `gaps`: codes for what the clothes could not cover today (`ai/stylist.day_rules`).

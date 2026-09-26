@@ -55,10 +55,14 @@ export function loadStainDetector(): Promise<ObjectDetector | null> {
   return loading;
 }
 
-/** Every stain in the frame, most confident first: the whole frame and its tiles, merged. Empty on any failure. */
-export function detectStains(detector: ObjectDetector, frame: HTMLVideoElement): Found[] {
+/**
+ * Every stain in the frame (the live video, or a photo taken from it), most confident first: the whole frame and
+ * its tiles, merged. Empty on any failure.
+ */
+export function detectStains(detector: ObjectDetector, frame: HTMLVideoElement | HTMLImageElement): Found[] {
   try {
-    const { videoWidth: width, videoHeight: height } = frame;
+    const [width, height] =
+      frame instanceof HTMLVideoElement ? [frame.videoWidth, frame.videoHeight] : [frame.naturalWidth, frame.naturalHeight];
     const found = scored(detector.detect(frame).detections, 0, 0, width, height);
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');

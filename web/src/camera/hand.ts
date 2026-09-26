@@ -31,7 +31,7 @@ import type { LookWithMemory } from './video';
 const INDEX_TIP = 8;
 
 /** The cell of each zone in the 3 by 3 grid over the frame, as in the analysis. */
-const ZONE_CELLS: Record<Zone, number> = {
+export const ZONE_CELLS: Record<Zone, number> = {
   'top-left': 1,
   'top-center': 2,
   'top-right': 3,

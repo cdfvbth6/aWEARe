@@ -54,6 +54,9 @@
   (widened to `STAIN_MIN_TARGET`), with no frame leaving the phone; below that `/api/stain` is asked, a "no
   stain" from the model stands, and a detection in or next to the model's cell only makes the target finer.
   Without the model file, or on any failure, it finds nothing and `/api/stain` is asked as before.
+- `stainMarks.ts`: the same detector on the analysis photos (the first frame of each side), on the phone, before
+  they are sent: its stains go as `stain_marks` (side, zone, score), hints the model checks. At most
+  `STAIN_MARKS_MAX`, within `STAIN_MARKS_MS`, or none.
 - Frames go at `MAX_LONG_EDGE` (1920 px): Gemini gets every image at high media resolution, and a small stain needs
   the pixels. The sharpest frame of a shot always goes: when it alone is over the shot's budget (`fitFrames`),
   the shot is sent at `FALLBACK_LONG_EDGE`. The stain close-up's budget is `CLOSEUP_MAX_B64_CHARS`.

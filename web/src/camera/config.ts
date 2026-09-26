@@ -137,6 +137,9 @@ export const STAIN_MIN_SCORE = 0.5;
  * and a detection in or next to the model's cell only makes the target finer. Tune with ai.eval_stain. [PROVISIONAL]
  */
 export const STAIN_ALONE_SCORE = 0.8;
+/** Stain marks on the analysis photos (stainMarks.ts): at most this many, and no longer than this, or none. */
+export const STAIN_MARKS_MAX = 12; // = MAX_STAIN_MARKS in api/models.py (an api test checks)
+export const STAIN_MARKS_MS = 3000; // [PROVISIONAL] the user hears "Αναλύω τα ρούχα…" meanwhile
 /**
  * The detector sees a frame at its 384 px input, where a small stain is a few pixels, and it found none of the small
  * ones on the public dataset. So it also looks at overlapping square tiles, each STAIN_TILE_SHARE of the frame's short

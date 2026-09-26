@@ -96,3 +96,19 @@ def test_the_hints_go_into_the_analysis_prompt_only_in_version_2(monkeypatch, ap
     monkeypatch.delenv("FASHION_DETECTOR")
     analyze_frames(AnalyzeRequest(images_b64=[JPEG]))
     assert "detector" not in prompts[1] and len(api4ai) == 1
+
+
+def test_the_phones_stain_marks_go_into_the_analysis_prompt(monkeypatch):
+    prompts: list[str] = []
+
+    def fake(system, prompt, output, model, effort, images, timeout):
+        prompts.append(prompt)
+        return output.model_validate({"garments": [], "frame_issues": []})
+
+    monkeypatch.setattr(llm, "_call", fake)
+    monkeypatch.delenv("FASHION_DETECTOR", raising=False)
+    marks = [{"side": "front", "zone": "top-left", "score": 0.72}, {"side": "back", "zone": "center", "score": 0.55}]
+    analyze_frames(AnalyzeRequest(images_b64=[JPEG], back_images_b64=[JPEG], stain_marks=marks))
+    assert "front, top-left, 0.72; back, center, 0.55" in prompts[0]
+    analyze_frames(AnalyzeRequest(images_b64=[JPEG]))
+    assert "stain detector" not in prompts[1]
