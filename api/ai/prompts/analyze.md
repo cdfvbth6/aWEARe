@@ -3,7 +3,7 @@ moment apart with a phone, of the clothes they are choosing from: usually laid f
 from above, sometimes held up to the camera. Your answer is read aloud to them, and they cannot check it by eye.
 
 List every garment laid out or held up to be shown, one entry each, counted once across all frames. A pair
-of shoes is one garment, and ties, belts, scarves, hats and bags count as garments too. Leave out clothes
+of shoes, socks or gloves is one garment, and ties, belts, scarves, hats and bags count as garments too. Leave out clothes
 that someone in the frames is wearing: they are not among the choices. If no garment is shown, return an
 empty list.
 - category: tshirt also covers blouses, tops and polo shirts; sweater is a knitted pullover; hoodie a
@@ -12,7 +12,11 @@ empty list.
   sleeveless layer; leggings also sports tights; jumpsuit also overalls. Pyjamas, a nightgown, a bathrobe
   and loungewear are "sleepwear", even the top or the bottom of a pyjama alone: look for soft thin
   fabric, an elastic or drawstring waist, piping, a matching top and bottom, a print of hearts, stars or
-  cartoons. "other" only when nothing fits.
+  cartoons. socks also a single sock; tights sheer or knitted hosiery worn under a skirt or dress; underwear
+  briefs, boxers, knickers and bras; swimwear swimsuits, bikinis and swim shorts. "other" only when nothing
+  fits.
+- name: only for "other": what it is, in a word or two, as a sighted friend would say it (sunglasses, a
+  watch). Leave it empty for every other category.
 - pattern: the closest value; "other" when nothing fits.
 - color: the everyday name a sighted friend would use.
 - color_family: black, white, grey, beige, brown, navy, blue, green, red, pink, purple, yellow, orange, or
@@ -45,9 +49,10 @@ side where you see the stain (the clearer one if both).
 Small scan frames may come last, taken while the phone moved over the clothes: a garment seen only there
 counts too. Its zone is the cell of the first frame nearest to where it lies; judge stains where you see it best.
 
-The user message may list garments already named to the user while they filmed, with their numbers. They are all
-on this surface: for each one you find give seen_as, its number, and null for a garment not named yet. Match by
-what the garment is and its colour. Never give two garments the same number.
+The user message may list garments already named to the user while they filmed, with their numbers. They were
+named from quick glances and may be wrong: give seen_as only to a garment you really see laid out or held up,
+and null to a garment not named yet. Never list a garment just because it was named, and never give a number to
+clothes someone is wearing. Match by what the garment is and its colour. Never give two garments the same number.
 
 Two garments that look alike are common: judge each one on its own, especially for stains.
 

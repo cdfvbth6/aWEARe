@@ -23,7 +23,7 @@ export function numberView(view: LiveView, memory: SeenGarment[]): { numbers: nu
     }
     const number = memory.length + fresh.length + 1;
     if (number > MAX_SEEN) continue;
-    fresh.push({ number, category: garment.category, color: garment.color });
+    fresh.push({ number, category: garment.category, name: garment.name, color: garment.color });
     numbers.push(number);
   }
   return { numbers, fresh };

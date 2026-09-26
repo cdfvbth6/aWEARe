@@ -8,7 +8,7 @@ type Noun = {
   bare: string; // in a list: "πουκάμισο γαλάζιο"
   the: string; // with article: "το πουκάμισο"
   at: string; // "στο πουκάμισο"
-  it: 'το' | 'τη' | 'τα'; // "βάλ' το"
+  it: 'το' | 'τη' | 'τα' | 'τις'; // "βάλ' το"
   gender: 'n' | 'f';
 };
 
@@ -26,6 +26,7 @@ const NOUNS: Record<Category, Noun> = {
   jeans: { one: 'τζιν', many: 'τζιν', bare: 'τζιν', the: 'το τζιν', at: 'στο τζιν', it: 'το', gender: 'n' },
   shorts: { one: 'σορτς', many: 'σορτς', bare: 'σορτς', the: 'το σορτς', at: 'στο σορτς', it: 'το', gender: 'n' },
   leggings: { one: 'κολάν', many: 'κολάν', bare: 'κολάν', the: 'το κολάν', at: 'στο κολάν', it: 'το', gender: 'n' },
+  tights: { one: 'καλσόν', many: 'καλσόν', bare: 'καλσόν', the: 'το καλσόν', at: 'στο καλσόν', it: 'το', gender: 'n' },
   skirt: { one: 'φούστα', many: 'φούστες', bare: 'φούστα', the: 'η φούστα', at: 'στη φούστα', it: 'τη', gender: 'f' },
   dress: { one: 'φόρεμα', many: 'φορέματα', bare: 'φόρεμα', the: 'το φόρεμα', at: 'στο φόρεμα', it: 'το', gender: 'n' },
   jumpsuit: {
@@ -46,12 +47,32 @@ const NOUNS: Record<Category, Noun> = {
     it: 'τα',
     gender: 'n',
   },
+  socks: {
+    one: 'ζευγάρι κάλτσες',
+    many: 'ζευγάρια κάλτσες',
+    bare: 'κάλτσες',
+    the: 'οι κάλτσες',
+    at: 'στις κάλτσες',
+    it: 'τις',
+    gender: 'n',
+  },
   sleepwear: { one: 'πιτζάμα', many: 'πιτζάμες', bare: 'πιτζάμα', the: 'η πιτζάμα', at: 'στην πιτζάμα', it: 'τη', gender: 'f' },
+  underwear: { one: 'εσώρουχο', many: 'εσώρουχα', bare: 'εσώρουχο', the: 'το εσώρουχο', at: 'στο εσώρουχο', it: 'το', gender: 'n' },
+  swimwear: { one: 'μαγιό', many: 'μαγιό', bare: 'μαγιό', the: 'το μαγιό', at: 'στο μαγιό', it: 'το', gender: 'n' },
 
   tie: { one: 'γραβάτα', many: 'γραβάτες', bare: 'γραβάτα', the: 'η γραβάτα', at: 'στη γραβάτα', it: 'τη', gender: 'f' },
   belt: { one: 'ζώνη', many: 'ζώνες', bare: 'ζώνη', the: 'η ζώνη', at: 'στη ζώνη', it: 'τη', gender: 'f' },
   scarf: { one: 'κασκόλ', many: 'κασκόλ', bare: 'κασκόλ', the: 'το κασκόλ', at: 'στο κασκόλ', it: 'το', gender: 'n' },
   hat: { one: 'καπέλο', many: 'καπέλα', bare: 'καπέλο', the: 'το καπέλο', at: 'στο καπέλο', it: 'το', gender: 'n' },
+  gloves: {
+    one: 'ζευγάρι γάντια',
+    many: 'ζευγάρια γάντια',
+    bare: 'γάντια',
+    the: 'τα γάντια',
+    at: 'στα γάντια',
+    it: 'τα',
+    gender: 'n',
+  },
   bag: { one: 'τσάντα', many: 'τσάντες', bare: 'τσάντα', the: 'η τσάντα', at: 'στην τσάντα', it: 'τη', gender: 'f' },
   other: { one: 'άλλο ρούχο', many: 'άλλα ρούχα', bare: 'ρούχο', the: 'το ρούχο', at: 'στο ρούχο', it: 'το', gender: 'n' },
 };
@@ -88,7 +109,12 @@ const CONDITIONS: Record<Condition, string> = {
   inside_out: 'μάλλον είναι από την ανάποδη',
 };
 
-const noun = (item: Garment) => NOUNS[item.category];
+/** How a garment is called: by its kind, or for "other" by the name the model gave it ("γυαλιά ηλίου"). */
+const noun = (g: { category: Category; name?: string | null }): Noun =>
+  g.category === 'other' && g.name ? { ...NOUNS.other, bare: g.name, the: g.name, at: g.name } : NOUNS[g.category];
+/** "τζιν σκούρο μπλε"; a garment of unknown kind by its colour alone: its number already says "ρούχο". */
+const described = (g: { category: Category; name?: string | null; color: string }) =>
+  g.category === 'other' && !g.name ? g.color : `${noun(g).bare} ${g.color}`;
 const euros = (value: number) => price(value, ',');
 
 /** Why an offer is said: what was missing today. */
@@ -159,7 +185,7 @@ export const el: Messages = {
     tap: 'Πάτα οπουδήποτε',
     hold: 'Κράτα πατημένο για εντολή',
   },
-  garmentShort: (category, color) => capitalize(`${NOUNS[category].bare} ${color}`),
+  garmentShort: (category, color, name) => capitalize(described({ category, name, color })),
   help: {
     IDLE: 'Πάτα την οθόνη για να ξεκινήσουμε. Όποτε θες, κράτα πατημένο και πες «πιο αργά», «πιο γρήγορα» ή «σταμάτα».',
     ACCESS: 'Χρειάζομαι άδεια για την κάμερα και το μικρόφωνο. Πάτα την οθόνη για να σου τη ζητήσει ξανά το κινητό.',
@@ -230,12 +256,12 @@ export const el: Messages = {
   },
   liveEmpty: 'Δεν βλέπω ρούχα ακόμα.',
   liveGarments: (garments) =>
-    `${capitalize(joinList(garments.map((g) => `${garmentName(g.number)}, ${NOUNS[g.category].bare} ${g.color}`), 'και'))}.`,
+    `${capitalize(joinList(garments.map((g) => `${garmentName(g.number)}, ${described(g)}`), 'και'))}.`,
   analyzing: 'Αναλύω τα ρούχα…',
   stillWorking: 'Δουλεύω ακόμα, περίμενε λίγο.',
   noClothes: 'Δεν βλέπω ρούχα. Άπλωσέ τα κάτω από το κινητό και πάτα ξανά.',
-  inventoryIntro: 'Σου τα λέω ένα ένα, από πάνω αριστερά.',
-  inventoryItem: (item, n) => `${capitalize(garmentName(n))}: ${noun(item).bare} ${item.color}, ${ZONES[item.zone]}.`,
+  inventoryIntro: 'Σου τα λέω ένα ένα.',
+  inventoryItem: (item, n) => `${capitalize(garmentName(n))}: ${described(item)}, ${ZONES[item.zone]}.`,
   frameIssues: {
     cut_off_left: 'Προσοχή: ένα ρούχο κόβεται αριστερά.',
     cut_off_right: 'Προσοχή: ένα ρούχο κόβεται δεξιά.',
@@ -395,17 +421,22 @@ export const el: Messages = {
       jeans: ['τζιν', 'παντελόνι', 'παντελόνια'],
       shorts: ['σορτς', 'βερμούδα'],
       leggings: ['κολάν'],
+      tights: ['καλσόν'],
       skirt: ['φούστα', 'φούστες'],
       dress: ['φόρεμα', 'φορέματα'],
       // Not "φόρμα" alone: joggers are trousers.
       jumpsuit: ['ολόσωμη φόρμα', 'ολόσωμη', 'ολόσωμο'],
       shoes: ['παπούτσια', 'παπούτσι', 'αθλητικά', 'μποτάκια'],
+      socks: ['κάλτσες', 'κάλτσα'],
       sleepwear: ['πιτζάμα', 'πιτζάμες', 'νυχτικό', 'ρόμπα'],
+      underwear: ['εσώρουχο', 'εσώρουχα', 'σλιπ', 'μπόξερ', 'κιλότα', 'σουτιέν'],
+      swimwear: ['μαγιό', 'μπικίνι'],
 
       tie: ['γραβάτα', 'γραβάτες'],
       belt: ['ζώνη', 'ζώνες'],
       scarf: ['κασκόλ', 'φουλάρι', 'φουλάρια'],
       hat: ['καπέλο', 'καπέλα', 'σκουφί'],
+      gloves: ['γάντια', 'γάντι'],
       bag: ['τσάντα', 'τσάντες'],
       other: [],
     },

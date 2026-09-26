@@ -30,6 +30,12 @@ describe('numberView', () => {
     expect(numberView(view, [jeans])).toEqual({ numbers: [1], fresh: [] });
   });
 
+  it('a garment of kind "other" is remembered with its name, so it is said the same way later', () => {
+    const watch = { category: 'other', name: 'ρολόι', color: 'χρυσό', zone: 'center', seen_as: null } as const;
+    const view: LiveView = { garments: [watch], frame_issues: [], garment_count: 1 };
+    expect(numberView(view, [jeans]).fresh).toEqual([{ number: 2, category: 'other', name: 'ρολόι', color: 'χρυσό' }]);
+  });
+
   it('a number the phone never gave counts as a new garment', () => {
     const view: LiveView = { garments: [{ category: 'hat', color: 'κόκκινο', zone: 'center', seen_as: 9 }], frame_issues: [], garment_count: 1 };
     expect(numberView(view, [jeans]).fresh).toEqual([{ number: 2, category: 'hat', color: 'κόκκινο' }]);
