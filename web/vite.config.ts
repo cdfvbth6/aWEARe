@@ -10,6 +10,8 @@ export default defineConfig(({ mode }) => ({
   server: {
     // The api runs on :8000 during development (python scripts/dev.py starts both).
     proxy: { '/api': 'http://localhost:8000' },
+    // A Cloudflare quick tunnel gives the phone a real HTTPS address for this computer (PHONE.md, way 3).
+    allowedHosts: ['.trycloudflare.com'],
   },
   test: {
     environment: 'node',

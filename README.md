@@ -17,7 +17,7 @@ For the real model, put your own Gemini key in your computer's environment once,
 Another account's key: `start.cmd --key` (or `python scripts/dev.py --key`) asks for it and keeps it instead.
 On Vercel: project a-wea-re-api, Settings, Environment Variables, change `GEMINI_API_KEY`, then Redeploy.
 
-On a phone: `python scripts/dev.py --phone`, then open the `https://` Network address it prints, on the same Wi-Fi.
+On a phone: every way (Vercel, the same Wi-Fi, a tunnel from the laptop, an icon, other hosts) is in [PHONE.md](PHONE.md).
 
 ## Deploying (read before you push)
 Only `main` goes to Vercel, and the free plan allows 100 deployments a day for the whole team. Try your changes
