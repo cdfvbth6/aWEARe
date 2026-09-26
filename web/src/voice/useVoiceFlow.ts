@@ -22,15 +22,20 @@ import type { GuideHint } from './types';
 import { keepScreenOn } from './wakeLock';
 
 export const IDLE_TIMEOUT_MS = 10 * 60 * 1000; // [PROVISIONAL]
+/** WCAG 2.2.1: the wipe is announced this long before, and a tap carries on. */
+export const IDLE_WARNING_MS = 30 * 1000;
 /** Golden rule 3: never silent for more than 2 s while waiting. */
 export const WORKING_TICK_MS = 1500;
 
-export function useVoiceFlow(deps: VoiceDeps, lang: Lang) {
+/** `reader`: screen reader mode (reader.ts), where the app's own voice is quiet and the screen reader speaks. */
+export function useVoiceFlow(deps: VoiceDeps, lang: Lang, reader = false) {
   // The profile flag outlives sessions only on this phone, and only after "θυμήσου με".
   const [state, setState] = useState<FlowState>(() =>
     initialState(lang, { seq: 0, rate: DEFAULT_RATE, access: 'unknown', profile: deps.profile.enabled() }),
   );
   const [live, setLive] = useState('');
+  /** How many times the app spoke: a new utterance is a new line for the screen reader, even with the same words. */
+  const [said, setSaid] = useState(0);
   const stateRef = useRef(state);
   const depsRef = useRef(deps);
   depsRef.current = deps;
@@ -77,7 +82,8 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang) {
       switch (effect.type) {
         case 'speak':
           setLive(effect.texts.join(' '));
-          effect.texts.forEach((text) => speaker.speak(text));
+          setSaid((n) => n + 1);
+          if (!reader) effect.texts.forEach((text) => speaker.speak(text));
           break;
         case 'stopSpeech':
           speaker.cancel();
@@ -244,7 +250,7 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang) {
           break;
       }
     },
-    [dispatch],
+    [dispatch, reader],
   );
 
   // Keep ticking while waiting on the camera or the backend.
@@ -289,9 +295,16 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang) {
   // Wipe the session after inactivity; any state change restarts the timer.
   useEffect(() => {
     if (state.phase === 'IDLE') return;
+    const warning =
+      state.phase === 'DONE'
+        ? undefined
+        : setTimeout(() => run({ type: 'speak', texts: [strings(lang).timeoutWarning] }), IDLE_TIMEOUT_MS - IDLE_WARNING_MS);
     const id = setTimeout(() => dispatch({ type: 'IDLE_TIMEOUT' }), IDLE_TIMEOUT_MS);
-    return () => clearTimeout(id);
-  }, [state, dispatch]);
+    return () => {
+      clearTimeout(warning);
+      clearTimeout(id);
+    };
+  }, [state, dispatch, run, lang]);
 
   useEffect(
     () => () => {
@@ -307,6 +320,7 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang) {
   return {
     state,
     live,
+    said,
     tap: useCallback(() => dispatch({ type: 'TAP' }), [dispatch]),
     longPress: useCallback(() => dispatch({ type: 'LONG_PRESS' }), [dispatch]),
   };

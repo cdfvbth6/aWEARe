@@ -1032,3 +1032,15 @@ describe('scan memory', () => {
     expect(spoken(effects).slice(0, 2)).toEqual(['Σου τα λέω ένα ένα.', 'Ρούχο ένα: ρολόι χρυσό, πάνω αριστερά.']);
   });
 });
+
+describe('noisy room', () => {
+  it('"ναι" followed by other voices still confirms the list', () => {
+    const { state } = run([...toConfirm, TAP, heard('ναι και μετά πάμε για φαγητό όλοι μαζί')]);
+    expect(state.phase).toBe('RECOMMEND');
+  });
+
+  it('an occasion that starts like a command is still the occasion', () => {
+    const { state } = run([TAP, TAP, heard('γρήγορα γιατί έχω δουλειά σε λίγο')]);
+    expect(state.occasion).toBe('γρήγορα γιατί έχω δουλειά σε λίγο');
+  });
+});

@@ -3,13 +3,6 @@ import { strings, type Lang } from '../i18n';
 import type { FlowState } from './flow';
 import { chips, STEPS, stepOf, SWATCHES, type Step } from './screen';
 
-/**
- * Our own TTS is the only speech channel. The on-screen transcript is for sighted helpers and is not
- * announced, otherwise TalkBack reads everything a second time. Flip to 'polite' to hand speech to the
- * screen reader instead.
- */
-const LIVE_REGION: 'polite' | 'off' = 'off';
-
 /** One line icon per step (24 by 24, stroked), and a hanger before the start and at the end. */
 const ICONS: Record<Step | 'rest', string> = {
   rest: 'M12 7a2 2 0 1 1 2-2M12 7v2l-9 6.5a1.5 1.5 0 0 0 .9 2.5h16.2a1.5 1.5 0 0 0 .9-2.5L12 9',
@@ -21,16 +14,16 @@ const ICONS: Record<Step | 'rest', string> = {
   care: 'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z',
 };
 
-type Props = { state: FlowState; live: string; lang: Lang };
+type Props = { state: FlowState; label: string; live: string; lang: Lang };
 
 /**
  * What the screen shows the people around, over the voice button and never touched: the steps, a calm orb that
  * listens or works, the step's label, the garments by the numbers the user hears (the outfit and the one being
- * found marked), and what was said last. Hidden from TalkBack but the caption (LIVE_REGION).
+ * found marked), and what was said last. All of it aria-hidden: screen readers get the same through the
+ * voice button's name (`label`, the same words as shown: WCAG 2.5.3) and ReaderView.
  */
-export function Stage({ state, live, lang }: Props) {
+export function Stage({ state, label, live, lang }: Props) {
   const s = strings(lang);
-  const label = state.listening ? s.listening : state.phase === 'IDLE' ? s.screen.start : s.buttonLabel[state.phase];
   const step = stepOf(state.phase);
   const at = step ? STEPS.indexOf(step) : -1;
   const shown = chips(state);
@@ -93,7 +86,7 @@ export function Stage({ state, live, lang }: Props) {
         ) : null}
       </div>
 
-      <p className="caption" aria-live={LIVE_REGION} hidden={!live}>
+      <p className="caption" aria-hidden="true" hidden={!live}>
         {live}
       </p>
     </>

@@ -13,6 +13,9 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → FLIP → ANALYZ
   exception to "never silent for more than 2 s". Refused: `accessDenied` says how to allow it, a tap asks
   again, and allowing it in the site settings carries on by itself (`watchAccess`). Already granted: skipped.
 - Tap = the action of the current step (speak, film, next item). Press and hold = speak a command.
+- Noisy rooms (`stt.ts`): Chrome waits for silence to end a recognition, so we end it ourselves once the words
+  stop changing for `SETTLE_MS` or after `LISTEN_MAX_MS`, keeping what was heard. Where the answer is a command
+  (not the occasion or the place), a command followed by other voices still counts (`matchCommand`, trailing).
 - CAPTURE: a tap films. The camera's live hints (a fix on the phone, a framing problem, "no garment yet",
   "recording") are spoken while filming and never change what "επανάλαβε" repeats. Each garment that comes
   into view is named with the number it keeps all session ("Ρούχο τρία, τζιν σκούρο μπλε.") and remembered
@@ -82,8 +85,19 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → FLIP → ANALYZ
   the user hears (outfit in gold, the one being found glowing, a dot for a stain) and the caption. All of it
   is aria-hidden and lets taps through: the button stays the only control, and all of it is also spoken.
   Large type and high contrast for users with some sight left; no motion with prefers-reduced-motion.
-- One speech channel: our own TTS. The transcript is shown on screen but not announced (`LIVE_REGION` in
-  `VoiceScreen.tsx`), so TalkBack never says everything twice.
+- One speech channel by default: our own TTS; the screen reader stays quiet about it, so nothing is said twice.
+  Screen reader mode (`?reader=1`, `reader.ts`, a link in ReaderView): our voice goes quiet and every utterance
+  goes to a polite live region, so TalkBack or VoiceOver reads it; the earcons stay.
+- W3C, WCAG 2.2 AA (checked with axe-core: no violations; the rest by hand):
+  - 2.5.3: the button's name is the label the Stage shows, the same words.
+  - 2.1.1: holding Enter or Space is the press and hold; a short press is a tap.
+  - 1.3.1 and 4.1.3: ReaderView, visually hidden and one pixel big (touches still land on the button), has the
+    step as text, the garments by number with their marks, and the log of what was said.
+  - 2.2.1: half a minute before the idle wipe the app says so, and a tap carries on.
+  - 2.2.2: nothing moves on its own for more than five seconds but the loading ring; no blinking.
+  - 1.4.1: the outfit has a check mark, not only a colour. 1.4.3: text contrast above 7:1 on the gradient.
+  - 2.4.2: the page title says what the app is; 3.1.1: the page language follows the app's.
+
 - The first utterance must start inside the tap handler, or mobile browsers block it (see `tts.ts`).
 - The screen stays on during a session (`wakeLock.ts`): when it sleeps, both speech APIs stop.
 - No hard-coded strings: everything goes through `web/src/i18n/`. Default lang `el-GR` [PROVISIONAL].
