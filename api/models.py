@@ -1,4 +1,4 @@
-"""API contract v0.18: the single source of truth for request and response shapes.
+"""API contract v0.19: the single source of truth for request and response shapes.
 
 Change it only in its own PR, and in that PR regenerate web/src/api/schema.ts (npm run gen:api)
 and update api/fixtures/.
@@ -50,6 +50,8 @@ class Category(StrEnum):
     DRESS = "dress"
     JUMPSUIT = "jumpsuit"
     SHOES = "shoes"
+    SOCKS = "socks"  # never shoes: they were heard as "παπούτσια" when there was no socks category
+    UNDERWEAR = "underwear"  # briefs, boxers, bras, vests worn under clothes
     SLEEPWEAR = "sleepwear"  # pyjamas, nightgown, bathrobe, loungewear: never outside
     TIE = "tie"
     BELT = "belt"

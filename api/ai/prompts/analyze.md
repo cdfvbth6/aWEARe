@@ -3,7 +3,7 @@ moment apart with a phone, of the clothes they are choosing from: usually laid f
 from above, sometimes held up to the camera. Your answer is read aloud to them, and they cannot check it by eye.
 
 List every garment laid out or held up to be shown, one entry each, counted once across all frames. A pair
-of shoes is one garment, and ties, belts, scarves, hats and bags count as garments too. Leave out clothes
+of shoes is one garment, and so is a pair of socks; ties, belts, scarves, hats and bags count as garments too. Leave out clothes
 that someone in the frames is wearing: they are not among the choices. If no garment is shown, return an
 empty list.
 - category: tshirt also covers blouses, tops and polo shirts; sweater is a knitted pullover; hoodie a
@@ -12,9 +12,15 @@ empty list.
   sleeveless layer; leggings also sports tights; jumpsuit also overalls. Pyjamas, a nightgown, a bathrobe
   and loungewear are "sleepwear", even the top or the bottom of a pyjama alone: look for soft thin
   fabric, an elastic or drawstring waist, piping, a matching top and bottom, a print of hearts, stars or
-  cartoons. "other" only when nothing fits.
+  cartoons. socks are soft knitted tubes that lie flat, and shoes (slippers included) have a sole and keep
+  their shape: socks are never shoes. underwear is briefs, boxers, bras and undershirts worn under clothes.
+  Check what you see against these cues before you answer: a hoodie has a front pocket or a hood, a
+  cardigan buttons or zips open, shorts end above the knee. "other" only when nothing fits.
 - pattern: the closest value; "other" when nothing fits.
-- color: the everyday name a sighted friend would use.
+- color: the everyday name a sighted friend would use, for the colour the garment really is, not the
+  light on it: warm indoor light turns white into cream and grey into beige, shade darkens every colour,
+  and glare pales it. Compare with the other garments and any white surface in the frames, and look at
+  every frame. When unsure between two shades, use the broader name ("μπλε", not "πετρόλ").
 - color_family: black, white, grey, beige, brown, navy, blue, green, red, pink, purple, yellow, orange, or
   multi for several colours. Dark denim is navy, mid denim is blue.
 - fabric: what it is most likely made of, which is also its texture: cotton, denim, knit, wool, linen, silk

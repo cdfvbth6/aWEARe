@@ -73,8 +73,16 @@ ONE_PIECES = {Category.DRESS, Category.JUMPSUIT}
 # Worn over the outfit: what a cool evening asks for, and the ones that dress it up for a formal occasion.
 WARM_LAYERS = {Category.CARDIGAN, Category.JACKET, Category.BLAZER, Category.COAT}
 SMART_LAYERS = {Category.BLAZER, Category.CARDIGAN}
-# Never needed for an outfit, and never counted for its formality.
-ACCESSORIES = {Category.TIE, Category.BELT, Category.SCARF, Category.HAT, Category.BAG}
+# Never needed for an outfit, and never counted for its formality: accessories, and what is worn under it.
+ACCESSORIES = {
+    Category.TIE,
+    Category.BELT,
+    Category.SCARF,
+    Category.HAT,
+    Category.BAG,
+    Category.SOCKS,
+    Category.UNDERWEAR,
+}
 # Colours that go with anything. Denim goes with anything too, whatever its shade (see _neutral). [PROVISIONAL]
 NEUTRALS = {
     ColorFamily.BLACK,

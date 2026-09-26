@@ -193,3 +193,6 @@ updated if shapes changed.
   removed. `gemini-3.8-flash` (the newest stable Flash) for everything but the live view, which stays on
   `gemini-3.5-flash-lite`; every other image at high media resolution for small stains and label symbols.
   The paid tier does not let Google use what we send. [PROVISIONAL]
+- 2026-09-26: contract v0.19, `socks` and `underwear`: socks were heard as shoes, since the model must pick a
+  category and shoes was the closest. The analyze prompt gives cues against common mix-ups and asks for the
+  colour the garment is, not the light on it. Neither is ever part of the outfit. [PROVISIONAL]

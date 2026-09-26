@@ -367,3 +367,12 @@ def test_an_accessory_is_never_the_outfit_nor_counted_for_the_occasion():
     assert rules_outfit(inventory, "el", Occasion(4, 5)).outfit == ["g2"]  # the hoodie, however formal the tie
     base = Recommendation(outfit=["g2", "g1"], rationale="", warnings=[])
     assert [gap.kind for gap in day_rules(base, inventory, None, "el", Occasion(4, 5)).gaps] == ["more_formal"]
+
+
+def test_socks_and_underwear_are_never_the_outfit_itself():
+    inventory = Inventory(
+        items=[garment("g1", "socks", formality=2), garment("g2", "underwear", formality=1), garment("g3", "shirt")],
+        frame_issues=[],
+    )
+    assert "g1" not in stylist.rules_outfit(inventory, "el", read_occasion("δουλειά")).outfit
+    assert stylist.ACCESSORIES >= {"socks", "underwear"}
