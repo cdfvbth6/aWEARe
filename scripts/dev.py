@@ -6,11 +6,13 @@ The key is never read from or written to a file here. `--phone` serves HTTPS on 
 Ctrl+C stops both.
 """
 
+import json
 import os
 import shutil
 import subprocess
 import sys
 import time
+import urllib.request
 import venv
 import webbrowser
 
@@ -37,6 +39,36 @@ def setup(npm: str) -> str:
     return api_python()
 
 
+def ask_key(env: dict[str, str], question: str) -> None:
+    """The user pastes the key into this window; on Windows it is kept in the user environment, never in the repo."""
+    if not sys.stdin.isatty():
+        return
+    key = input(question).strip()
+    if key:
+        env["GEMINI_API_KEY"] = key
+        if os.name == "nt":
+            subprocess.run(["setx", "GEMINI_API_KEY", key], stdout=subprocess.DEVNULL, check=False)
+
+
+def start_api(python: str, env: dict[str, str]) -> subprocess.Popen:
+    env["MOCK"] = env.get("MOCK_FORCED") or ("0" if env.get("GEMINI_API_KEY", "").strip() else "1")
+    say("== api: Gemini" if env["MOCK"] == "0" else "== api: MOCK=1, sample answers (no Gemini key)")
+    return subprocess.Popen(
+        [python, "-m", "uvicorn", "main:app", "--port", str(API_PORT), "--no-access-log"], cwd=API, env=env
+    )
+
+
+def ai_status() -> str | None:
+    """The api's own check of the key (`/api/health?ai=1`), once it answers."""
+    for _ in range(20):
+        try:
+            with urllib.request.urlopen(f"http://localhost:{API_PORT}/api/health?ai=1", timeout=15) as response:
+                return json.load(response).get("ai")
+        except OSError:
+            time.sleep(0.5)
+    return None
+
+
 def main() -> int:
     phone = "--phone" in sys.argv[1:]
     npm = shutil.which("npm")
@@ -46,23 +78,22 @@ def main() -> int:
     python = setup(npm)
 
     env = dict(os.environ)
-    if not env.get("GEMINI_API_KEY", "").strip() and "MOCK" not in env and sys.stdin.isatty():
-        key = input("Gemini key (paste it once and press Enter, or just Enter for sample answers): ").strip()
-        if key:
-            env["GEMINI_API_KEY"] = key
-            if os.name == "nt":  # kept in this computer's user environment for the next runs, never in the repo
-                subprocess.run(["setx", "GEMINI_API_KEY", key], stdout=subprocess.DEVNULL, check=False)
-    if "MOCK" not in env:
-        env["MOCK"] = "0" if env.get("GEMINI_API_KEY", "").strip() else "1"
-    say(
-        "== api: Gemini (GEMINI_API_KEY found)"
-        if env["MOCK"] == "0"
-        else "== api: MOCK=1, sample answers (set GEMINI_API_KEY for the real model, see README)"
-    )
+    if "MOCK" in env:
+        env["MOCK_FORCED"] = env["MOCK"]
+    elif not env.get("GEMINI_API_KEY", "").strip():
+        ask_key(env, "Gemini key (paste it once and press Enter, or just Enter for sample answers): ")
+    api = start_api(python, env)
+    # A key Google refuses is asked for again here, instead of failing later in the middle of the flow.
+    while env["MOCK"] == "0" and (status := ai_status()) in ("invalid_key", "malformed_key", "no_key"):
+        say(f"== Google refused this key ({status}). A Gemini key comes from aistudio.google.com > Get API key.")
+        api.terminate()
+        api.wait()
+        env.pop("GEMINI_API_KEY", None)
+        ask_key(env, "Paste the right key and press Enter, or just Enter for sample answers: ")
+        api = start_api(python, env)
+    if env["MOCK"] == "0":
+        say(f"== Gemini check: {ai_status()}")
 
-    api = subprocess.Popen(
-        [python, "-m", "uvicorn", "main:app", "--port", str(API_PORT), "--no-access-log"], cwd=API, env=env
-    )
     # Strict port: another app on 5173 would otherwise be the page the browser opens.
     web = subprocess.Popen([npm, "run", "dev:phone" if phone else "dev", "--", "--strictPort"], cwd=WEB)
     try:
