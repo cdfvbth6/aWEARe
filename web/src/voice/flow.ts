@@ -671,17 +671,16 @@ function onCareTap(state: FlowState, care: CareState): Transition {
   }
 }
 
-function hintText(lang: Lang, hint: CaptureHint): string {
+/** What to do with the phone while filming: directions only, never what it sees (that comes after the analysis). */
+function hintText(lang: Lang, hint: Exclude<CaptureHint, { kind: 'garments' }>): string {
   const s = strings(lang);
   switch (hint.kind) {
     case 'fix':
       return s.captureHints[hint.issue];
     case 'frame':
-      return s.frameIssues[hint.issue];
+      return s.frameFixes[hint.issue];
     case 'empty':
       return s.liveEmpty;
-    case 'garments':
-      return s.liveGarments(hint.garments);
     case 'recording':
       return s.captureHints.recording;
   }
@@ -1004,9 +1003,9 @@ export function transition(state: FlowState, event: FlowEvent): Transition {
       // Live guidance while filming; not what "επανάλαβε" repeats.
       if (!state.capturing) return stay(state);
       if (event.hint.kind === 'garments') {
+        // Remembered for the analysis, but not said: the user is holding the phone, and the list comes after.
         const known = new Set(state.seen.map((g) => g.number));
-        const seen = [...state.seen, ...event.hint.garments.filter((g) => !known.has(g.number))];
-        return note({ ...state, seen }, [hintText(state.lang, event.hint)]);
+        return stay({ ...state, seen: [...state.seen, ...event.hint.garments.filter((g) => !known.has(g.number))] });
       }
       return note(state, [hintText(state.lang, event.hint)]);
     case 'CAPTURED': {

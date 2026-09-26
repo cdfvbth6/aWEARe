@@ -261,3 +261,6 @@ updated if shapes changed.
   (`BACK_SIDE = false`), the code kept. [PROVISIONAL]
 - 2026-09-27: the stains of each photo are pointed at right after its list ("ναι"), before more clothes or the
   outfit, instead of after the outfit, at the owner's request. [PROVISIONAL]
+- 2026-09-27: the demo lays out 4 garments in two photos, 2 + 2 (`EXPECTED_GARMENTS` 2 per photo); the logo on the
+  first screen; while filming only directions for the phone ("λίγο πιο αριστερά", "κράτα το σταθερό"), never what
+  it sees: the garments are said after the analysis. At the owner's request. [PROVISIONAL]

@@ -158,3 +158,4 @@ context; read it when you need history.
 - 2026-09-27 · A, D · `main` · "Έχεις κι άλλα ρούχα;" after the list: a second photo analysed on its own, its own list, then the outfit from both, places naming their photo; the back of the clothes switched off (`BACK_SIDE`), the code kept.
 - 2026-09-27 · A · `main` · Each photo's likely stains are pointed at right after its list, one by one, then more clothes or the outfit; no stain step after the outfit.
 - 2026-09-27 · A · `main` · A possible stain is pointed at just like a likely one; only the words differ.
+- 2026-09-27 · A, D · `main` · 2 + 2 garments in two photos (EXPECTED_GARMENTS 2); the logo on the first screen; while filming only directions for the phone and "hold it steady", the garments said after the analysis.

@@ -155,6 +155,7 @@ export function fixedPhrases(s: Messages): string[] {
     s.noClothes,
     s.stainNotFound,
     ...Object.values(s.frameIssues),
+    ...Object.values(s.frameFixes),
     s.askOccasion,
     s.gotIt,
     s.askPlace,

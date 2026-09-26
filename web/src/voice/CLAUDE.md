@@ -44,7 +44,9 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → (FLIP) → ANAL
   still counts (`matchCommand`, noisy), and "επανάληψη" / "βοήθεια" (`ANYWHERE`) count anywhere in it.
 - CAPTURE: a tap films. The camera's live hints (a fix on the phone, a framing problem, "no garment yet",
   "recording") are spoken while filming and never change what "επανάλαβε" repeats. Each garment that comes
-  into view is named once ("Βλέπω τζιν σκούρο μπλε.") and remembered in `seen` by an internal number, even once
+  into view is remembered in `seen` by an internal number, but never said while the user holds the phone: the
+  garments are said after the analysis. Framing problems are said as directions (`frameFixes`: "Λίγο πιο αριστερά
+  το κινητό."), and "Κράτα το σταθερό εκεί, τραβάω." when it films. Remembered even once
   it leaves the frame; the back, a new capture and the analysis get `seen`, so the list keeps the same order. After the analysis `seen` is the list itself. Leaving CAPTURE in any way turns the camera off. If too
   dark, speak a hint and don't send.
 - FLIP: after the front, "turn every garment over where it lies" and a second capture of the back, since a

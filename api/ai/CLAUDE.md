@@ -43,7 +43,7 @@
   `bad_image`, the model is never called), sends them in order, then numbers garments with `assign_ids()`.
   The prompt counts each garment once across frames, takes zones from the first frame, and tells a stain
   (same spot in every frame) from glare (moves between frames).
-- `analyze.EXPECTED_GARMENTS` (env, default 3 for the pitch, 0 = off): an answer with another number of
+- `analyze.EXPECTED_GARMENTS` (env, default 2 per photo for the pitch, 2 + 2 in two photos, 0 = off): an answer with another number of
   garments is asked again once, and the prompt says the number, so the model never invents or misses one.
 - `live.py`: one live frame → `LiveView` (garment count and frame issues) with the fast model, 6 s, no retry.
 - `stain.py`: one close-up with a numbered grid → `StainSpot` (cell, kind, tip), main model, low effort.

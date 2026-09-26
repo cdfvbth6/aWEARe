@@ -1,4 +1,4 @@
-import type { CarePlan, CareSymbol, FailureCode, FrameIssue, Garment, GarmentCare, SeenGarment, Weather } from '../api/client';
+import type { CarePlan, CareSymbol, FailureCode, FrameIssue, Garment, GarmentCare, Weather } from '../api/client';
 import type { SearchVocabulary } from '../voice/search';
 import type { Chip, Step } from '../voice/screen';
 import type { Command, DeviceIssue, GuideHint, Phase } from '../voice/types';
@@ -61,7 +61,6 @@ export type Messages = {
   captureHints: Record<DeviceIssue | 'recording', string>;
   /** While filming: once, that no garment is in view yet; then each garment as it comes into view. */
   liveEmpty: string;
-  liveGarments: (garments: SeenGarment[]) => string;
   analyzing: string;
   stillWorking: string;
   noClothes: string;
@@ -69,6 +68,8 @@ export type Messages = {
   inventoryIntro: string;
   inventoryItem: (item: Garment, laidOut: readonly Garment[]) => string;
   frameIssues: Record<FrameIssue, string>;
+  /** While filming, what to do about a framing problem: which way to move the phone, or to hold it still. */
+  frameFixes: Record<FrameIssue, string>;
   confirmQuestion: string;
   /** After a list: another photo of other clothes (up to MAX_PHOTOS), or choose from these. */
   askMore: string;

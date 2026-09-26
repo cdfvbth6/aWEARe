@@ -60,7 +60,7 @@ The whole flow, in the order the user meets it. Not yet ticked in the Roadmap un
   deploys only `main` (web and api); `start.cmd` runs the whole app on a computer.
 
 ## Next up (in order, each one unblocks others)
-1. All: test on the phone with TalkBack, three garments in a row: the permission dialog, filming, the list, the
+1. All: test on the phone with TalkBack, two photos of two garments (2 + 2): the permission dialog, filming, the list, the
    day's weather, finding items, "ετικέτα", "βρες τον λεκέ", "πλύσιμο", the call. Then tick.
 2. B, C: photos of our own stained, creased and holed clothes; run `python -m ai.eval` and
    `python -m ai.eval_stain`, then tune the stain thresholds and the second look (`ai/stain_check.py`).

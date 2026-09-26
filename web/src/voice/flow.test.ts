@@ -97,7 +97,7 @@ describe('happy path', () => {
     const filming = run([...toCapture, TAP]);
     const hints: [FlowEvent, string][] = [
       [{ type: 'CAPTURE_HINT', hint: { kind: 'fix', issue: 'tilted' } }, el.captureHints.tilted],
-      [{ type: 'CAPTURE_HINT', hint: { kind: 'frame', issue: 'cut_off_left' } }, el.frameIssues.cut_off_left],
+      [{ type: 'CAPTURE_HINT', hint: { kind: 'frame', issue: 'cut_off_left' } }, el.frameFixes.cut_off_left],
       [{ type: 'CAPTURE_HINT', hint: { kind: 'empty' } }, el.liveEmpty],
       [{ type: 'CAPTURE_HINT', hint: { kind: 'recording' } }, el.captureHints.recording],
     ];
@@ -1004,11 +1004,11 @@ describe('scan memory', () => {
     hint: { kind: 'garments', garments: [...garments] },
   });
 
-  it('names each garment as it comes into view and remembers it for the session', () => {
+  it('remembers each garment as it comes into view, but says nothing about it while the phone is held', () => {
     const filming = run([...toCapture, TAP]);
     expect(find(filming.effects, 'capture')).toMatchObject({ seen: [], lang: 'el' });
     const { state, effects } = run([named(jeans), named(shirt)], filming.state);
-    expect(spoken(effects)).toEqual(['Βλέπω πουκάμισο γαλάζιο.']);
+    expect(spoken(effects)).toEqual([]); // the garments are said after the analysis
     expect(state.seen).toEqual([jeans, shirt]);
     expect(state.lastSpoken).toEqual(filming.state.lastSpoken); // "επανάλαβε" still repeats the instructions
   });

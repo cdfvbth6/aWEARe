@@ -191,6 +191,17 @@
   text-wrap: balance;
 }
 
+/* The logo on the first screen, in place of the orb. */
+.logo {
+  width: min(78vw, 420px);
+  height: auto;
+  border-radius: 20px;
+}
+
+.stage:has(.logo) .orb {
+  display: none;
+}
+
 .tagline {
   margin: 0;
   font-size: 1.1rem;

@@ -19,9 +19,9 @@ from models import AnalyzeRequest, ErrorCode, Inventory, assign_ids
 
 # Stain detection is the hard part; tune with eval.py against latency [PROVISIONAL].
 EFFORT = "medium"
-# The demo lays out exactly this many garments: an answer with another count is asked again once, so the model
-# never invents a garment or misses one. 0 turns it off. [PROVISIONAL] for the pitch.
-EXPECTED_GARMENTS = int(os.getenv("EXPECTED_GARMENTS", "3"))
+# The demo lays out exactly this many garments per photo (two photos, 2 + 2): an answer with another count is asked
+# again once, so the model never invents a garment or misses one. 0 turns it off. [PROVISIONAL] for the pitch.
+EXPECTED_GARMENTS = int(os.getenv("EXPECTED_GARMENTS", "2"))
 _SIGNATURES = {b"\xff\xd8\xff": "image/jpeg", b"\x89PNG": "image/png"}
 
 

@@ -12,18 +12,11 @@ describe('inventory, one by one', () => {
     expect(en.inventoryItem(garment('g1', 'shirt', 'blue', { zone: 'top-left' }), [])).toBe('On the left: the blue shirt.');
   });
 
-  it('while filming, names each garment as it comes into view, never "I see three", and never with a hedge', () => {
-    const jeans = { number: 3, category: 'jeans', color: 'σκούρο μπλε' } as const;
-    const shoes = { number: 4, category: 'shoes', color: 'λευκά' } as const;
-    expect(el.liveGarments([jeans])).toBe('Βλέπω τζιν σκούρο μπλε.');
-    expect(el.liveGarments([jeans, shoes])).toBe('Βλέπω τζιν σκούρο μπλε και παπούτσια λευκά.');
-    expect(en.liveGarments([{ ...jeans, color: 'dark blue' }])).toBe('I see the dark blue jeans.');
-  });
-
-  it('while filming, a garment the fast model cannot tell is said by its colour alone, never by a guessed kind', () => {
-    expect(el.liveGarments([{ number: 2, category: 'other', color: 'λευκό με μπλε ρίγες' }])).toBe(
-      'Βλέπω ρούχο λευκό με μπλε ρίγες.',
-    );
+  it('while filming, a framing problem is said as which way to move the phone', () => {
+    expect(el.frameFixes.cut_off_left).toBe('Λίγο πιο αριστερά το κινητό.');
+    expect(el.frameFixes.cut_off_top).toBe('Λίγο πιο πάνω το κινητό.');
+    expect(en.frameFixes.cut_off_bottom).toBe('Move the phone a little down.');
+    expect(el.captureHints.recording).toMatch(/^Κράτα το σταθερό/);
   });
 
   it('says the newer kinds, and a garment of kind "other" by the name the model gave it', () => {
@@ -34,7 +27,6 @@ describe('inventory, one by one', () => {
     expect(el.inventoryItem(garment('g1', 'other', 'μαύρο'), [])).toBe('Στο κέντρο: ρούχο μαύρο.');
     expect(el.garmentShort('gloves', 'γκρι')).toBe('Γάντια γκρι');
     expect(el.garmentShort('other', 'χρυσό', 'ρολόι')).toBe('Ρολόι χρυσό');
-    expect(en.liveGarments([{ number: 1, category: 'other', name: 'watch', color: 'gold' }])).toBe('I see the gold watch.');
   });
 
   it('says a hole or a tear plainly, with the pronoun of the garment, and not to wear it', () => {
