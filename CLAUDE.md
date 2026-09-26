@@ -196,3 +196,8 @@ updated if shapes changed.
 - 2026-09-26: contract v0.19, `socks` and `underwear`: socks were heard as shoes, since the model must pick a
   category and shoes was the closest. The analyze prompt gives cues against common mix-ups and asks for the
   colour the garment is, not the light on it. Neither is ever part of the outfit. [PROVISIONAL]
+- 2026-09-26: contract v0.19, since a sock was heard as a striped shirt and clothes being worn were listed: socks,
+  tights, underwear (never part of an outfit), swimwear and gloves, and a `name` for "other" ("γυαλιά ηλίου")
+  instead of forcing a kind. The live view names a kind only when it can tell and says it plainly, never "μάλλον",
+  which only leaves a blind user in doubt; when unsure, the colour alone. It leaves out clothes being worn, and
+  the analysis no longer takes its names on trust. [PROVISIONAL]

@@ -205,7 +205,7 @@ def test_live_asks_the_fast_model_without_reasoning(client, replies, seen):
     replies.append({"garments": [{"category": "shirt", "color": "γαλάζιο", "zone": "center"}], "frame_issues": ["cut_off_left", "cosmic_rays"]})
     body = client.post("/api/live", json={"image_b64": JPEG}).json()
     assert body == {
-        "garments": [{"category": "shirt", "color": "γαλάζιο", "zone": "center", "seen_as": None}],
+        "garments": [{"category": "shirt", "name": None, "color": "γαλάζιο", "zone": "center", "seen_as": None}],
         "frame_issues": ["cut_off_left"],
         "garment_count": 1,
     }

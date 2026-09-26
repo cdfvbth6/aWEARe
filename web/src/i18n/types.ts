@@ -27,8 +27,8 @@ export type Messages = {
     readerOn: string;
     readerOff: string;
   };
-  /** A garment on the screen, in a few words: "Τζιν σκούρο μπλε". */
-  garmentShort: (category: Garment['category'], color: string) => string;
+  /** A garment on the screen, in a few words: "Τζιν σκούρο μπλε". `name` says a garment of kind "other". */
+  garmentShort: (category: Garment['category'], color: string, name?: string | null) => string;
   /** A garment for a screen reader: its number, what it is, and whether it is in the outfit, being found, stained. */
   garmentFull: (chip: Chip) => string;
   /** Said half a minute before the session is wiped for inactivity (WCAG 2.2.1): a tap carries on. */

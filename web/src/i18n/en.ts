@@ -18,18 +18,21 @@ const NOUNS: Record<Category, Noun> = {
   jeans: { one: 'pair of jeans', many: 'pairs of jeans', bare: 'jeans' },
   shorts: { one: 'pair of shorts', many: 'pairs of shorts', bare: 'shorts' },
   leggings: { one: 'pair of leggings', many: 'pairs of leggings', bare: 'leggings' },
+  tights: { one: 'pair of tights', many: 'pairs of tights', bare: 'tights' },
   skirt: { one: 'skirt', many: 'skirts', bare: 'skirt' },
   dress: { one: 'dress', many: 'dresses', bare: 'dress' },
   jumpsuit: { one: 'jumpsuit', many: 'jumpsuits', bare: 'jumpsuit' },
   shoes: { one: 'pair of shoes', many: 'pairs of shoes', bare: 'shoes' },
   socks: { one: 'pair of socks', many: 'pairs of socks', bare: 'socks' },
-  underwear: { one: 'piece of underwear', many: 'pieces of underwear', bare: 'underwear' },
   sleepwear: { one: 'pair of pyjamas', many: 'pairs of pyjamas', bare: 'pyjamas' },
+  underwear: { one: 'piece of underwear', many: 'pieces of underwear', bare: 'underwear' },
+  swimwear: { one: 'swimsuit', many: 'swimsuits', bare: 'swimsuit' },
 
   tie: { one: 'tie', many: 'ties', bare: 'tie' },
   belt: { one: 'belt', many: 'belts', bare: 'belt' },
   scarf: { one: 'scarf', many: 'scarves', bare: 'scarf' },
   hat: { one: 'hat', many: 'hats', bare: 'hat' },
+  gloves: { one: 'pair of gloves', many: 'pairs of gloves', bare: 'gloves' },
   bag: { one: 'bag', many: 'bags', bare: 'bag' },
   other: { one: 'other item', many: 'other items', bare: 'item' },
 };
@@ -60,7 +63,9 @@ const CONDITIONS: Record<Condition, string> = {
   inside_out: 'it seems to be inside out',
 };
 
-const noun = (item: Garment) => NOUNS[item.category];
+/** How a garment is called: by its kind, or for "other" by the name the model gave it ("sunglasses"). */
+const noun = (g: { category: Category; name?: string | null }): Noun =>
+  g.category === 'other' && g.name ? { ...NOUNS.other, bare: g.name } : NOUNS[g.category];
 const euros = (value: number) => price(value, '.');
 
 /** Why an offer is said: what was missing today. */
@@ -132,10 +137,10 @@ export const en: Messages = {
     readerOn: 'Screen reader mode: the app goes quiet and your screen reader reads everything',
     readerOff: 'Leave screen reader mode: the app speaks again',
   },
-  garmentShort: (category, color) => capitalize(`${color} ${NOUNS[category].bare}`),
+  garmentShort: (category, color, name) => capitalize(`${color} ${noun({ category, name }).bare}`),
   garmentFull: (chip) => {
     const marks = [chip.inOutfit && 'in the outfit', chip.current && 'the one we are finding', chip.stained && 'may have a stain'];
-    const name = `${capitalize(garmentName(chip.number))}: the ${chip.color} ${NOUNS[chip.category].bare}`;
+    const name = `${capitalize(garmentName(chip.number))}: the ${chip.color} ${noun(chip).bare}`;
     return `${[name, ...marks.filter(Boolean)].join(', ')}.`;
   },
   timeoutWarning: 'The session will close in half a minute, for your privacy. Tap anywhere to carry on.',
@@ -206,11 +211,11 @@ export const en: Messages = {
   },
   liveEmpty: 'I do not see any clothes yet.',
   liveGarments: (garments) =>
-    `${capitalize(joinList(garments.map((g) => `${garmentName(g.number)}, the ${g.color} ${NOUNS[g.category].bare}`), 'and'))}.`,
+    `${capitalize(joinList(garments.map((g) => `${garmentName(g.number)}, the ${g.color} ${noun(g).bare}`), 'and'))}.`,
   analyzing: 'Analyzing the clothes…',
   stillWorking: 'Still working, one moment.',
   noClothes: 'I do not see any clothes. Lay them under the phone and tap again.',
-  inventoryIntro: 'Here they are one by one, from the top left.',
+  inventoryIntro: 'Here they are one by one.',
   inventoryItem: (item, n) => `${capitalize(garmentName(n))}: ${named(item)}, ${ZONES[item.zone]}.`,
   frameIssues: {
     cut_off_left: 'Note: an item is cut off on the left.',
@@ -365,19 +370,22 @@ export const en: Messages = {
       trousers: ['trousers', 'pants', 'slacks'],
       jeans: ['jeans', 'pants', 'trousers'],
       shorts: ['shorts'],
-      leggings: ['leggings', 'tights'],
+      leggings: ['leggings'],
+      tights: ['tights', 'stockings', 'pantyhose'],
       skirt: ['skirt'],
       dress: ['dress'],
       jumpsuit: ['jumpsuit', 'overalls'],
       shoes: ['shoes', 'shoe', 'sneakers', 'boots', 'slippers'],
       socks: ['socks', 'sock'],
-      underwear: ['underwear', 'bra', 'briefs', 'boxers', 'undershirt'],
       sleepwear: ['pyjamas', 'pajamas', 'nightgown', 'bathrobe'],
+      underwear: ['underwear', 'briefs', 'boxers', 'knickers', 'bra'],
+      swimwear: ['swimsuit', 'swimwear', 'bikini', 'trunks'],
 
       tie: ['tie'],
       belt: ['belt'],
       scarf: ['scarf', 'scarves'],
       hat: ['hat', 'cap', 'beanie'],
+      gloves: ['gloves', 'glove'],
       bag: ['bag', 'handbag', 'backpack'],
       other: [],
     },

@@ -1,7 +1,8 @@
 # Backend & privacy (D)
 
 ## Contract v0.19 (`models.py`, the only definition of every shape)
-- A garment has `category` (24 kinds, with `sleepwear`, `socks`, `underwear` and accessories), `formality` 1 to 5 (how dressy) and
+- A garment has `category` (28 kinds, with `sleepwear`, `socks`, `underwear`, `swimwear` and accessories), a `name` only
+  for `other` ("γυαλιά ηλίου", in the analysis, the live view and the scan memory), `formality` 1 to 5 (how dressy) and
   `wear`: the kinds of occasion it suits (home, sport, casual, work, evening, formal), from the model; empty
   when unknown.
 - `POST /api/analyze` `{images_b64, back_images_b64, lang}` → `Inventory`. `back_images_b64` (optional) is the

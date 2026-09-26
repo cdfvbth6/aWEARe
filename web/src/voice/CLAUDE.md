@@ -26,12 +26,15 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → FLIP → ANALYZ
   stain can be behind. The front frames wait in memory only (`frontFrames`) and leave the state when both go
   to analyze. "προσπέρασε" analyses the front alone, and the inventory then says honestly that only the
   front was looked at. A stain on the back is said as such, and stain pointing asks to turn the garment over.
-- CONFIRM: the garments one by one from the top left, each with its number, what it is and where it lies
+- CONFIRM: the garments one by one in the order of their numbers, each with its number, what it is and where it lies
   ("Ρούχο ένα: πουκάμισο γαλάζιο, πάνω αριστερά."), never "I see five garments"; "ναι" continues, "όχι"
   re-captures.
 - Garment numbers: a garment's number is its place in the inventory (the backend's reading order), the same
   all session, and said the same way everywhere so the user can keep it in mind: "ρούχο τρία" (live count,
-  list, outfit, hand guidance, care, loads with the garment's name: "το ρούχο ένα, το τζιν"). The outfit says
+  list, outfit, hand guidance, care, loads with the garment's name: "το ρούχο ένα, το τζιν"). Never a hedge
+  such as "μάλλον" on a garment: the fast model names a kind only when it can tell, else the garment is said by
+  its colour alone ("ρούχο δύο, λευκό με μπλε ρίγες") until the analysis names it. A garment of kind "other" is
+  said by the name the model gave it ("γυαλιά ηλίου"). The outfit says
   what goes with what by number ("Το ρούχο ένα, … ταιριάζει με το ρούχο τρία, …"), and the hand guidance
   starts from its first garment and names each one again when the fingertip reaches it. "λίστα" reads them
   one by one again; "ρούχο τρία", "το τρίτο", "νούμερο τρία" or "3ο" goes to that garment (in LOCATE and CARE the walk carries on from it). A bare cardinal is not a

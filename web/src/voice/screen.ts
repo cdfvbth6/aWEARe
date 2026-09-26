@@ -41,6 +41,8 @@ export function modeOf(state: FlowState): Mode {
 export type Chip = {
   number: number;
   category: Garment['category'];
+  /** What a garment of kind "other" is, when the model said it. */
+  name?: string | null;
   color: string;
   /** Unknown while filming: the live view only names the colour. */
   family: Garment['color_family'] | null;
@@ -59,6 +61,7 @@ export function chips(state: FlowState): Chip[] {
     return state.inventory.items.map((item, i) => ({
       number: i + 1,
       category: item.category,
+      name: item.name,
       color: item.color,
       family: item.color_family,
       inOutfit: outfit.has(item.id),

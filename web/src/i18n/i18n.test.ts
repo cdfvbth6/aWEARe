@@ -11,12 +11,29 @@ describe('inventory, one by one', () => {
     expect(en.inventoryItem(garment('g1', 'shirt', 'blue', { zone: 'top-left' }), 3)).toBe('Item three: the blue shirt, top left.');
   });
 
-  it('while filming, names each garment as it comes into view, never "I see three"', () => {
+  it('while filming, names each garment as it comes into view, never "I see three", and never with a hedge', () => {
     const jeans = { number: 3, category: 'jeans', color: 'σκούρο μπλε' } as const;
     const shoes = { number: 4, category: 'shoes', color: 'λευκά' } as const;
     expect(el.liveGarments([jeans])).toBe('Ρούχο τρία, τζιν σκούρο μπλε.');
     expect(el.liveGarments([jeans, shoes])).toBe('Ρούχο τρία, τζιν σκούρο μπλε και ρούχο τέσσερα, παπούτσια λευκά.');
     expect(en.liveGarments([{ ...jeans, color: 'dark blue' }])).toBe('Item three, the dark blue jeans.');
+  });
+
+  it('while filming, a garment the fast model cannot tell is said by its colour alone, never by a guessed kind', () => {
+    expect(el.liveGarments([{ number: 2, category: 'other', color: 'λευκό με μπλε ρίγες' }])).toBe(
+      'Ρούχο δύο, λευκό με μπλε ρίγες.',
+    );
+  });
+
+  it('says the newer kinds, and a garment of kind "other" by the name the model gave it', () => {
+    expect(el.inventoryItem(garment('g1', 'socks', 'λευκές'), 2)).toBe('Ρούχο δύο: κάλτσες λευκές, στο κέντρο.');
+    expect(el.inventoryItem(garment('g1', 'swimwear', 'μπλε'), 3)).toBe('Ρούχο τρία: μαγιό μπλε, στο κέντρο.');
+    const sunglasses = garment('g1', 'other', 'μαύρα', { name: 'γυαλιά ηλίου' });
+    expect(el.inventoryItem(sunglasses, 5)).toBe('Ρούχο πέντε: γυαλιά ηλίου μαύρα, στο κέντρο.');
+    expect(el.inventoryItem(garment('g1', 'other', 'μαύρο'), 5)).toBe('Ρούχο πέντε: μαύρο, στο κέντρο.');
+    expect(el.garmentShort('gloves', 'γκρι')).toBe('Γάντια γκρι');
+    expect(el.garmentShort('other', 'χρυσό', 'ρολόι')).toBe('Ρολόι χρυσό');
+    expect(en.liveGarments([{ number: 1, category: 'other', name: 'watch', color: 'gold' }])).toBe('Item one, the gold watch.');
   });
 });
 
@@ -148,6 +165,8 @@ describe('for screen readers', () => {
     expect(en.garmentFull({ ...chip, color: 'light blue', current: false, stained: false })).toBe(
       'Item two: the light blue shirt, in the outfit.',
     );
+    const watch = { ...chip, category: 'other', name: 'ρολόι', color: 'χρυσό', inOutfit: false, current: false } as const;
+    expect(el.garmentFull(watch)).toBe('Ρούχο δύο: ρολόι χρυσό, ίσως έχει λεκέ.');
   });
 
   it('says the step as text, and the start label is the words shown (WCAG 2.5.3)', () => {

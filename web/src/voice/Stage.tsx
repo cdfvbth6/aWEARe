@@ -79,7 +79,7 @@ export function Stage({ state, label, live, lang }: Props) {
                     } as CSSProperties
                   }
                 />
-                <span className="garment-name">{s.garmentShort(chip.category, chip.color)}</span>
+                <span className="garment-name">{s.garmentShort(chip.category, chip.color, chip.name)}</span>
               </li>
             ))}
           </ul>

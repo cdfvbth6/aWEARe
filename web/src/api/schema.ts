@@ -270,7 +270,7 @@ export interface components {
          *     goes in an outfit, and web/src/i18n/ how it is said.
          * @enum {string}
          */
-        Category: "shirt" | "tshirt" | "sweater" | "hoodie" | "cardigan" | "jacket" | "blazer" | "coat" | "vest" | "trousers" | "jeans" | "shorts" | "leggings" | "skirt" | "dress" | "jumpsuit" | "shoes" | "socks" | "underwear" | "sleepwear" | "tie" | "belt" | "scarf" | "hat" | "bag" | "other";
+        Category: "shirt" | "tshirt" | "sweater" | "hoodie" | "cardigan" | "jacket" | "blazer" | "coat" | "vest" | "trousers" | "jeans" | "shorts" | "leggings" | "tights" | "skirt" | "dress" | "jumpsuit" | "shoes" | "socks" | "sleepwear" | "underwear" | "swimwear" | "tie" | "belt" | "scarf" | "hat" | "gloves" | "bag" | "other";
         /**
          * ColorFamily
          * @description The colour's family, for matching an outfit in code. `color` keeps the everyday name that is spoken.
@@ -319,6 +319,11 @@ export interface components {
         /** Garment */
         Garment: {
             category: components["schemas"]["Category"];
+            /**
+             * Name
+             * @description only for "other": what it is, e.g. "γυαλιά ηλίου"
+             */
+            name?: string | null;
             /**
              * Color
              * @description in the request lang, e.g. "σκούρο μπλε"
@@ -436,6 +441,11 @@ export interface components {
         LiveGarment: {
             category: components["schemas"]["Category"];
             /**
+             * Name
+             * @description only for "other": what it is, e.g. "γυαλιά ηλίου"
+             */
+            name?: string | null;
+            /**
              * Color
              * @description in the request lang, e.g. "σκούρο μπλε"
              */
@@ -550,6 +560,11 @@ export interface components {
             /** Number */
             number: number;
             category: components["schemas"]["Category"];
+            /**
+             * Name
+             * @description only for "other": what it is, e.g. "γυαλιά ηλίου"
+             */
+            name?: string | null;
             /**
              * Color
              * @description in the request lang, e.g. "σκούρο μπλε"

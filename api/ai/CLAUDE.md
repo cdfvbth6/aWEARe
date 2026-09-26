@@ -33,8 +33,8 @@
   the same category (else a warning), a wrinkled one to its identical twin, one garment per category, a top
   with a bottom (or a one-piece) and shoes, and no clash (at most one pattern and one strong colour; neutrals
   and denim go with anything), fixed with a same-category garment or said as a warning. Where each category
-  goes is in the groups at the top of `stylist.py`; accessories are never needed and never count for the
-  occasion. Clothes for home (`sleepwear`, or `wear` home alone) are left out for any occasion but staying
+  goes is in the groups at the top of `stylist.py`; accessories, socks and tights are never needed and never
+  count for the occasion, and underwear is never part of an outfit. Clothes for home (`sleepwear`, or `wear` home alone) are left out for any occasion but staying
   home (`wearable`), and the rationale says so; when nothing else is left the outfit is empty, said
   honestly, with a gap. Otherwise fit never overrules the model: `mismatch` (formality distance, plus
   `WEAR_MISS` for the wrong kind) only ranks what the rules pick, and a swap that changes the look replaces

@@ -6,8 +6,9 @@ The model proposes an outfit (ai/recommend.py) with its own taste; these rules d
 - one garment per category, and a top gets a bottom, and shoes, when there are any;
 - no clash: at most one patterned garment and one strong colour (neutrals and denim go with anything),
   fixed with another garment of the same category when one is free, said as a warning otherwise;
-- clothes for home (sleepwear, or wear home alone) never go out of the house, whatever the model chose.
-Apart from that last rule, fit to the occasion never overrules the model's choice; it only ranks the
+- clothes for home (sleepwear, or wear home alone) never go out of the house, whatever the model chose;
+- underwear is never part of an outfit.
+Apart from the last two rules, fit to the occasion never overrules the model's choice; it only ranks the
 garments the rules pick themselves (`mismatch`). When a swap changes how the
 outfit looks, the model's rationale is replaced, so the user never hears about a garment they are not wearing.
 """
@@ -73,16 +74,19 @@ ONE_PIECES = {Category.DRESS, Category.JUMPSUIT}
 # Worn over the outfit: what a cool evening asks for, and the ones that dress it up for a formal occasion.
 WARM_LAYERS = {Category.CARDIGAN, Category.JACKET, Category.BLAZER, Category.COAT}
 SMART_LAYERS = {Category.BLAZER, Category.CARDIGAN}
-# Never needed for an outfit, and never counted for its formality: accessories, and what is worn under it.
+# Accessories, and socks and tights with them: never needed for an outfit, and never counted for its formality.
 ACCESSORIES = {
     Category.TIE,
     Category.BELT,
     Category.SCARF,
     Category.HAT,
+    Category.GLOVES,
     Category.BAG,
     Category.SOCKS,
-    Category.UNDERWEAR,
+    Category.TIGHTS,
 }
+# Worn under the outfit, never proposed as part of it, whatever the model chose.
+NEVER_PROPOSED = {Category.UNDERWEAR}
 # Colours that go with anything. Denim goes with anything too, whatever its shade (see _neutral). [PROVISIONAL]
 NEUTRALS = {
     ColorFamily.BLACK,
@@ -265,7 +269,7 @@ def enforce(
 ) -> Recommendation:
     """Applies the hard rules to the model's proposal (see the module docstring)."""
     usable = wearable(inventory, occasion)
-    by_id = {g.id: g for g in usable.items}
+    by_id = {g.id: g for g in usable.items if g.category not in NEVER_PROPOSED}
     left_home = any(g.id in proposal and g not in usable.items for g in inventory.items)
     outfit: list[Garment] = []
     reason: str | None = None
@@ -298,7 +302,8 @@ def rules_outfit(inventory: Inventory, lang: Lang, occasion: Occasion) -> Recomm
     best, then shoes, and a blazer or cardigan for a formal occasion. Nothing, said so, when all is for home."""
     if inventory.items and not wearable(inventory, occasion).items:
         return _finish([], RATIONALES["all_home_only"][lang], lang)
-    inventory = wearable(inventory, occasion)
+    usable = wearable(inventory, occasion).items
+    inventory = inventory.model_copy(update={"items": [g for g in usable if g.category not in NEVER_PROPOSED]})
 
     def of(categories: set[Category]) -> list[Garment]:
         return [g for g in inventory.items if g.category in categories]
