@@ -4,7 +4,7 @@ Real garment photos (CC0 Clothing dataset, 10 classes) three to a 1920 by 1080 f
 garments a stain (coffee, wine, grease, ink; small, medium, large) or a hole is painted at a known place. Writes to
 --out: scenes/ (the analysis frames), live/ (the live view's 640 px frames), closeups/ (stain pointing close-ups with
 the app's numbered grid), labels/ (care labels printed in words) and manifest.json (the truth). Seeded: the same
-photos give the same set, byte for byte.
+photos give the same images, byte for byte, and the same truth.
 
 Any Python 3.10+ with Pillow and numpy (not the api's):
   python ml/eval_scenes/build.py --photos ../eval/photos --out ../eval/set

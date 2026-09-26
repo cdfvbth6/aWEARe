@@ -42,7 +42,7 @@ app's, so a change to a prompt or a rule can be compared with numbers.
   1920 by 1080 with the app's numbered 5 by 5 grid; and 8 close-ups of fabric with nothing painted.
 - **Care labels**: 6 labels printed in words ("MACHINE WASH 30°C", "DO NOT BLEACH", "DRY FLAT"...), slightly turned
   and soft, with the symbol codes and temperature they stand for.
-- Everything is seeded: the same photos give the same set, byte for byte.
+- Everything is seeded: the same photos give the same images, byte for byte, and the same truth.
 
 ## How it runs (`run.py`)
 - In process, through the app's own functions, as the requests arrive from the web: `ai.analyze.analyze_frames`,
