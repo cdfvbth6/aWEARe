@@ -5,13 +5,14 @@ One garment per photo, from two sources:
   {"pyjama-1.jpg": ["σπίτι"], "blazer-1.jpg": ["δουλειά", "γάμος"]};
 - optionally a public dataset in the layout of the Clothing dataset (github.com/alexeygrigorev/clothing-dataset,
   CC0): images.csv (image, sender_id, label, kids) and images/<image>.jpg. Its labels become occasions
-  through SUITS. Keep it outside the repo.
+  through SUITS, or through eval_occasion_labels.json for the photos checked by hand. Keep it outside the repo.
 
 Run from api/:  python -m ai.eval_occasion --dataset ../../datasets/clothing-dataset --per-label 20
 With --api https://aweare-api.vercel.app the photos go to a deployed api instead, with its prompt, model and
 key: what the users get. The scoring stays local.
 Each photo goes through the real analyze call; its garment gets a score per occasion from the stylist's own
-rules (formality distance, clothes for home kept home). Prints AUROC per occasion and their mean, how often a
+rules (formality distance, clothes for home kept home). Prints AUROC per occasion and their mean, the overall
+AUROC over every garment and occasion together (auroc_all) with its 95% bootstrap interval, how often a
 garment was found, and the two mistakes that matter most: clothes for home that would go out (home_leak) and
 clothes for going out kept home (kept_home), then the photos behind them. Appends one row to
 ai/eval_occasion_runs.csv.
@@ -43,6 +44,10 @@ API_TIMEOUT_S = 60
 
 FIXTURES = Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "occasion"
 RUNS = Path(__file__).resolve().parent / "eval_occasion_runs.csv"
+# Dataset photos checked one by one (file name → occasions), overruling SUITS: its labels are often wrong (denim
+# jackets as "Blazer", pyjama shorts as "Shorts"). [PROVISIONAL] checked by Claude, a model close to the one
+# measured, so it may share its blind spots: a teammate should review it.
+CHECKED = Path(__file__).resolve().parent / "eval_occasion_labels.json"
 PROMPTS = Path(__file__).resolve().parent / "prompts"
 
 # The occasions scored, as the user would say them: each goes through stylist.read_occasion.
@@ -70,6 +75,8 @@ SUITS: dict[str, list[str]] = {
 }
 # A garment kept home for an occasion out scores this much lower than any mismatch.
 KEPT_HOME = 10
+# The overall AUROC's interval: the photos drawn again with replacement this many times.
+BOOTSTRAP_ROUNDS = 1000
 
 
 class Photo(NamedTuple):
@@ -100,6 +107,12 @@ def dataset_photos(folder: Path, per_label: int, seed: int = 0) -> list[Photo]:
     return photos
 
 
+def checked(photos: list[Photo], labels: Path = CHECKED) -> list[Photo]:
+    """The photos with the occasions checked by hand, where there are any."""
+    by_name = json.loads(labels.read_text(encoding="utf-8")) if labels.exists() else {}
+    return [Photo(p.path, by_name.get(p.path.name, p.occasions)) for p in photos]
+
+
 def suitability(garment: Garment | None, occasion: str) -> int:
     """Higher is better: minus the stylist's own mismatch, and much lower when the garment is kept home."""
     if garment is None:
@@ -110,11 +123,44 @@ def suitability(garment: Garment | None, occasion: str) -> int:
 
 
 def auroc(positives: list[float], negatives: list[float]) -> float:
-    """The chance that a garment that suits scores above one that does not, ties counting half."""
+    """The chance that a garment that suits scores above one that does not, ties counting half. By ranks
+    (Mann-Whitney), fast enough for the bootstrap."""
     if not positives or not negatives:
         return float("nan")
-    wins = sum((p > n) + 0.5 * (p == n) for p in positives for n in negatives)
-    return wins / (len(positives) * len(negatives))
+    ranked = sorted([(s, True) for s in positives] + [(s, False) for s in negatives], key=lambda pair: pair[0])
+    rank_sum, i = 0.0, 0
+    while i < len(ranked):
+        j = i
+        while j < len(ranked) and ranked[j][0] == ranked[i][0]:
+            j += 1
+        rank_sum += (i + j + 1) / 2 * sum(suits for _, suits in ranked[i:j])  # tied scores share their mean rank
+        i = j
+    n_pos, n_neg = len(positives), len(negatives)
+    return (rank_sum - n_pos * (n_pos + 1) / 2) / (n_pos * n_neg)
+
+
+def pairs(photos: list[Photo], garments: list[Garment | None]) -> list[list[tuple[int, bool]]]:
+    """Per photo, every occasion's (suitability, whether the garment suits it)."""
+    return [[(suitability(g, o), o in p.occasions) for o in OCCASIONS] for p, g in zip(photos, garments)]
+
+
+def pooled_auroc(per_photo: list[list[tuple[int, bool]]]) -> float:
+    """One AUROC for any garment and any occasion: every pair that suits against every pair that does not."""
+    flat = [pair for photo in per_photo for pair in photo]
+    return auroc([s for s, suits in flat if suits], [s for s, suits in flat if not suits])
+
+
+def interval(per_photo: list[list[tuple[int, bool]]], rounds: int = BOOTSTRAP_ROUNDS, seed: int = 0):
+    """95% bootstrap interval of the overall AUROC: how much it moves with another sample of as many photos."""
+    rng = random.Random(seed)
+    values = sorted(
+        value
+        for value in (pooled_auroc(rng.choices(per_photo, k=len(per_photo))) for _ in range(rounds))
+        if not math.isnan(value)
+    )
+    if not values:
+        return float("nan"), float("nan")
+    return values[int(0.025 * len(values))], values[min(len(values) - 1, int(0.975 * len(values)))]
 
 
 def analyze(photo: Photo, api: str | None = None) -> Garment | None:
@@ -143,6 +189,9 @@ def score(photos: list[Photo], garments: list[Garment | None]) -> dict[str, floa
         metrics[f"auroc_{occasion}"] = auroc(pos, neg)
     scored = [v for v in metrics.values() if not math.isnan(v)]  # NaN: no positives or no negatives
     metrics["auroc_mean"] = sum(scored) / len(scored) if scored else float("nan")
+    per_photo = pairs(photos, garments)
+    metrics["auroc_all"] = pooled_auroc(per_photo)
+    metrics["auroc_all_low"], metrics["auroc_all_high"] = interval(per_photo)
     found = [g for g in garments if g is not None]
     metrics["found"] = len(found) / len(garments) if garments else 0.0
     home = [g for p, g in zip(photos, garments) if g is not None and p.occasions == [HOME]]
@@ -217,6 +266,9 @@ def main() -> None:
             garments = list(pool.map(lambda photo: analyze(photo, args.api), photos))
         if args.save:
             save_answers(args.save, model, prompt_hash, photos, garments)
+    photos = checked(photos)
+    labels = json.loads(CHECKED.read_text(encoding="utf-8")) if CHECKED.exists() else {}
+    print(f"{sum(p.path.name in labels for p in photos)} of {len(photos)} photos checked by hand")  # noqa: T201
     metrics = score(photos, garments)
     for name, value in metrics.items():
         print(f"{name:20} {value:.3f}")  # noqa: T201
