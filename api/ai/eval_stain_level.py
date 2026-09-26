@@ -135,9 +135,8 @@ def main() -> None:
 
     for name, value in score(samples, answers).items():
         print(f"{name:18} {value:.3f}")  # noqa: T201
-    print(
-        f"thresholds on the model's stain score: possible from {STAIN_POSSIBLE_FROM}, likely from {STAIN_LIKELY_FROM}"
-    )  # noqa: T201
+    cuts = f"possible from {STAIN_POSSIBLE_FROM}, likely from {STAIN_LIKELY_FROM}"
+    print(f"thresholds on the model's stain score: {cuts}")  # noqa: T201
     for sample, garments in zip(samples, answers):
         for garment in garments or []:
             if problems := tip_problems(garment):
