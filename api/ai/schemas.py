@@ -55,6 +55,7 @@ class LlmGarment(GarmentBase):
     # Required here, so the model always answers it; the contract keeps it optional.
     cleaning_tip: str = Field(description="one sentence when stain_score is above 0; empty otherwise")
     wear: list[Wear]  # required from the model, optional in the contract
+    from_left: int = Field(ge=1, description="1 for the garment furthest to the left, 2 for the next, and so on")
     stain_score: float = Field(description="0 = no stain seen … 1 = surely a stain")
     stain_side: StainSide | None = None
     stain_location: str | None = None

@@ -352,7 +352,13 @@ export interface components {
              * @description what the hand can feel, e.g. "κουμπάκια στον γιακά"
              */
             tactile_cue: string;
+            /** @description where the top of the garment lies (collar, waistband, hanger) in the first frame */
             zone: components["schemas"]["Zone"];
+            /**
+             * From Left
+             * @description its place from the left among the garments of its photo, 1 the leftmost
+             */
+            from_left?: number | null;
             /**
              * Condition
              * @description only what is clearly visible; empty when unsure

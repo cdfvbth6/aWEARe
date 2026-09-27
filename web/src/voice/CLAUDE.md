@@ -154,10 +154,11 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → (FLIP) → ANAL
 - No hard-coded strings: everything goes through `web/src/i18n/`. Default lang `el-GR` [PROVISIONAL].
 - Numbers are spoken as words with the right gender: Greek TTS reads "3 μπλούζες" as "τρία μπλούζες".
 - Garments one at a time, by place, never a count ("Βλέπω επτά ρούχα"): the user asked for a narrative.
-- Where a garment lies, in the simplest words that tell it apart in its photo (`placeKind`): the side when no other
-  lies on it ("αριστερά", "στο κέντρο", "δεξιά"), else the row when no other lies in it ("πάνω", "κάτω": a top
-  laid above the trousers), else the full zone ("πάνω αριστερά"); `place` in the i18n, the same in the list, the
-  outfit, the hand guidance and the washing.
+- Where a garment lies, from one garment to the other in its photo (`spotOf`), not by fixed thirds: side by side
+  (hanging or laid), by its order from the left (`from_left`): "αριστερά", "δεξιά", "στο κέντρο" for the middle of
+  three; one above the other in one column, "πάνω" and "κάτω". With two photos its photo comes first ("στην πρώτη
+  φωτογραφία, αριστερά"), and the outfit is one sentence a garment: "Πάρε το τζιν από την πρώτη φωτογραφία,
+  αριστερά." `place` in the i18n, the same in the list, the outfit, the hand guidance and the washing.
 - Never comment on the user's body or appearance.
 - Tone: natural and warm, like a friend helping out, speaking to the user directly. Never gendered words for
   the user ("Ντύθηκες, μπράβο!", not "Έτοιμος!"); garments get their own pronoun ("βάλ' το", "βάλ' τη").

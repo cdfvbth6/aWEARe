@@ -1,5 +1,5 @@
 import type { Category, Condition, Garment, GarmentCare, Iron, WashGroup, Zone } from '../api/client';
-import { capitalize, joinList, manyPhotos, photoOf, placeKind, rowOf, sideOf, type Row, type Side, type WeatherBand } from './format';
+import { capitalize, joinList, manyPhotos, photoOf, spotOf, type Row, type Side, type WeatherBand } from './format';
 import type { Messages } from './types';
 
 type Noun = {
@@ -99,15 +99,17 @@ const ZONES: Record<Zone, string> = {
 };
 
 const SIDES: Record<Side, string> = { left: 'αριστερά', center: 'στο κέντρο', right: 'δεξιά' };
-const PHOTOS = ['', 'της πρώτης φωτογραφίας', 'της δεύτερης φωτογραφίας'];
+const PHOTO_IN = ['', 'στην πρώτη φωτογραφία', 'στη δεύτερη φωτογραφία'];
+const PHOTO_FROM = ['', 'την πρώτη φωτογραφία', 'τη δεύτερη φωτογραφία'];
 const ROWS: Record<Row, string> = { top: 'πάνω', middle: 'στη μέση', bottom: 'κάτω' };
-/** Where a garment lies, in the simplest words that tell it apart (`placeKind`); and its photo too when the
- * garments come from two. */
-const place = (item: Garment, laidOut: readonly Garment[]) => {
-  const kind = placeKind(item, laidOut);
-  const where = kind === 'side' ? SIDES[sideOf(item.zone)] : kind === 'row' ? ROWS[rowOf(item.zone)] : ZONES[item.zone];
-  return manyPhotos(laidOut) ? `${where} ${PHOTOS[photoOf(item)]}` : where;
+/** Where a garment lies among the others of its photo (`spotOf`). */
+const spot = (item: Garment, laidOut: readonly Garment[]) => {
+  const s = spotOf(item, laidOut);
+  return s.kind === 'side' ? SIDES[s.side] : s.kind === 'row' ? ROWS[s.row] : ZONES[item.zone];
 };
+/** Its spot, after its photo when the garments come from two ("στην πρώτη φωτογραφία, αριστερά"). */
+const place = (item: Garment, laidOut: readonly Garment[]) =>
+  manyPhotos(laidOut) ? `${PHOTO_IN[photoOf(item)]}, ${spot(item, laidOut)}` : spot(item, laidOut);
 
 const WEATHER: Record<WeatherBand, string> = {
   hot: 'Σήμερα κάνει πολλή ζέστη.',
@@ -321,8 +323,11 @@ export const el: Messages = {
   captureMore: 'Άπλωσε τα άλλα ρούχα και πάτα.',
   yesOrNo: 'Πες ναι ή όχι.',
   thinking: 'Σκέφτομαι…',
+  // From two photos, one sentence a garment, its photo first: "Πάρε το τζιν από την πρώτη φωτογραφία, αριστερά."
   recommendation: (items, laidOut) =>
-    `Διάλεξε ${joinList(items.map((item) => `${picked(item)} ${place(item, laidOut)}`), 'και')}.`,
+    manyPhotos(laidOut)
+      ? items.map((item) => `Πάρε ${picked(item)} από ${PHOTO_FROM[photoOf(item)]}, ${spot(item, laidOut)}.`).join(' ')
+      : `Διάλεξε ${joinList(items.map((item) => `${picked(item)} ${place(item, laidOut)}`), 'και')}.`,
   locateItem: (item, laidOut) => {
     const cue = item.tactile_cue ? `, με ${item.tactile_cue}` : '';
     const where = `${at(item, laidOut)}${noun(item).the}${cue}.`;

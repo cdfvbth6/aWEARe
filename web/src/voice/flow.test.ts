@@ -1120,7 +1120,7 @@ describe('more clothes, a photo at a time', () => {
     expect(find(effects, 'recommend')?.inventory.items).toHaveLength(DEMO_INVENTORY.items.length * 2);
     const outfit = { ...DEMO_RECOMMENDATION, outfit: ['g2', 'g9'] };
     const told = run([{ type: 'RECOMMENDED', requestId: 3, recommendation: outfit }], state);
-    expect(spoken(told.effects).join(' ')).toMatch(/της πρώτης φωτογραφίας.*της δεύτερης φωτογραφίας/);
+    expect(spoken(told.effects).join(' ')).toMatch(/Πάρε το πουκάμισο από την πρώτη φωτογραφία, .*Πάρε το τζιν από τη δεύτερη φωτογραφία, /);
   });
 
   it('"όχι" to more clothes goes to the outfit, and a retry after a failure does not ask again', () => {

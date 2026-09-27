@@ -22,6 +22,7 @@ def garment(zone: str) -> dict:
         "tactile_cue": "soft jersey",
         "zone": zone,
         "condition": [],
+        "from_left": 1,
         "stain_score": 0.0,
         "cleaning_tip": "",
     }
@@ -66,3 +67,15 @@ def test_the_pitch_layout_is_one_top_and_one_bottom_and_two_tops_are_asked_again
     inventory = analyze_frames(AnalyzeRequest(images_b64=[JPEG], lang="en"))
     assert sorted(g.category for g in inventory.items) == ["jeans", "tshirt"] and len(prompts) == 2
     assert "one top" in prompts[0] and "one bottom" in prompts[0]
+
+
+def test_a_second_answer_with_a_garment_too_many_is_kept_not_refused(monkeypatch):
+    monkeypatch.setattr(analyze, "DEMO_LAYOUT", True)
+    jeans = {**garment("mid-right"), "category": "jeans"}
+    bag = {**garment("bottom-left"), "category": "bag"}
+    three = {"garments": [garment("mid-left"), jeans, bag], "frame_issues": []}
+    replies = [three, three]  # the same garment too many, twice
+    monkeypatch.setattr(llm, "_call", lambda *args: args[2].model_validate(replies.pop(0)))
+    inventory = analyze_frames(AnalyzeRequest(images_b64=[JPEG], lang="en"))
+    assert sorted(g.category for g in inventory.items) == ["jeans", "tshirt"]  # the top and the bottom, no error
+    assert replies == []

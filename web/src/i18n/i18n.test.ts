@@ -277,3 +277,31 @@ describe('the weather in words', () => {
     expect(en.confirmQuestion).toBe('Shall we continue? Say yes or no.');
   });
 });
+
+describe('where a garment lies, from one to the other', () => {
+  it('says left and right for garments hanging side by side at the same height, whatever their length', () => {
+    const shirt = garment('g1', 'shirt', 'λευκό', { zone: 'top-center', from_left: 1 });
+    const jeans = garment('g2', 'jeans', 'μπλε', { zone: 'top-center', from_left: 2 }); // the same cell: from_left
+    expect(el.inventoryItem(shirt, [shirt, jeans])).toBe('Αριστερά: πουκάμισο λευκό.');
+    expect(el.inventoryItem(jeans, [shirt, jeans])).toBe('Δεξιά: τζιν μπλε.');
+    const long = garment('g3', 'trousers', 'μαύρο', { zone: 'top-right' }); // no from_left: by column
+    expect(el.inventoryItem(long, [shirt, long])).toBe('Δεξιά: παντελόνι μαύρο.');
+  });
+
+  it('says top and bottom only for a top laid above the trousers, in one column', () => {
+    const top = garment('g1', 'tshirt', 'λευκή', { zone: 'top-center' });
+    const trousers = garment('g2', 'jeans', 'μπλε', { zone: 'center' }); // its waistband in the middle row
+    expect(el.inventoryItem(top, [top, trousers])).toBe('Πάνω: μπλούζα λευκή.');
+    expect(el.inventoryItem(trousers, [top, trousers])).toBe('Κάτω: τζιν μπλε.');
+  });
+
+  it('from two photos, one sentence a garment, its photo first', () => {
+    const shirt = garment('g1', 'shirt', 'λευκό', { zone: 'mid-left', photo: 1 });
+    const jeans = garment('g4', 'jeans', 'μπλε', { zone: 'mid-right', photo: 2 });
+    const all = [shirt, garment('g2', 'jeans', 'μαύρο', { zone: 'mid-right', photo: 1 }), garment('g3', 'tshirt', 'γκρι', { zone: 'mid-left', photo: 2 }), jeans];
+    expect(el.recommendation([shirt, jeans], all)).toBe(
+      'Πάρε το πουκάμισο από την πρώτη φωτογραφία, αριστερά. Πάρε το τζιν από τη δεύτερη φωτογραφία, δεξιά.',
+    );
+    expect(en.recommendation([shirt, jeans], all)).toMatch(/^Take the shirt from the first photo, on the left[.] /);
+  });
+});

@@ -55,16 +55,28 @@ def count_line() -> str:
     )
 
 
-def check_analysis(result: LlmAnalysis, request: AnalyzeRequest) -> None:
-    """The answer's rules: the request's language, and the demo's garments (one top and one bottom, or a count)."""
+def check_analysis(result: LlmAnalysis, request: AnalyzeRequest, first_try: bool = True) -> None:
+    """The answer's rules: the request's language, and the demo's garments (one top and one bottom, or a count).
+    The demo's layout is asked for again only once: a second answer is kept (`demo_layout`), never refused, so a
+    photo is not filmed again and again for a garment too many."""
     require_language(request.lang, analysis_texts(result))
     kinds = [g.category for g in result.garments]
     if DEMO_LAYOUT:
         tops, bottoms = sum(k in LAYOUT_TOPS for k in kinds), sum(k in BOTTOMS for k in kinds)
-        if (len(kinds), tops, bottoms) != (2, 1, 1):
+        if first_try and (len(kinds), tops, bottoms) != (2, 1, 1):
             raise InvalidOutput
     elif EXPECTED_GARMENTS and len(kinds) != EXPECTED_GARMENTS:
         raise InvalidOutput
+
+
+def demo_layout(garments: list) -> list:
+    """With the pitch's layout, a second answer with more than a top and a bottom keeps the first of each it listed
+    (the model lists the laid out garments first; a third is usually something around them)."""
+    if not DEMO_LAYOUT or len(garments) <= 2:
+        return garments
+    top = next((g for g in garments if g.category in LAYOUT_TOPS), None)
+    bottom = next((g for g in garments if g.category in BOTTOMS), None)
+    return [top, bottom] if top and bottom else garments
 
 
 def analyze_frames(request: AnalyzeRequest) -> Inventory:
@@ -80,6 +92,7 @@ def analyze_frames(request: AnalyzeRequest) -> Inventory:
         frames += f" Frames {first} to {first + len(scan) - 1}: small scan frames, taken while the phone moved."
     # Version 2: the detector's second opinion on the first frame, inside the same deadline.
     found = detector.hints(detector.detect(*front[0])) if detector.enabled() else ""
+    tries: list[int] = []  # the demo's layout is strict on the first answer only
     analysis = complete(
         system=prompts.load("analyze", request.lang),
         prompt=" ".join(
@@ -99,11 +112,12 @@ def analyze_frames(request: AnalyzeRequest) -> Inventory:
         images=[*front, *back, *scan],
         # Time is kept for the second look at a stain: a slow answer must not skip it.
         deadline_s=DEADLINE_S - stain_check.MIN_S - (time.monotonic() - started),
-        check=lambda result: check_analysis(result, request),
+        check=lambda result: check_analysis(result, request, first_try=not tries.append(0) and len(tries) == 1),
     )
-    detected = [to_detected(g, back_seen=bool(back), lang=request.lang) for g in analysis.garments]
+    garments = demo_layout(analysis.garments)
+    detected = [to_detected(g, back_seen=bool(back), lang=request.lang) for g in garments]
     # Each stain, and each sure mark of the phone's detector, is looked at again before the user hears it. The
     # detector's marks never go into the analysis prompt: a suggested stain is too easily "seen".
     detected = stain_check.check_stains(detected, request, front, back, deadline=started + DEADLINE_S)
-    numbers = known_numbers([g.seen_as for g in analysis.garments], request.seen)
+    numbers = known_numbers([g.seen_as for g in garments], request.seen)
     return Inventory(items=assign_ids(detected, numbers), frame_issues=analysis.frame_issues)

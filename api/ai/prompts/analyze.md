@@ -76,7 +76,11 @@ empty list.
   casual; a white shirt casual, work, evening and formal; a blazer work, evening and formal.
 - tactile_cue: one thing a hand can feel to recognise this garment among the others, in two to four words:
   buttons on the collar, a zipper, ribbed knit, a drawstring, a heavy seam.
-- zone: the cell of a 3 by 3 grid over the first frame where most of the garment lies, read row by row.
+- zone: the cell of a 3 by 3 grid over the first frame where the top of the garment lies (the collar or
+  neckline, the waistband, or where it hangs from), read row by row. Garments hanging side by side at the same
+  height share a row, whatever their length.
+- from_left: the garment's place from the left among the garments laid out or hanging, 1 for the leftmost, by
+  where its top is; two garments never share a number.
 - stain_score: 0 when you see no stain; 0.5 when a mark is probably a stain but faint or small; 0.7 and up
   when you clearly see one; 1 when you are sure. A stain is a mark that does not belong to the fabric: a patch
   of another colour or sheen, with an irregular edge and often a darker rim, soaked into the fabric and on the

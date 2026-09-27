@@ -1,5 +1,5 @@
 import type { Category, Condition, Detergent, Garment, Iron, WashGroup, Zone } from '../api/client';
-import { capitalize, joinList, manyPhotos, photoOf, placeKind, rowOf, sideOf, type Row, type Side, type WeatherBand } from './format';
+import { capitalize, joinList, manyPhotos, photoOf, spotOf, type Row, type Side, type WeatherBand } from './format';
 import type { Messages } from './types';
 
 type Noun = { one: string; many: string; bare: string };
@@ -53,15 +53,17 @@ const ZONES: Record<Zone, string> = {
 };
 
 const SIDES: Record<Side, string> = { left: 'on the left', center: 'in the center', right: 'on the right' };
-const PHOTOS = ['', 'in the first photo', 'in the second photo'];
+const PHOTO_IN = ['', 'in the first photo', 'in the second photo'];
+const PHOTO_FROM = ['', 'first', 'second'];
 const ROWS: Record<Row, string> = { top: 'at the top', middle: 'in the middle', bottom: 'at the bottom' };
-/** Where a garment lies, in the simplest words that tell it apart (`placeKind`); and its photo too when the
- * garments come from two. */
-const place = (item: Garment, laidOut: readonly Garment[]) => {
-  const kind = placeKind(item, laidOut);
-  const where = kind === 'side' ? SIDES[sideOf(item.zone)] : kind === 'row' ? ROWS[rowOf(item.zone)] : ZONES[item.zone];
-  return manyPhotos(laidOut) ? `${where} ${PHOTOS[photoOf(item)]}` : where;
+/** Where a garment lies among the others of its photo (`spotOf`). */
+const spot = (item: Garment, laidOut: readonly Garment[]) => {
+  const s = spotOf(item, laidOut);
+  return s.kind === 'side' ? SIDES[s.side] : s.kind === 'row' ? ROWS[s.row] : ZONES[item.zone];
 };
+/** Its spot, after its photo when the garments come from two ("στην πρώτη φωτογραφία, αριστερά"). */
+const place = (item: Garment, laidOut: readonly Garment[]) =>
+  manyPhotos(laidOut) ? `${PHOTO_IN[photoOf(item)]}, ${spot(item, laidOut)}` : spot(item, laidOut);
 
 const WEATHER: Record<WeatherBand, string> = {
   hot: 'It is very hot today.',
@@ -272,8 +274,11 @@ export const en: Messages = {
   captureMore: 'Lay out the other clothes and tap.',
   yesOrNo: 'Say yes or no.',
   thinking: 'Thinking…',
+  // From two photos, one sentence a garment, its photo first: "Take the jeans from the first photo, on the left."
   recommendation: (items, laidOut) =>
-    `Pick ${joinList(items.map((item) => `the ${noun(item).bare} ${place(item, laidOut)}`), 'and')}.`,
+    manyPhotos(laidOut)
+      ? items.map((item) => `Take the ${noun(item).bare} from the ${PHOTO_FROM[photoOf(item)]} photo, ${spot(item, laidOut)}.`).join(' ')
+      : `Pick ${joinList(items.map((item) => `the ${noun(item).bare} ${place(item, laidOut)}`), 'and')}.`,
   locateItem: (item, laidOut) => {
     const cue = item.tactile_cue ? `, with ${item.tactile_cue}` : '';
     const where = `${placed(item, laidOut)}${cue}.`;

@@ -277,3 +277,7 @@ updated if shapes changed.
   steady; only a cut-off garment holds the shot back; at most 10 s) and says which way to move the phone when the
   clothes lie off to one side; places in the simplest words ("πάνω", "κάτω"); the weather with the city's name
   when found, else Νέα Ιωνία's said with no name; no "next" after the last garment that needs something. [PROVISIONAL]
+- 2026-09-27: contract v0.25, at the owner's request: places from one garment to the other (zone at a garment's top,
+  `from_left` for its order), so garments hanging at the same height are left and right, never top and bottom; the
+  outfit names each garment's photo ("Πάρε το τζιν από την πρώτη φωτογραφία, αριστερά."); the pitch's layout is
+  asked again once, then the top and the bottom of the answer are kept instead of refusing the photo. [PROVISIONAL]

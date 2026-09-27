@@ -1,6 +1,8 @@
 # Backend & privacy (D)
 
-## Contract v0.24 (`models.py`, the only definition of every shape)
+## Contract v0.25 (`models.py`, the only definition of every shape)
+- v0.25: a garment's `zone` is where its top lies (collar, waistband, hanger), and `from_left` is its place from
+  the left among the garments of its photo, so garments hanging side by side are said left and right.
 - A garment has `category` (28 kinds, with `sleepwear`, `socks`, `underwear`, `swimwear` and accessories), a `name` only
   for `other` ("γυαλιά ηλίου", in the analysis, the live view and the scan memory), `formality` 1 to 5 (how dressy) and
   `wear`: the kinds of occasion it suits (home, sport, casual, work, evening, formal), from the model; empty

@@ -34,6 +34,7 @@ def raw_garment(zone: str, category: str = "shirt", score: float = 0.0, color: s
         "tactile_cue": "κουμπάκια στον γιακά",
         "zone": zone,
         "condition": [],
+        "from_left": 1,
         "stain_score": score,
         "cleaning_tip": "",
         **extra,

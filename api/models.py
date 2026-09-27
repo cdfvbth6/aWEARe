@@ -1,4 +1,4 @@
-"""API contract v0.24: the single source of truth for request and response shapes.
+"""API contract v0.25: the single source of truth for request and response shapes.
 
 Change it only in its own PR, and in that PR regenerate web/src/api/schema.ts (npm run gen:api)
 and update api/tests/samples/.
@@ -248,7 +248,10 @@ class GarmentBase(BaseModel):
     formality: Literal[1, 2, 3, 4, 5] = Field(description="how dressy: 1 pyjamas, sportswear … 5 formal")
     wear: list[Wear] = Field(default=[], description="every kind of occasion it suits; empty when unknown")
     tactile_cue: str = Field(description='what the hand can feel, e.g. "κουμπάκια στον γιακά"')
-    zone: Zone
+    zone: Zone = Field(description="where the top of the garment lies (collar, waistband, hanger) in the first frame")
+    from_left: int | None = Field(
+        default=None, ge=1, description="its place from the left among the garments of its photo, 1 the leftmost"
+    )
     condition: Conditions = Field(description="only what is clearly visible; empty when unsure")
     damage: str | None = Field(
         default=None,
