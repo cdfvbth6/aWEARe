@@ -626,11 +626,14 @@ function careItem(state: FlowState, plan: CarePlan, index: number, ...before: Ef
   const advice: GarmentCare | undefined = plan.garments[index];
   const garment = state.inventory?.items.find((item) => item.id === advice?.id);
   if (!advice || !garment) return careLoads({ ...state, guiding: false }, plan, ...before);
+  // A stain is shown once: after the outfit's walk its washing is only said, with no hand guidance and no "βρες τον
+  // λεκέ" (the user can still ask for it). Before it ("πλύσιμο" early), the hand is guided and the offer made.
+  const shown = state.stainsShown.includes(garment.id);
   const texts = [s.careItem(garment, advice, state.inventory?.items ?? [])];
-  if (advice.stain_care) texts.push(s.careStain(advice), s.careFindStain(garment));
-  const next: FlowState = { ...state, guiding: true, current: garment.id, care: { step: 'item', plan, index } };
+  if (advice.stain_care) texts.push(s.careStain(advice), ...(shown ? [] : [s.careFindStain(garment)]));
+  const next: FlowState = { ...state, guiding: !shown, current: garment.id, care: { step: 'item', plan, index } };
   const { state: after, effects } = prompt(next, texts, ...before);
-  return { state: after, effects: [...effects, guideTo(state, garment)] };
+  return { state: after, effects: shown ? effects : [...effects, guideTo(state, garment)] };
 }
 
 /** After the last garment: which ones go in the machine together, and what never mixes. */

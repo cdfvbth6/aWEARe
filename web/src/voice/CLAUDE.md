@@ -90,9 +90,10 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → (FLIP) → ANAL
   view it says "κούνα αργά το κινητό", then "Το βλέπω" once it is back. Guidance is extra help: if it cannot start, the spoken location still stands.
 - CARE, after the last stain, or on "πλύσιμο" at any step with an inventory, only for the garments
   with a stain (possible or likely; the rest need no washing today): `/api/care`, then "the care label has
-  the last word" once, and each of them one at a time: where it is (hand guidance to its zone), temperature,
-  detergent, colour group and ironing; how to treat the stain, whether to rub it, and "βρες τον λεκέ" to
-  point at it (STAIN comes back to CARE). After the last garment the loads, and "never whites with darks or
+  the last word" once, and each of them one at a time: where it is, temperature, detergent, colour group and
+  ironing; how to treat the stain and whether to rub it. A stain is shown once: after the outfit's walk the
+  washing is only said; before it ("πλύσιμο" early) the hand is guided to the garment and "βρες τον λεκέ" offered
+  (STAIN comes back to CARE; the user can always ask for it). After the last garment the loads, and "never whites with darks or
   colours" when both are there. A tap moves on; "τέλος" stops. With no stain seen, the outfit ends the day
   without it, and "πλύσιμο" says so.
 - STAIN, after the outfit for every stain (see above), and on "βρες τον λεκέ" whenever there is

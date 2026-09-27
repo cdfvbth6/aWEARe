@@ -831,13 +831,22 @@ describe('care', () => {
   };
   const ask = (state: FlowState, ...words: string[]) => run([{ type: 'LONG_PRESS' }, heard(...words)], state);
 
-  it('first says the label has the last word, then the first garment, stain and all, and guides the hand', () => {
+  it('first says the label has the last word, then the first garment and its stain, never shown again', () => {
     const { state, effects } = cared();
-    const [g1] = DEMO_INVENTORY.items; // the stained shirt
+    const [g1] = DEMO_INVENTORY.items; // the stained shirt, already shown after the outfit
     const care = DEMO_CARE_PLAN.garments[0];
-    expect(spoken(effects)).toEqual([el.careLabelNote, el.careItem(g1, care, DEMO_INVENTORY.items), el.careStain(care), el.careFindStain(g1)]);
-    expect(find(effects, 'guide')).toMatchObject({ type: 'guide', zone: g1.zone });
+    expect(spoken(effects)).toEqual([el.careLabelNote, el.careItem(g1, care, DEMO_INVENTORY.items), el.careStain(care)]);
+    expect(find(effects, 'guide')).toBeUndefined();
+    expect(state.guiding).toBe(false);
     expect(state.care).toMatchObject({ step: 'item', index: 0 });
+  });
+
+  it('asked for before the outfit, when the stain was not shown yet, guides the hand and offers to show it', () => {
+    const loading = ask(run(toConfirm).state, 'πλύσιμο').state;
+    const { effects } = run([{ type: 'CARED', requestId: loading.pendingRequest!, plan: DEMO_CARE_PLAN }], loading);
+    const [g1] = DEMO_INVENTORY.items;
+    expect(spoken(effects)).toContain(el.careFindStain(g1));
+    expect(find(effects, 'guide')).toMatchObject({ type: 'guide', zone: g1.zone });
   });
 
   it('a tap moves to the next garment, and after the last one come the loads, then goodbye', () => {
