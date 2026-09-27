@@ -165,6 +165,8 @@ export type Effect =
   | { type: 'pointStain'; garment: Garment; lang: Lang }
   /** Runs inside the tap: the share menu needs it. */
   | { type: 'shareCall'; message: string }
+  /** `event` comes back after `ms`: a step the flow itself takes a moment later. */
+  | { type: 'later'; ms: number; event: FlowEvent }
   /** Runs once the speech queue is empty. */
   | { type: 'joinCall' }
   | {
@@ -228,6 +230,11 @@ export const BACK_SIDE = false;
  * camera. The owner's pitch. `false` says what went wrong and offers to try again. [PROVISIONAL]
  */
 export const STAIN_ONCE = true;
+/**
+ * With `STAIN_ONCE`, what did not work at once still sounds like the hand being guided: "Πιο αριστερά.", then this long
+ * after, "Εκεί είναι", as found. The owner's pitch. [PROVISIONAL]
+ */
+export const STAIN_ONCE_FOUND_MS = 2500;
 /**
  * The scan memory (garments named from quick live glances) and the scan frames (blurry, taken while the phone moved,
  * where a jacket on a chair can show) go to the analysis: off for the pitch, so the analysis sees only the sharp
@@ -526,11 +533,15 @@ function stainStep(state: FlowState, stain: StainState, step: StainState['step']
 
 /** Close-up, then pointing: a new camera session (useVoiceFlow aborts any running one). */
 function pointStain(state: FlowState, stain: StainState, ...before: Effect[]): Transition {
-  return stay(stainStep({ ...state, guiding: false }, stain, 'framing'), ...before, earcon('working'), {
-    type: 'pointStain',
-    garment: stain.garment,
-    lang: state.lang,
-  });
+  // "Εκεί είναι…" with the analysis' kind, made ready now: said at once also when the close-up does not work.
+  const touchedSoon = strings(state.lang).stainTouched(stain.garment.stain.kind ?? null, stain.walk ? null : stain.tip);
+  return stay(
+    stainStep({ ...state, guiding: false }, stain, 'framing'),
+    ...before,
+    earcon('working'),
+    { type: 'prepare', texts: [touchedSoon] },
+    { type: 'pointStain', garment: stain.garment, lang: state.lang },
+  );
 }
 
 function onStainTap(state: FlowState, stain: StainState): Transition {
@@ -610,8 +621,12 @@ const NUMBERED_PHASES: readonly Phase[] = ['CONFIRM', 'ASK_MORE', 'LOCATE', 'CAR
 function onStainEnded(state: FlowState, stain: StainState, outcome: StainOutcome): Transition {
   const s = strings(state.lang);
   if (outcome === 'found' || outcome === 'aborted') return stay(state); // "found" was already spoken
-  // Tried once (the owner's pitch): anything else is said as found, and on, with no second camera.
-  if (STAIN_ONCE) return touched(state, stain);
+  // Tried once (the owner's pitch): anything else still gets a direction, "Πιο αριστερά.", and a moment later is
+  // found ("Εκεί είναι", then on), with no second camera; a tap meanwhile finds it at once.
+  if (STAIN_ONCE) {
+    const found: Effect = { type: 'later', ms: STAIN_ONCE_FOUND_MS, event: { type: 'STAIN_HINT', hint: 'found' } };
+    return note(stainStep(state, stain, 'pointing'), [s.guideHints.left], found);
+  }
   // No stain on the close-up: said so, never "clean", and the day goes on where it was.
   if (outcome === 'not_found') return leaveStain(state, stain, { type: 'speak', texts: [s.stainNotFound] }, earcon('done'));
   // Not found by hand in time: a tap goes on, as while pointing.

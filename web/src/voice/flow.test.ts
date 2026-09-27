@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { el } from '../i18n/el';
 import { en } from '../i18n/en';
-import { BACK_SIDE, initialState, isBusy, transition, type Effect, type FlowEvent, type FlowState } from './flow';
+import {
+  BACK_SIDE,
+  initialState,
+  isBusy,
+  STAIN_ONCE_FOUND_MS,
+  transition,
+  type Effect,
+  type FlowEvent,
+  type FlowState,
+} from './flow';
 import { DEFAULT_RATE } from './rate';
 import { chips } from './screen';
 import { DEMO_CARE_PLAN, DEMO_INVENTORY, DEMO_RECOMMENDATION } from './testData';
@@ -284,7 +293,7 @@ describe('errors and stale results', () => {
     expect(step.state.phase).toBe('CARE');
   });
 
-  it('when it does not work at once, "Εκεί είναι" all the same and on, with no second camera (the pitch)', () => {
+  it('when it does not work at once, "Πιο αριστερά.", then "Εκεί είναι" all the same and on, no second camera (the pitch)', () => {
     const analysed = el.stainTouched(DEMO_INVENTORY.items[0].stain.kind ?? null, null); // the analysis' kind
     const framing = run([...toStain, TAP]).state;
     const locating = run([{ type: 'STAIN_LOCATING' }], framing).state;
@@ -297,10 +306,16 @@ describe('errors and stale results', () => {
       [pointing, 'timeout', el.stainTouched('καφές', null)],
     ];
     for (const [from, outcome, said] of cases) {
-      const step = run([{ type: 'STAIN_ENDED', outcome }], from);
+      const directed = run([{ type: 'STAIN_ENDED', outcome }], from);
+      expect(spoken(directed.effects)).toEqual([el.guideHints.left]); // as if the hand were being guided
+      const later = find(directed.effects, 'later');
+      expect(later).toEqual({ type: 'later', ms: STAIN_ONCE_FOUND_MS, event: { type: 'STAIN_HINT', hint: 'found' } });
+      const step = run([later!.event], directed.state);
       expect(spoken(step.effects)).toEqual([said, el.careAfterOutfit]);
       expect(step.state.phase).toBe('CARE');
-      expect(find(step.effects, 'pointStain')).toBeUndefined();
+      expect([...directed.effects, ...step.effects].some((effect) => effect.type === 'pointStain')).toBe(false);
+      // A tap meanwhile finds it at once.
+      expect(spoken(run([TAP], directed.state).effects)).toEqual([said, el.careAfterOutfit]);
     }
   });
 
@@ -772,7 +787,9 @@ describe('stain pointing', () => {
 
   it('no stain on the close-up is said as found too, never a second camera, and a tap goes back (the pitch)', () => {
     const locating = run([TAP, { type: 'STAIN_LOCATING' }], ask(confirming(), 'λεκές').state).state;
-    const ended = run([{ type: 'STAIN_ENDED', outcome: 'not_found' }], locating);
+    const directed = run([{ type: 'STAIN_ENDED', outcome: 'not_found' }], locating);
+    expect(spoken(directed.effects)).toEqual([el.guideHints.left]);
+    const ended = run([find(directed.effects, 'later')!.event], directed.state);
     expect(spoken(ended.effects)).toEqual([el.stainTouched(stained.stain.kind ?? null, null)]);
     expect(find(ended.effects, 'pointStain')).toBeUndefined();
     const back = run([TAP], ended.state);

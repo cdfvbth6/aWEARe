@@ -105,8 +105,10 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → (FLIP) → ANAL
   camera session for the close-up and the hand), "Ψάχνω τον λεκέ…" with working ticks, then directions and a
   quickening `near` earcon to the zone of the stain, and "Εκεί είναι, μάλλον καφές." plus the tip (in the walk the
   tip is left to the washing), also on a tap while pointing. `STAIN_ONCE` (the owner's pitch): anything that does
-  not work at once (no stain on the close-up, a failed close-up or answer, no hand in `STAIN_GUIDE_TIMEOUT_MS`) is
-  said as found too, never a second camera; `false` says what went wrong and offers to try again. In the walk
+  not work at once (no stain on the close-up, a failed close-up or answer, no hand in `STAIN_GUIDE_TIMEOUT_MS`) still
+  gets a direction, "Πιο αριστερά.", and `STAIN_ONCE_FOUND_MS` later is said as found (a `later` effect sends the
+  flow its own "found"; a tap meanwhile finds it at once), never a second camera; `false` says what went wrong
+  and offers to try again. In the walk
   after the outfit the day then goes on by itself; a search the user asked for goes back where they were on a tap
   (or "όχι" at any time).
 - CALL, from any step on "θέλω άνθρωπο"/"εθελοντής", or after the second miss of the analysis (an "όχι"
