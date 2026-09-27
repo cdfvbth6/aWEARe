@@ -126,18 +126,15 @@ describe('garment places', () => {
     const shoes = garment('g3', 'shoes', 'λευκά', { zone: 'mid-right' });
     const row = [sweater, jeans, shoes];
     expect(el.recommendation(row, row)).toBe('Διάλεξε το πουλόβερ αριστερά, το τζιν στο κέντρο και τα παπούτσια δεξιά.');
-    // The shoes lie on the right too, lower: the row alone tells them apart.
-    expect(el.recommendation([garment('g4', 'skirt', 'μαύρη', { zone: 'top-right' })], row)).toBe('Διάλεξε τη φούστα πάνω.');
+    expect(el.recommendation([garment('g4', 'skirt', 'μαύρη', { zone: 'top-right' })], row)).toBe('Διάλεξε τη φούστα δεξιά.');
     expect(en.recommendation(row, row)).toBe('Pick the sweater on the left, the jeans in the center and the shoes on the right.');
   });
 
-  it('says the row when another garment shares the side, a top above the trousers', () => {
-    const top = garment('g1', 'shirt', 'λευκό', { zone: 'top-left' });
-    const bottom = garment('g2', 'jeans', 'μπλε', { zone: 'bottom-left' });
-    expect(el.inventoryItem(top, [top, bottom])).toBe('Πάνω: πουκάμισο λευκό.');
-    expect(el.inventoryItem(bottom, [top, bottom])).toBe('Κάτω: τζιν μπλε.');
-    const middle = garment('g3', 'tshirt', 'γκρι', { zone: 'top-center' });
-    expect(en.inventoryItem(middle, [middle, { ...middle, id: 'g4', zone: 'bottom-center' }])).toMatch(/^At the top: /);
+  it('says only left or right, never top or bottom', () => {
+    const top = garment('g1', 'shirt', 'λευκό', { zone: 'top-left', from_left: 1 });
+    const bottom = garment('g2', 'jeans', 'μπλε', { zone: 'bottom-left', from_left: 2 });
+    expect(el.inventoryItem(top, [top, bottom])).toBe('Αριστερά: πουκάμισο λευκό.');
+    expect(el.inventoryItem(bottom, [top, bottom])).toBe('Δεξιά: τζιν μπλε.');
     expect(el.inventoryItem(top, [top])).toBe('Αριστερά: πουκάμισο λευκό.');
   });
 
@@ -160,8 +157,8 @@ describe('garment places', () => {
 
   it('says the loads by name and place, so the user hears which one is which', () => {
     const loads = el.careLoads(DEMO_CARE_PLAN, DEMO_INVENTORY.items);
-    expect(loads).toContain('Τα ανοιχτόχρωμα μαζί, στους σαράντα: το πουκάμισο πάνω αριστερά και το πουκάμισο πάνω δεξιά.');
-    expect(loads).toContain('Εκτός πλυντηρίου: τα παπούτσια κάτω δεξιά.');
+    expect(loads).toContain('Τα ανοιχτόχρωμα μαζί, στους σαράντα: το πουκάμισο αριστερά και το πουκάμισο δεξιά.');
+    expect(loads).toContain('Εκτός πλυντηρίου: τα παπούτσια δεξιά.');
   });
 });
 
@@ -278,7 +275,7 @@ describe('the weather in words', () => {
   });
 });
 
-describe('where a garment lies, from one to the other', () => {
+describe('where a garment lies: left or right, from one to the other', () => {
   it('says left and right for garments hanging side by side at the same height, whatever their length', () => {
     const shirt = garment('g1', 'shirt', 'λευκό', { zone: 'top-center', from_left: 1 });
     const jeans = garment('g2', 'jeans', 'μπλε', { zone: 'top-center', from_left: 2 }); // the same cell: from_left
@@ -288,11 +285,11 @@ describe('where a garment lies, from one to the other', () => {
     expect(el.inventoryItem(long, [shirt, long])).toBe('Δεξιά: παντελόνι μαύρο.');
   });
 
-  it('says top and bottom only for a top laid above the trousers, in one column', () => {
-    const top = garment('g1', 'tshirt', 'λευκή', { zone: 'top-center' });
-    const trousers = garment('g2', 'jeans', 'μπλε', { zone: 'center' }); // its waistband in the middle row
-    expect(el.inventoryItem(top, [top, trousers])).toBe('Πάνω: μπλούζα λευκή.');
-    expect(el.inventoryItem(trousers, [top, trousers])).toBe('Κάτω: τζιν μπλε.');
+  it('a top laid above the trousers is still said left or right, by its order from the left', () => {
+    const top = garment('g1', 'tshirt', 'λευκή', { zone: 'top-center', from_left: 1 });
+    const trousers = garment('g2', 'jeans', 'μπλε', { zone: 'center', from_left: 2 });
+    expect(el.inventoryItem(top, [top, trousers])).toBe('Αριστερά: μπλούζα λευκή.');
+    expect(el.inventoryItem(trousers, [top, trousers])).toBe('Δεξιά: τζιν μπλε.');
   });
 
   it('from two photos, one sentence a garment, its photo first', () => {

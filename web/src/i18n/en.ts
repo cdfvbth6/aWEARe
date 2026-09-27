@@ -1,5 +1,5 @@
-import type { Category, Condition, Detergent, Garment, Iron, WashGroup, Zone } from '../api/client';
-import { capitalize, joinList, manyPhotos, photoOf, spotOf, type Row, type Side, type WeatherBand } from './format';
+import type { Category, Condition, Detergent, Garment, Iron, WashGroup } from '../api/client';
+import { capitalize, joinList, manyPhotos, photoOf, sideAmong, type Side, type WeatherBand } from './format';
 import type { Messages } from './types';
 
 type Noun = { one: string; many: string; bare: string };
@@ -40,27 +40,11 @@ const NOUNS: Record<Category, Noun> = {
 const NUMBERS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 const number = (n: number) => (n < NUMBERS.length ? NUMBERS[n] : String(n));
 
-const ZONES: Record<Zone, string> = {
-  'top-left': 'top left',
-  'top-center': 'top middle',
-  'top-right': 'top right',
-  'mid-left': 'middle left',
-  center: 'in the center',
-  'mid-right': 'middle right',
-  'bottom-left': 'bottom left',
-  'bottom-center': 'bottom middle',
-  'bottom-right': 'bottom right',
-};
-
 const SIDES: Record<Side, string> = { left: 'on the left', center: 'in the center', right: 'on the right' };
 const PHOTO_IN = ['', 'in the first photo', 'in the second photo'];
 const PHOTO_FROM = ['', 'first', 'second'];
-const ROWS: Record<Row, string> = { top: 'at the top', middle: 'in the middle', bottom: 'at the bottom' };
-/** Where a garment lies among the others of its photo (`spotOf`). */
-const spot = (item: Garment, laidOut: readonly Garment[]) => {
-  const s = spotOf(item, laidOut);
-  return s.kind === 'side' ? SIDES[s.side] : s.kind === 'row' ? ROWS[s.row] : ZONES[item.zone];
-};
+/** Where a garment lies among the others of its photo: left, right, or between them (`sideAmong`). */
+const spot = (item: Garment, laidOut: readonly Garment[]) => SIDES[sideAmong(item, laidOut)];
 /** Its spot, after its photo when the garments come from two ("στην πρώτη φωτογραφία, αριστερά"). */
 const place = (item: Garment, laidOut: readonly Garment[]) =>
   manyPhotos(laidOut) ? `${PHOTO_IN[photoOf(item)]}, ${spot(item, laidOut)}` : spot(item, laidOut);

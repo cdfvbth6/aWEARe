@@ -150,10 +150,10 @@ describe('happy path', () => {
     const told = run([...toConfirm, ...YES, { type: 'RECOMMENDED', requestId: 2, recommendation: DEMO_RECOMMENDATION }]);
     expect(spoken(told.effects)).toEqual([
       el.outfitIntro, // from a file: the voice starts at once
-      // Two garments on each side and in each row of the demo's five: the full place tells them apart.
-      `Διάλεξε το πουκάμισο πάνω δεξιά, το τζιν κάτω αριστερά και τα παπούτσια κάτω δεξιά. ${DEMO_RECOMMENDATION.rationale}`,
+      // Only left and right: the demo's five have no order from the model, so each is said by its column.
+      `Διάλεξε το πουκάμισο δεξιά, το τζιν αριστερά και τα παπούτσια δεξιά. ${DEMO_RECOMMENDATION.rationale}`,
       // The chosen shirt is the unstained twin, but creased; the jeans and the shoes need nothing: not walked to.
-      'Προσοχή, στο πουκάμισο πάνω δεξιά: ίσως θέλει σιδέρωμα. Σιδέρωσέ το πριν το φορέσεις.',
+      'Προσοχή, στο πουκάμισο δεξιά: ίσως θέλει σιδέρωμα. Σιδέρωσέ το πριν το φορέσεις.',
       el.careAfterOutfit, // nothing else needs anything: on to the washing of the stained shirt
     ]);
     expect(told.state.phase).toBe('CARE');
@@ -166,7 +166,7 @@ describe('happy path', () => {
     expect(walking.state.current).toBe('g2');
     expect(find(walking.effects, 'guide')).toMatchObject({ zone: 'top-right' });
     const last = run([TAP], walking.state);
-    expect(spoken(last.effects)[0]).toMatch(/^Προσοχή, στο πουκάμισο πάνω αριστερά: έχει λεκέ/);
+    expect(spoken(last.effects)[0]).toMatch(/^Προσοχή, στο πουκάμισο αριστερά: έχει λεκέ/);
     expect(last.state.phase).toBe('CARE');
   });
 
@@ -399,7 +399,7 @@ describe('voice search', () => {
 
   it('works even in long sentences, which never count as short commands', () => {
     const { effects } = run([...toConfirm, TAP, heard('βρες μου σε παρακαλώ το σκούρο μπλε τζιν')]);
-    expect(spoken(effects)[0]).toContain('Κάτω αριστερά: το τζιν');
+    expect(spoken(effects)[0]).toContain('Αριστερά: το τζιν');
   });
 
   it('before any video: says so', () => {
@@ -584,7 +584,7 @@ describe('place and weather', () => {
     expect(texts[0]).toBe(el.outfitIntro);
     expect(texts[1]).toBe(el.weatherIn('Θεσσαλονίκη', 'mild')); // up to 21 degrees, in words, with the city found
     expect(texts[3]).toBe('Πάρε ομπρέλα.');
-    expect(texts[4]).toBe('Προσοχή, στο πουκάμισο πάνω δεξιά: ίσως θέλει σιδέρωμα. Σιδέρωσέ το πριν το φορέσεις.');
+    expect(texts[4]).toBe('Προσοχή, στο πουκάμισο δεξιά: ίσως θέλει σιδέρωμα. Σιδέρωσέ το πριν το φορέσεις.');
   });
 
   it('a city whose weather was not found is said, and the outfit still comes', () => {

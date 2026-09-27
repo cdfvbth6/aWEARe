@@ -166,3 +166,4 @@ context; read it when you need history.
 - 2026-09-27 · C · `main` · The pitch's clothes taken out of the repo (their test and PHONE.md section): not chosen yet.
 - 2026-09-27 · A · `main` · A stopped camera session (a restart, a new filming) no longer delivers anything: its live garments and its frames were still reaching the new filming and showing the old clothes.
 - 2026-09-27 · A, C, D · `main` · Contract v0.25: `zone` at a garment's top and `from_left`; places relative (left/right side by side, top/bottom stacked), never "bottom" for a longer garment hanging beside another; the outfit one sentence a garment with its photo; the pitch's layout no longer refuses a second answer with a garment too many (schema regenerated).
+- 2026-09-27 · A · `main` · Places only left or right, never up or down: by the order from the left, else the column.

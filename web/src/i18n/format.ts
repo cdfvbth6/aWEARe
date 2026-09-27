@@ -11,41 +11,21 @@ export const photoOf = (garment: Garment): number => garment.photo ?? 1;
 /** Garments from more than one photo: each place then names its photo too ("αριστερά της πρώτης φωτογραφίας"). */
 export const manyPhotos = (laidOut: readonly Garment[]): boolean => new Set(laidOut.map(photoOf)).size > 1;
 
-export type Row = 'top' | 'middle' | 'bottom';
-
-/** The row of the 3 by 3 grid a zone is in. */
-export const rowOf = (zone: Zone): Row => (zone.startsWith('top') ? 'top' : zone.startsWith('bottom') ? 'bottom' : 'middle');
-
-export type Spot = { kind: 'side'; side: Side } | { kind: 'row'; row: Row } | { kind: 'zone' };
-
 const COLUMN: Record<Side, number> = { left: 0, center: 1, right: 2 };
-const ROW: Record<Row, number> = { top: 0, middle: 1, bottom: 2 };
 const column = (g: Garment) => COLUMN[sideOf(g.zone)];
 
 /**
- * Where a garment lies among the others of its photo, in the simplest words, from one to the other rather than by
- * fixed thirds (zones are where a garment's top is: collar, waistband, hanger). Stacked in one column (a top laid
- * above the trousers): the higher "πάνω", the lower "κάτω". Otherwise side by side, by its order from the left
- * (the model's `from_left`, else its column): the first "αριστερά", the last "δεξιά", the middle of three "στο
- * κέντρο". With more than three, its side or row when no other shares it, else the full zone.
+ * Where a garment lies among the others of its photo: only left and right (the owner's choice: never "πάνω" or
+ * "κάτω", which a longer garment hanging beside a shorter one used to get). By its order from the left (the
+ * model's `from_left`): the first "αριστερά", the last "δεξιά", any between "στο κέντρο". A garment alone in its
+ * photo, or without that order from the model, by its column.
  */
-export function spotOf(item: Garment, laidOut: readonly Garment[]): Spot {
+export function sideAmong(item: Garment, laidOut: readonly Garment[]): Side {
   const photo = [item, ...laidOut.filter((g) => g.id !== item.id && photoOf(g) === photoOf(item))];
-  if (photo.length === 1) return { kind: 'side', side: sideOf(item.zone) };
-  if (photo.length > 3) {
-    if (!photo.some((g) => g !== item && sideOf(g.zone) === sideOf(item.zone))) return { kind: 'side', side: sideOf(item.zone) };
-    if (!photo.some((g) => g !== item && rowOf(g.zone) === rowOf(item.zone))) return { kind: 'row', row: rowOf(item.zone) };
-    return { kind: 'zone' };
-  }
-  const oneColumn = photo.every((g) => sideOf(g.zone) === sideOf(item.zone));
-  if (oneColumn && new Set(photo.map((g) => rowOf(g.zone))).size === photo.length) {
-    const byRow = [...photo].sort((a, b) => ROW[rowOf(a.zone)] - ROW[rowOf(b.zone)]);
-    const i = byRow.indexOf(item);
-    return { kind: 'row', row: i === 0 ? 'top' : i === byRow.length - 1 ? 'bottom' : 'middle' };
-  }
-  const order = [...photo].sort((a, b) => (a.from_left ?? column(a) + 1) - (b.from_left ?? column(b) + 1) || column(a) - column(b));
+  if (photo.length === 1 || photo.some((g) => g.from_left == null)) return sideOf(item.zone);
+  const order = [...photo].sort((a, b) => (a.from_left ?? 0) - (b.from_left ?? 0) || column(a) - column(b));
   const i = order.indexOf(item);
-  return { kind: 'side', side: i === 0 ? 'left' : i === order.length - 1 ? 'right' : 'center' };
+  return i === 0 ? 'left' : i === order.length - 1 ? 'right' : 'center';
 }
 
 /** Today's weather in a word, by the day's high: said from a file, in the app's voice, with no call. [PROVISIONAL] */

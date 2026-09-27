@@ -1,5 +1,5 @@
-import type { Category, Condition, Garment, GarmentCare, Iron, WashGroup, Zone } from '../api/client';
-import { capitalize, joinList, manyPhotos, photoOf, spotOf, type Row, type Side, type WeatherBand } from './format';
+import type { Category, Condition, Garment, GarmentCare, Iron, WashGroup } from '../api/client';
+import { capitalize, joinList, manyPhotos, photoOf, sideAmong, type Side, type WeatherBand } from './format';
 import type { Messages } from './types';
 
 type Noun = {
@@ -86,27 +86,11 @@ function number(n: number, gender: Noun['gender']): string {
   return n < words.length ? words[n] : String(n);
 }
 
-const ZONES: Record<Zone, string> = {
-  'top-left': 'πάνω αριστερά',
-  'top-center': 'πάνω στη μέση',
-  'top-right': 'πάνω δεξιά',
-  'mid-left': 'αριστερά στη μέση',
-  center: 'στο κέντρο',
-  'mid-right': 'δεξιά στη μέση',
-  'bottom-left': 'κάτω αριστερά',
-  'bottom-center': 'κάτω στη μέση',
-  'bottom-right': 'κάτω δεξιά',
-};
-
 const SIDES: Record<Side, string> = { left: 'αριστερά', center: 'στο κέντρο', right: 'δεξιά' };
 const PHOTO_IN = ['', 'στην πρώτη φωτογραφία', 'στη δεύτερη φωτογραφία'];
 const PHOTO_FROM = ['', 'την πρώτη φωτογραφία', 'τη δεύτερη φωτογραφία'];
-const ROWS: Record<Row, string> = { top: 'πάνω', middle: 'στη μέση', bottom: 'κάτω' };
-/** Where a garment lies among the others of its photo (`spotOf`). */
-const spot = (item: Garment, laidOut: readonly Garment[]) => {
-  const s = spotOf(item, laidOut);
-  return s.kind === 'side' ? SIDES[s.side] : s.kind === 'row' ? ROWS[s.row] : ZONES[item.zone];
-};
+/** Where a garment lies among the others of its photo: left, right, or between them (`sideAmong`). */
+const spot = (item: Garment, laidOut: readonly Garment[]) => SIDES[sideAmong(item, laidOut)];
 /** Its spot, after its photo when the garments come from two ("στην πρώτη φωτογραφία, αριστερά"). */
 const place = (item: Garment, laidOut: readonly Garment[]) =>
   manyPhotos(laidOut) ? `${PHOTO_IN[photoOf(item)]}, ${spot(item, laidOut)}` : spot(item, laidOut);

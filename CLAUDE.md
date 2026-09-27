@@ -281,3 +281,4 @@ updated if shapes changed.
   `from_left` for its order), so garments hanging at the same height are left and right, never top and bottom; the
   outfit names each garment's photo ("Πάρε το τζιν από την πρώτη φωτογραφία, αριστερά."); the pitch's layout is
   asked again once, then the top and the bottom of the answer are kept instead of refusing the photo. [PROVISIONAL]
+- 2026-09-27: places are only left or right (by `from_left`, else the column), never up or down, at the owner's request.
