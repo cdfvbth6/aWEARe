@@ -75,7 +75,6 @@ export type Messages = {
   inventoryItem: (item: Garment, laidOut: readonly Garment[]) => string;
   /** While filming, what to do about a framing problem: which way to move the phone, or to hold it still. */
   frameFixes: Record<FrameIssue, string>;
-  confirmQuestion: string;
   /** After a list: another photo of other clothes (up to MAX_PHOTOS), or choose from these. */
   askMore: string;
   captureMore: string;
@@ -119,7 +118,7 @@ export type Messages = {
   careNoStain: string;
   careLabelNote: string;
   /** Where the garment is and how to wash it: at most two sentences. */
-  careItem: (item: Garment, care: GarmentCare, laidOut: readonly Garment[]) => string;
+  careItem: (item: Garment, care: GarmentCare) => string;
   /** Only for a stained garment: the model's treatment, then whether to rub it. */
   careStain: (care: GarmentCare) => string;
   careFindStain: (item: Garment) => string;

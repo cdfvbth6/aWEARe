@@ -7,37 +7,35 @@ import { langFromUrl } from './index';
 
 describe('inventory, one by one', () => {
   it('says each garment by where it lies, then what it is, never by number', () => {
-    expect(el.inventoryItem(garment('g1', 'tshirt', 'άσπρη', { zone: 'top-left' }), [])).toBe('Αριστερά: μπλούζα άσπρη.');
-    expect(el.inventoryItem(garment('g2', 'jumpsuit', 'μαύρη'), [])).toBe('Στο κέντρο: ολόσωμη φόρμα μαύρη.');
-    expect(en.inventoryItem(garment('g1', 'shirt', 'blue', { zone: 'top-left' }), [])).toBe('On the left: the blue shirt.');
+    expect(el.inventoryItem(garment('g1', 'tshirt', 'άσπρη', { zone: 'top-left' }), [])).toBe('Αριστερά, μπλούζα άσπρη.');
+    expect(el.inventoryItem(garment('g2', 'jumpsuit', 'μαύρη'), [])).toBe('Στο κέντρο, ολόσωμη φόρμα μαύρη.');
+    expect(en.inventoryItem(garment('g1', 'shirt', 'blue', { zone: 'top-left' }), [])).toBe('On the left, the blue shirt.');
   });
 
   it('while filming, a framing problem is said as which way to move the phone', () => {
     expect(el.frameFixes.cut_off_left).toBe('Λίγο πιο αριστερά το κινητό.');
     expect(el.frameFixes.cut_off_top).toBe('Λίγο πιο πάνω το κινητό.');
     expect(en.frameFixes.cut_off_bottom).toBe('Move the phone a little down.');
-    expect(el.captureHints.recording).toMatch(/^Κράτα το σταθερό/);
+    expect(el.captureHints.recording).toMatch(/^Σταθερά/);
   });
 
   it('says the newer kinds, and a garment of kind "other" by the name the model gave it', () => {
-    expect(el.inventoryItem(garment('g1', 'socks', 'λευκές'), [])).toBe('Στο κέντρο: κάλτσες λευκές.');
-    expect(el.inventoryItem(garment('g1', 'swimwear', 'μπλε'), [])).toBe('Στο κέντρο: μαγιό μπλε.');
+    expect(el.inventoryItem(garment('g1', 'socks', 'λευκές'), [])).toBe('Στο κέντρο, κάλτσες λευκές.');
+    expect(el.inventoryItem(garment('g1', 'swimwear', 'μπλε'), [])).toBe('Στο κέντρο, μαγιό μπλε.');
     const sunglasses = garment('g1', 'other', 'μαύρα', { name: 'γυαλιά ηλίου' });
-    expect(el.inventoryItem(sunglasses, [])).toBe('Στο κέντρο: γυαλιά ηλίου μαύρα.');
-    expect(el.inventoryItem(garment('g1', 'other', 'μαύρο'), [])).toBe('Στο κέντρο: ρούχο μαύρο.');
+    expect(el.inventoryItem(sunglasses, [])).toBe('Στο κέντρο, γυαλιά ηλίου μαύρα.');
+    expect(el.inventoryItem(garment('g1', 'other', 'μαύρο'), [])).toBe('Στο κέντρο, ρούχο μαύρο.');
     expect(el.garmentShort('gloves', 'γκρι')).toBe('Γάντια γκρι');
     expect(el.garmentShort('other', 'χρυσό', 'ρολόι')).toBe('Ρολόι χρυσό');
   });
 
-  it('says a hole or a tear plainly, with the pronoun of the garment, and not to wear it', () => {
+  it('says a hole or a tear plainly, and not to wear it', () => {
     const holed = garment('g1', 'socks', 'λευκές', { damage: 'τρύπα στη φτέρνα' });
-    expect(el.inventoryItem(holed, [])).toBe(
-      'Στο κέντρο: κάλτσες λευκές. Έχει τρύπα στη φτέρνα, οπότε καλύτερα να μην τις φορέσεις.',
-    );
+    expect(el.inventoryItem(holed, [])).toBe('Στο κέντρο, κάλτσες λευκές, με τρύπα στη φτέρνα: καλύτερα όχι.');
     const torn = garment('g2', 'shirt', 'γαλάζιο', { damage: 'σκίσιμο στον αγκώνα' });
-    expect(el.inventoryItem(torn, [])).toContain('καλύτερα να μην το φορέσεις.');
+    expect(el.inventoryItem(torn, [])).toContain('καλύτερα όχι.');
     expect(en.inventoryItem({ ...holed, color: 'white', damage: 'a hole at the heel' }, [])).toContain(
-      'It has a hole at the heel, so better not wear it.',
+      'with a hole at the heel: better not.',
     );
   });
 });
@@ -59,7 +57,7 @@ describe('locateItem', () => {
     expect(el.locateItem(wrinkled, [])).toBe('Αριστερά: η φούστα. Ίσως θέλει σιδέρωμα.');
     const both = garment('g2', 'shirt', 'white', { zone: 'center', condition: ['wrinkled', 'inside_out'] });
     expect(en.locateItem(both, [])).toBe(
-      'In the center: the white shirt. It may need ironing and it seems to be inside out.',
+      'In the center: the white shirt. May need ironing and seems inside out.',
     );
   });
 });
@@ -88,25 +86,32 @@ describe('care', () => {
     scrub_stain: false, stain_care: 'Βάλε λίγο υγρό πιάτων.',
   } as const;
 
-  it('fits the pronoun to the garment and says temperatures in words', () => {
+  it('says everything the plan says in few words, temperatures in words', () => {
     const shirt = garment('g1', 'shirt', 'γαλάζιο', { zone: 'top-right' });
-    expect(el.careItem(shirt, care, [])).toBe(
-      "Δεξιά: το πουκάμισο. Βάλ' το στους σαράντα, με τα ανοιχτόχρωμα, και θέλει ένα σιδέρωμα σε μέτρια θερμοκρασία.",
+    expect(el.careItem(shirt, care)).toBe(
+      'Το πουκάμισο γαλάζιο: στους σαράντα, με τα ανοιχτόχρωμα, απορρυπαντικό για χρωματιστά, σιδέρωμα στη μέση.',
     );
-    expect(el.careItem(garment('g2', 'tshirt', 'λευκή'), care, [])).toContain("Βάλ' τη στους σαράντα");
-    expect(el.careItem(garment('g5', 'shoes', 'λευκά'), { ...care, machine_washable: false }, [])).toContain(
-      'Δεν τα βάζουμε στο πλυντήριο',
+    // The usual detergent and no ironing are said shortly, or not at all.
+    expect(el.careItem(garment('g2', 'tshirt', 'λευκή'), { ...care, detergent: 'regular', iron: 'none' })).toBe(
+      'Η μπλούζα λευκή: στους σαράντα, με τα ανοιχτόχρωμα, χωρίς σιδέρωμα.',
+    );
+    expect(el.careItem(garment('g5', 'shoes', 'λευκά'), { ...care, machine_washable: false })).toBe(
+      'Τα παπούτσια λευκά: όχι πλυντήριο, μόνο υγρό πανί.',
+    );
+    expect(en.careItem(garment('g1', 'shirt', 'blue'), { ...care, detergent: 'regular', iron: 'none' })).toBe(
+      'The blue shirt: 40 degrees, with the light colours, no ironing.',
     );
   });
 
   it('says whether to rub the stain after how to treat it', () => {
-    expect(el.careStain(care)).toBe('Βάλε λίγο υγρό πιάτων. Μην τον τρίψεις: πίεσέ τον απαλά με ένα πανί.');
-    expect(el.careStain({ ...care, scrub_stain: true })).toContain('Μπορείς να τον τρίψεις απαλά.');
+    expect(el.careStain(care)).toBe('Βάλε λίγο υγρό πιάτων. Μην τρίβεις, πίεσε με πανί.');
+    expect(el.careStain({ ...care, scrub_stain: true })).toBe('Βάλε λίγο υγρό πιάτων. Τρίψε απαλά.');
+    expect(el.careStain({ ...care, scrub_stain: null, stain_care: null })).toBe('');
   });
 
   it('warns never to mix whites with darks only when both are there', () => {
     const items = DEMO_INVENTORY.items;
-    const warning = 'Τα λευκά ποτέ με σκούρα ή χρωματιστά.';
+    const warning = 'Ποτέ λευκά με σκούρα ή χρωματιστά.';
     const mixed = {
       garments: [],
       loads: [
@@ -133,9 +138,9 @@ describe('garment places', () => {
   it('says only left or right, never top or bottom', () => {
     const top = garment('g1', 'shirt', 'λευκό', { zone: 'top-left', from_left: 1 });
     const bottom = garment('g2', 'jeans', 'μπλε', { zone: 'bottom-left', from_left: 2 });
-    expect(el.inventoryItem(top, [top, bottom])).toBe('Αριστερά: πουκάμισο λευκό.');
-    expect(el.inventoryItem(bottom, [top, bottom])).toBe('Δεξιά: τζιν μπλε.');
-    expect(el.inventoryItem(top, [top])).toBe('Αριστερά: πουκάμισο λευκό.');
+    expect(el.inventoryItem(top, [top, bottom])).toBe('Αριστερά, πουκάμισο λευκό.');
+    expect(el.inventoryItem(bottom, [top, bottom])).toBe('Δεξιά, τζιν μπλε.');
+    expect(el.inventoryItem(top, [top])).toBe('Αριστερά, πουκάμισο λευκό.');
   });
 
   it('says the hand is there in a fixed phrase, played from its file: the garment was named just before', () => {
@@ -168,7 +173,7 @@ describe('stain on the back', () => {
 
   it('says the stain is on the back, and to turn the garment over for the close-up', () => {
     // Where it is, in words, then the fingertip is guided onto it.
-    expect(el.stainIntro(back, [back])).toBe('Ο λεκές: στο πουκάμισο στο κέντρο, από πίσω, πλάτη. Πάμε εκεί.');
+    expect(el.stainIntro(back, [back])).toBe('Ο λεκές: στο πουκάμισο στο κέντρο, από πίσω, πλάτη.');
     expect(el.stainCloseup(back)).toMatch(/^Γύρισέ το ανάποδα/);
     expect(el.careFindStain(back)).toMatch(/^Ο λεκές είναι από πίσω\./);
   });
@@ -218,36 +223,40 @@ describe('for screen readers', () => {
 describe('socks and underwear', () => {
   it('are their own garments, with their own words, never shoes', () => {
     const socks = garment('g1', 'socks', 'μαύρες', { zone: 'bottom-left' });
-    expect(el.inventoryItem(socks, [])).toBe('Αριστερά: κάλτσες μαύρες.');
+    expect(el.inventoryItem(socks, [])).toBe('Αριστερά, κάλτσες μαύρες.');
     expect(el.garmentShort('underwear', 'λευκό')).toBe('Εσώρουχο λευκό');
-    expect(en.inventoryItem({ ...socks, color: 'black' }, [])).toBe('On the left: the black socks.');
+    expect(en.inventoryItem({ ...socks, color: 'black' }, [])).toBe('On the left, the black socks.');
   });
 
-  it('get the right pronoun for washing', () => {
+  it('get their own article for washing', () => {
     const care = {
       id: 'g1', machine_washable: true, wash_group: 'dark', temperature_c: 40, detergent: 'dark', iron: 'none',
       scrub_stain: null, stain_care: null,
     } as const;
-    expect(el.careItem(garment('g1', 'socks', 'μαύρες'), care, [])).toContain("Βάλ' τις στους σαράντα");
+    expect(el.careItem(garment('g1', 'socks', 'μαύρες'), care)).toBe(
+      'Οι κάλτσες μαύρες: στους σαράντα, με τα σκούρα, απορρυπαντικό για σκούρα, χωρίς σιδέρωμα.',
+    );
   });
 
   it('says a stain with the list, right after the scan, hedged when only possible', () => {
     const shirt = garment('g1', 'shirt', 'λευκό');
     expect(el.inventoryItem({ ...shirt, stain: { level: 'likely', location: 'στο δεξί μανίκι' } }, [])).toBe(
-      'Στο κέντρο: πουκάμισο λευκό. Έχει λεκέ, στο δεξί μανίκι.',
+      'Στο κέντρο, πουκάμισο λευκό, με λεκέ στο δεξί μανίκι.',
     );
     expect(el.inventoryItem({ ...shirt, stain: { level: 'possible', side: 'back' } }, [])).toBe(
-      'Στο κέντρο: πουκάμισο λευκό. Έχει πιθανό λεκέ, στην πίσω πλευρά.',
+      'Στο κέντρο, πουκάμισο λευκό, με πιθανό λεκέ στην πίσω πλευρά.',
     );
-    expect(el.inventoryItem({ ...shirt, stain: { level: 'none' } }, [])).toBe('Στο κέντρο: πουκάμισο λευκό.');
-    expect(en.inventoryItem({ ...garment('g1', 'shirt', 'white'), stain: { level: 'possible' } }, [])).toContain('It has a possible stain.');
+    expect(el.inventoryItem({ ...shirt, stain: { level: 'none' } }, [])).toBe('Στο κέντρο, πουκάμισο λευκό.');
+    expect(en.inventoryItem({ ...garment('g1', 'shirt', 'white'), stain: { level: 'possible' } }, [])).toBe(
+      'In the center, the white shirt, with a possible stain.',
+    );
   });
 
   it('says a need for ironing with the list, with the stain', () => {
     const shirt = garment('g1', 'shirt', 'λευκό', { zone: 'top-right', condition: ['wrinkled'] });
-    expect(el.inventoryItem(shirt, [shirt])).toBe('Δεξιά: πουκάμισο λευκό. Ίσως θέλει σιδέρωμα.');
+    expect(el.inventoryItem(shirt, [shirt])).toBe('Δεξιά, πουκάμισο λευκό, ίσως θέλει σιδέρωμα.');
     const both = { ...shirt, stain: { level: 'likely', location: 'στο μανίκι' } } as const;
-    expect(el.inventoryItem(both, [both])).toBe('Δεξιά: πουκάμισο λευκό. Έχει λεκέ, στο μανίκι και ίσως θέλει σιδέρωμα.');
+    expect(el.inventoryItem(both, [both])).toBe('Δεξιά, πουκάμισο λευκό, με λεκέ στο μανίκι και ίσως θέλει σιδέρωμα.');
   });
 });
 
@@ -257,7 +266,6 @@ describe('the weather in words', () => {
     const day = (max_c: number) => ({ place: 'Αθήνα', now_c: max_c, min_c: max_c - 8, max_c, evening_c: max_c - 5, rain_prob: 0 });
     expect([31, 25, 18, 10, 2].map((max) => weatherBand(day(max)))).toEqual(['hot', 'warm', 'mild', 'cold', 'freezing']);
     expect(el.weather.cold).toBe('Σήμερα κάνει κρύο.');
-    expect(en.confirmQuestion).toBe('Shall we continue? Say yes or no.');
   });
 });
 
@@ -265,26 +273,28 @@ describe('where a garment lies: left or right, from one to the other', () => {
   it('says left and right for garments hanging side by side at the same height, whatever their length', () => {
     const shirt = garment('g1', 'shirt', 'λευκό', { zone: 'top-center', from_left: 1 });
     const jeans = garment('g2', 'jeans', 'μπλε', { zone: 'top-center', from_left: 2 }); // the same cell: from_left
-    expect(el.inventoryItem(shirt, [shirt, jeans])).toBe('Αριστερά: πουκάμισο λευκό.');
-    expect(el.inventoryItem(jeans, [shirt, jeans])).toBe('Δεξιά: τζιν μπλε.');
+    expect(el.inventoryItem(shirt, [shirt, jeans])).toBe('Αριστερά, πουκάμισο λευκό.');
+    expect(el.inventoryItem(jeans, [shirt, jeans])).toBe('Δεξιά, τζιν μπλε.');
     const long = garment('g3', 'trousers', 'μαύρο', { zone: 'top-right' }); // no from_left: by column
-    expect(el.inventoryItem(long, [shirt, long])).toBe('Δεξιά: παντελόνι μαύρο.');
+    expect(el.inventoryItem(long, [shirt, long])).toBe('Δεξιά, παντελόνι μαύρο.');
   });
 
   it('a top laid above the trousers is still said left or right, by its order from the left', () => {
     const top = garment('g1', 'tshirt', 'λευκή', { zone: 'top-center', from_left: 1 });
     const trousers = garment('g2', 'jeans', 'μπλε', { zone: 'center', from_left: 2 });
-    expect(el.inventoryItem(top, [top, trousers])).toBe('Αριστερά: μπλούζα λευκή.');
-    expect(el.inventoryItem(trousers, [top, trousers])).toBe('Δεξιά: τζιν μπλε.');
+    expect(el.inventoryItem(top, [top, trousers])).toBe('Αριστερά, μπλούζα λευκή.');
+    expect(el.inventoryItem(trousers, [top, trousers])).toBe('Δεξιά, τζιν μπλε.');
   });
 
-  it('from two photos, one sentence a garment, its photo first', () => {
+  it('from two photos, each garment with its photo, the word "photo" once', () => {
     const shirt = garment('g1', 'shirt', 'λευκό', { zone: 'mid-left', photo: 1 });
     const jeans = garment('g4', 'jeans', 'μπλε', { zone: 'mid-right', photo: 2 });
     const all = [shirt, garment('g2', 'jeans', 'μαύρο', { zone: 'mid-right', photo: 1 }), garment('g3', 'tshirt', 'γκρι', { zone: 'mid-left', photo: 2 }), jeans];
     expect(el.recommendation([shirt, jeans], all)).toBe(
-      'Πάρε το πουκάμισο από την πρώτη φωτογραφία, αριστερά. Πάρε το τζιν από τη δεύτερη φωτογραφία, δεξιά.',
+      'Πάρε το πουκάμισο της πρώτης φωτογραφίας, αριστερά, και το τζιν της δεύτερης, δεξιά.',
     );
-    expect(en.recommendation([shirt, jeans], all)).toMatch(/^Take the shirt from the first photo, on the left[.] /);
+    expect(en.recommendation([shirt, jeans], all)).toBe(
+      'Take the shirt from the first photo, on the left, and the jeans from the second, on the right.',
+    );
   });
 });

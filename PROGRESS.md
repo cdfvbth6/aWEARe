@@ -32,8 +32,9 @@ The whole flow, in the order the user meets it. Not yet ticked in the Roadmap un
 - **Analysis** (Gemini 3.8 Flash): the parts that tell a garment apart first (hood, front opening, collar,
   lapels, knit, denim, leg length), then category, colour, pattern, fabric, formality, tactile cue, zone,
   stain level (possible or likely, never "clean"; every stain looked at again, zoomed in, before it is said),
-  holes and tears, wrinkled or inside out. The list is read one by one, by number, with the side ("αριστερά",
-  "στο κέντρο", "δεξιά") and every flaw at once; "ναι" or "όχι".
+  holes and tears, wrinkled or inside out. The list is read one by one, one short sentence each, with the side
+  ("αριστερά", "στο κέντρο", "δεξιά") and every flaw at once, then straight on: "Έχεις κι άλλα ρούχα;", or after
+  the second photo the outfit ("από την αρχή" films a wrong list again).
 - **Recommendation**: the model proposes, code decides: occasion, the undamaged and unstained twin, the one
   that needs no ironing, one per category, no clash, known ids only; without the model, rules alone. "Διάλεξε
   το πουλόβερ αριστερά, το τζιν στο κέντρο και τα παπούτσια δεξιά.", then each chosen garment's flaw. Then the
@@ -48,8 +49,8 @@ The whole flow, in the order the user meets it. Not yet ticked in the Roadmap un
 - **Stain pointing**: "βρες τον λεκέ": hand to the garment, a close-up, Gemini names a cell of a 5 by 5 grid; then
   the hand is guided to a zone around it (the fingertip or the palm, a tremor forgiven) with a quickening beep, and
   the tip is spoken; a tap while pointing counts as found. No stain on the close-up: said so, and the day goes on.
-- **Washing instructions**: after the outfit, or on "πλύσιμο", only for the garments with a stain: each load
-  (colour group, temperature, detergent, garments), what stays out of the machine, stain advice, ironing.
+- **Washing instructions**: asked for with the outfit, said at once after the stain, in few words, only for the
+  garments with a stain: temperature, colour group, detergent, ironing, stain advice, and the loads with several.
 - **A person helps**: "θέλω άνθρωπο", or after the second miss (an "όχι" to the list, or no clothes seen):
   a fresh video call link sent with the phone's share menu to someone the user chooses.
 - **Session end**: "τέλος", the last step or 10 minutes idle wipes everything but the speech rate.

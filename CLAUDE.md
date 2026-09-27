@@ -299,5 +299,9 @@ updated if shapes changed.
   detector no longer narrows the target. Found, or a tap while pointing (found by touch, or given up), says
   "Εκεί είναι" with the tip, and after the outfit the day goes on by itself: the washing said at once, then the
   end. At the owner's request. [PROVISIONAL]
+- 2026-09-27: a shorter pitch, at the owner's request: no "ναι" to a list (straight to "Έχεις κι άλλα ρούχα;", or
+  after the last photo to the outfit; "από την αρχή" films a wrong list again), every phrase cut to the least
+  that still says it, the washing in few words with nothing left out and asked for with the outfit so it is said
+  at once, and a breath between lines for a more natural voice. [PROVISIONAL]
 - 2026-09-27: filming settles faster, at the owner's request: tilt up to 30°, a stronger tremor, 0.25 s steady, the
   same hint again after 7 s, at most 6 s before it shoots anyway; the sharpest burst frame is still sent. [PROVISIONAL]

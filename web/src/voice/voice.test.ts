@@ -4,6 +4,7 @@ import type { Speaker } from './tts';
 import {
   createVoice,
   fixedPhrases,
+  LINE_PAUSE_MS,
   PREPARE_AT_ONCE,
   RETRY_MS,
   VOICE_WAIT_MS,
@@ -58,6 +59,8 @@ describe("Gemini's voice", () => {
     expect(played.slice(1)).toHaveLength(1); // the first sound; the silent unlock came before it
     end();
     await settle();
+    expect(played.slice(1)).toHaveLength(1); // a breath between two lines, as people speak
+    await vi.advanceTimersByTimeAsync(LINE_PAUSE_MS);
     expect(played.slice(1)).toHaveLength(2);
     voice.speak('Ένα.');
     end();

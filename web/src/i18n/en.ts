@@ -43,6 +43,9 @@ const number = (n: number) => (n < NUMBERS.length ? NUMBERS[n] : String(n));
 const SIDES: Record<Side, string> = { left: 'on the left', center: 'in the center', right: 'on the right' };
 const PHOTO_IN = ['', 'in the first photo', 'in the second photo'];
 const PHOTO_FROM = ['', 'first', 'second'];
+/** "from the second photo, on the left"; with two photos only. */
+const from = (item: Garment, laidOut: readonly Garment[], photoWord: boolean) =>
+  `from the ${PHOTO_FROM[photoOf(item)]}${photoWord ? ' photo' : ''}, ${spot(item, laidOut)}`;
 /** Where a garment lies among the others of its photo: left, right, or between them (`sideAmong`). */
 const spot = (item: Garment, laidOut: readonly Garment[]) => SIDES[sideAmong(item, laidOut)];
 /** Its spot, after its photo when the garments come from two ("στην πρώτη φωτογραφία, αριστερά"). */
@@ -64,8 +67,8 @@ const ALLOW_STEPS =
 
 // Said when the user picks the garment up. "may", "seems": the model can be wrong.
 const CONDITIONS: Record<Condition, string> = {
-  wrinkled: 'it may need ironing',
-  inside_out: 'it seems to be inside out',
+  wrinkled: 'may need ironing',
+  inside_out: 'seems inside out',
 };
 
 /** How a garment is called: by its kind, or for "other" by the name the model gave it ("sunglasses"). */
@@ -73,12 +76,13 @@ const noun = (g: { category: Category; name?: string | null }): Noun =>
   g.category === 'other' && g.name ? { ...NOUNS.other, bare: g.name } : NOUNS[g.category];
 
 // CARE.
+// The usual detergent is not said: only one that matters.
 const DETERGENT: Record<Detergent, string> = {
   white: 'detergent for whites',
   color: 'detergent for colours',
   dark: 'detergent for darks',
-  delicate: 'a gentle detergent for delicates',
-  regular: 'your usual detergent',
+  delicate: 'gentle detergent',
+  regular: '',
 };
 const GROUP: Record<WashGroup, { with: string; name: string }> = {
   white: { with: 'the whites', name: 'The whites' },
@@ -87,10 +91,10 @@ const GROUP: Record<WashGroup, { with: string; name: string }> = {
   dark: { with: 'the darks', name: 'The darks' },
 };
 const IRON: Record<Iron, string> = {
-  none: 'and it needs no ironing',
-  low: 'and give it a quick iron on low',
-  medium: 'and give it an iron on medium',
-  high: 'and give it an iron on high',
+  none: 'no ironing',
+  low: 'iron on low',
+  medium: 'iron on medium',
+  high: 'iron on high',
 };
 const named = (item: Garment) => `the ${item.color} ${noun(item).bare}`;
 // Garments are said by where they lie, never by number; "the third" is still understood (the reading order).
@@ -98,17 +102,17 @@ const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seven
 /** "On the left: the blue shirt." */
 const placed = (item: Garment, laidOut: readonly Garment[]) => `${capitalize(place(item, laidOut))}: ${named(item)}`;
 
-/** "a stain, on the right sleeve" or "a possible stain, on the back"; empty when no stain was seen. */
+/** "a stain on the right sleeve" or "a possible stain on the back"; empty when no stain was seen. */
 const stainSaid = (item: Garment) => {
   if (item.stain.level === 'none') return '';
   const where = [item.stain.side === 'back' ? 'on the back' : '', item.stain.location ?? ''].filter(Boolean).join(', ');
-  return `${item.stain.level === 'likely' ? 'a stain' : 'a possible stain'}${where ? `, ${where}` : ''}`;
+  return `${item.stain.level === 'likely' ? 'a stain' : 'a possible stain'}${where ? ` ${where}` : ''}`;
 };
 
-/** What is wrong with a garment, as clauses: "it has a hole at the heel and a stain", "it may need ironing". */
+/** What is wrong with a garment, as clauses: "with a hole at the heel and a stain", "may need ironing". */
 const flaws = (item: Garment): string[] => {
   const has = [item.damage ?? '', stainSaid(item)].filter(Boolean);
-  return [...(has.length ? [`it has ${joinList(has, 'and')}`] : []), ...item.condition.map((code) => CONDITIONS[code])];
+  return [...(has.length ? [`with ${joinList(has, 'and')}`] : []), ...item.condition.map((code) => CONDITIONS[code])];
 };
 
 export const en: Messages = {
@@ -204,13 +208,13 @@ export const en: Messages = {
 
   accessPrompt: 'Your phone will ask for the camera and microphone: choose allow.',
   accessDenied: `I have no access to the camera and microphone. ${ALLOW_STEPS}`,
-  welcome: 'Welcome! If you want to proceed in Greek, say Greek.',
+  welcome: 'Welcome!',
   askOccasion: 'What are you dressing for? Tap and tell me.',
-  askPlace: 'Which city are you going to? Or say "skip".',
+  askPlace: 'Which city?',
   weather: WEATHER,
   weatherIn: (place, band) => `In ${place} today, ${WEATHER[band].charAt(0).toLowerCase()}${WEATHER[band].slice(1, -7)}.`,
   outfitIntro: 'Here is your outfit.',
-  weatherUnknown: 'No weather found, choosing without it.',
+  weatherUnknown: 'No weather found.',
   gotIt: 'Okay, got it.',
   captureInstructions: 'Lay out the clothes and tap.',
   flipInstructions: 'Turn them over and tap.',
@@ -222,18 +226,18 @@ export const en: Messages = {
     dark: 'Turn on a light.',
     tilted: 'Hold the phone level.',
     shaky: 'Steadier.',
-    recording: 'Hold it steady there, recording.',
+    recording: 'Steady, recording.',
   },
   liveEmpty: 'No clothes in view. Move the phone slowly over them.',
   analyzing: 'Analyzing the clothes…',
   stillWorking: 'One moment more.',
   noClothes: 'I see no clothes. Tap again.',
   inventoryIntro: 'I see:',
+  // One short sentence: "On the left, the white t-shirt, with a possible stain on the chest."
   inventoryItem: (item, laidOut) => {
-    const where = `${placed(item, laidOut)}.`;
     const said = flaws(item);
-    if (!said.length) return where;
-    return `${where} ${capitalize(joinList(said, 'and'))}${item.damage ? ', so better not wear it' : ''}.`;
+    const where = `${capitalize(place(item, laidOut))}, ${named(item)}`;
+    return `${where}${said.length ? `, ${joinList(said, 'and')}` : ''}${item.damage ? ': better not' : ''}.`;
   },
   frameFixes: {
     cut_off_left: 'Move the phone a little to the left.',
@@ -253,16 +257,17 @@ export const en: Messages = {
   notInOutfit: 'That one is not in the outfit I suggested.',
   nowhereYet: 'We have not been to any item yet. Say "list" to hear them.',
   guideHere: 'That is it.',
-  confirmQuestion: 'Shall we continue? Say yes or no.',
-  askMore: 'Do you have more clothes? Say yes or no.',
+  askMore: 'Do you have more clothes?',
   captureMore: 'Lay out the other clothes and tap.',
   yesOrNo: 'Say yes or no.',
   thinking: 'Thinking…',
-  // From two photos, one sentence a garment, its photo first: "Take the jeans from the first photo, on the left."
-  recommendation: (items, laidOut) =>
-    manyPhotos(laidOut)
-      ? items.map((item) => `Take the ${noun(item).bare} from the ${PHOTO_FROM[photoOf(item)]} photo, ${spot(item, laidOut)}.`).join(' ')
-      : `Pick ${joinList(items.map((item) => `the ${noun(item).bare} ${place(item, laidOut)}`), 'and')}.`,
+  // From two photos, each garment with its photo: "Take the t-shirt from the second photo, on the left, and the
+  // shorts from the first, on the right." The word "photo" once.
+  recommendation: (items, laidOut) => {
+    if (!manyPhotos(laidOut)) return `Pick ${joinList(items.map((item) => `the ${noun(item).bare} ${place(item, laidOut)}`), 'and')}.`;
+    const parts = items.map((item, i) => `the ${noun(item).bare} ${from(item, laidOut, i === 0)}`);
+    return `Take ${parts.length > 1 ? `${parts.slice(0, -1).join(', ')}, and ${parts[parts.length - 1]}` : parts[0]}.`;
+  },
   locateItem: (item, laidOut) => {
     const cue = item.tactile_cue ? `, with ${item.tactile_cue}` : '';
     const where = `${placed(item, laidOut)}${cue}.`;
@@ -283,14 +288,14 @@ export const en: Messages = {
   stainNone: 'I did not see a stain on the clothes.',
   stainIntro: (item, laidOut) => {
     const where = [item.stain.side === 'back' ? 'on the back' : '', item.stain.location ?? ''].filter(Boolean).join(', ');
-    return `The stain: on the ${noun(item).bare} ${place(item, laidOut)}${where ? `, ${where}` : ''}. Let us go there.`;
+    return `The stain: on the ${noun(item).bare} ${place(item, laidOut)}${where ? `, ${where}` : ''}.`;
   },
   stainCloseup: (item) =>
     item.stain.side === 'back'
       ? 'Turn it over, hold the phone a hand above it and tap.'
       : 'Hold the phone steady, a hand above the garment, and tap the screen.',
   stainSearching: 'Looking for the stain…',
-  stainPoint: 'Found it. Point with your finger.',
+  stainPoint: 'Found it. Bring your hand.',
   stainMoved: 'Keep the phone still.',
   stainTouched: (kind, tip) => `${kind ? `That is it, probably ${kind}.` : 'That is it.'}${tip ? ` ${tip}` : ''}`,
   stainNotFound: 'I see no stain there. Moving on.',
@@ -300,15 +305,16 @@ export const en: Messages = {
   careIntro: 'On to the washing…',
   careNoStain: 'I saw no stain, nothing to wash.',
   careLabelNote: 'The care label has the last word.',
-  careItem: (item, care, laidOut) => {
-    const where = `${placed(item, laidOut)}.`;
-    if (!care.machine_washable) return `${where} It does not go in the washing machine: wipe it with a damp cloth.`;
-    return `${where} Wash it at ${care.temperature_c} degrees with ${DETERGENT[care.detergent]}, together with ${GROUP[care.wash_group].with}, ${IRON[care.iron]}.`;
+  // Everything the plan says, in few words: "The white t-shirt: 40 degrees, with the light colours, no ironing."
+  careItem: (item, care) => {
+    const name = capitalize(named(item));
+    if (!care.machine_washable) return `${name}: no washing machine, a damp cloth only.`;
+    const parts = [`${care.temperature_c} degrees`, `with ${GROUP[care.wash_group].with}`, DETERGENT[care.detergent], IRON[care.iron]];
+    return `${name}: ${parts.filter(Boolean).join(', ')}.`;
   },
   careStain: (care) => {
-    const rub =
-      care.scrub_stain === null ? '' : care.scrub_stain ? ' You can rub it gently.' : ' Do not rub it: dab it gently with a cloth.';
-    return `${care.stain_care ?? ''}${rub}`;
+    const rub = care.scrub_stain === null ? '' : care.scrub_stain ? ' Rub gently.' : ' Do not rub, dab with a cloth.';
+    return `${care.stain_care ?? ''}${rub}`.trim();
   },
   careFindStain: (item) =>
     `${item.stain.side === 'back' ? 'The stain is on the back. ' : ''}To go there, say "find the stain".`,
@@ -319,7 +325,7 @@ export const en: Messages = {
         const item = items.find((garment) => garment.id === id);
         return item ? [`${named(item)} ${place(item, items)}`] : [];
       });
-    const texts = ['And now, how to split them for the washing machine.'];
+    const texts = ['For the machine:'];
     for (const load of plan.loads) {
       texts.push(`${GROUP[load.group].name} together, at ${load.temperature_c} degrees: ${joinList(names(load.garment_ids), 'and')}.`);
     }
@@ -328,9 +334,8 @@ export const en: Messages = {
     const groups = new Set(plan.loads.map((load) => load.group));
     const whites = groups.has('white') || groups.has('light');
     if (whites && (groups.has('dark') || groups.has('color'))) {
-      texts.push('And remember: never whites together with darks or colours, the colours run.');
+      texts.push('Never whites with darks or colours.');
     }
-    texts.push('Say "repeat" to hear it again, or tap to finish.');
     return texts;
   },
   careRetry: 'Can you send it again? Tap, or say "end".',

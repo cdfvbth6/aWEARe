@@ -12,10 +12,10 @@ const TONES: Record<Earcon, Tone[]> = {
     { hz: 880, at: 0.1, seconds: 0.12 },
   ],
   working: [{ hz: 520, at: 0, seconds: 0.06 }],
+  // Two soft notes, not a fanfare: it plays at every step.
   done: [
     { hz: 660, at: 0, seconds: 0.1 },
-    { hz: 880, at: 0.12, seconds: 0.1 },
-    { hz: 1100, at: 0.24, seconds: 0.18 },
+    { hz: 880, at: 0.1, seconds: 0.16 },
   ],
   error: [
     { hz: 300, at: 0, seconds: 0.15 },
@@ -25,7 +25,7 @@ const TONES: Record<Earcon, Tone[]> = {
   near: [{ hz: 1320, at: 0, seconds: 0.04 }],
 };
 
-export const EARCON_VOLUME = 0.2;
+export const EARCON_VOLUME = 0.15;
 
 export function createEarcons(): Earcons {
   let context: AudioContext | null = null;
@@ -51,7 +51,7 @@ export function createEarcons(): Earcons {
         const start = now + tone.at;
         const end = start + tone.seconds;
         gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.exponentialRampToValueAtTime(EARCON_VOLUME, start + 0.01);
+        gain.gain.exponentialRampToValueAtTime(EARCON_VOLUME, start + 0.02); // a soft start, no click
         gain.gain.exponentialRampToValueAtTime(0.0001, end);
         osc.connect(gain).connect(ctx.destination);
         osc.start(start);

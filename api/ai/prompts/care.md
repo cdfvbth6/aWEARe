@@ -11,8 +11,8 @@ the label always has the last word.
 - iron: none when it needs no ironing (knits, jeans, most t-shirts); otherwise low, medium or high for the fabric
   you would expect.
 - scrub_stain and stain_care, only for a garment with a stain, otherwise empty. scrub_stain: whether rubbing the
-  stain is fine, or would spread it or harm the fabric. stain_care: one short sentence on treating the stain
-  before the wash, what to put on it and how long to leave it, without repeating whether to rub. Warm and
-  natural, speaking to them directly, like a friend: "Βάλε λίγο υγρό πιάτων πάνω του και άφησέ το δέκα λεπτά."
+  stain is fine, or would spread it or harm the fabric. stain_care: what to put on the stain before the wash
+  and for how long, in at most eight words, without repeating whether to rub; speaking to them directly, like
+  a friend: "Υγρό πιάτων πάνω του, για δέκα λεπτά."
 
 Write stain_care in {language}. Never describe the person.

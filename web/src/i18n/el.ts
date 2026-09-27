@@ -1,4 +1,4 @@
-import type { Category, Condition, Garment, GarmentCare, Iron, WashGroup } from '../api/client';
+import type { Category, Condition, Detergent, Garment, GarmentCare, Iron, WashGroup } from '../api/client';
 import { capitalize, joinList, manyPhotos, photoOf, sideAmong, type Side, type WeatherBand } from './format';
 import type { Messages } from './types';
 
@@ -88,12 +88,15 @@ function number(n: number, gender: Noun['gender']): string {
 
 const SIDES: Record<Side, string> = { left: 'αριστερά', center: 'στο κέντρο', right: 'δεξιά' };
 const PHOTO_IN = ['', 'στην πρώτη φωτογραφία', 'στη δεύτερη φωτογραφία'];
-const PHOTO_FROM = ['', 'την πρώτη φωτογραφία', 'τη δεύτερη φωτογραφία'];
+const PHOTO_OF = ['', 'της πρώτης', 'της δεύτερης'];
 /** Where a garment lies among the others of its photo: left, right, or between them (`sideAmong`). */
 const spot = (item: Garment, laidOut: readonly Garment[]) => SIDES[sideAmong(item, laidOut)];
 /** Its spot, after its photo when the garments come from two ("στην πρώτη φωτογραφία, αριστερά"). */
 const place = (item: Garment, laidOut: readonly Garment[]) =>
   manyPhotos(laidOut) ? `${PHOTO_IN[photoOf(item)]}, ${spot(item, laidOut)}` : spot(item, laidOut);
+/** The same after a garment's name: "της πρώτης φωτογραφίας, αριστερά". */
+const placeOf = (item: Garment, laidOut: readonly Garment[]) =>
+  manyPhotos(laidOut) ? `${PHOTO_OF[photoOf(item)]} φωτογραφίας, ${spot(item, laidOut)}` : spot(item, laidOut);
 
 const WEATHER: Record<WeatherBand, string> = {
   hot: 'Σήμερα κάνει πολλή ζέστη.',
@@ -117,19 +120,19 @@ const CONDITIONS: Record<Condition, string> = {
 /** How a garment is called: by its kind, or for "other" by the name the model gave it ("γυαλιά ηλίου"). */
 const noun = (g: { category: Category; name?: string | null }): Noun =>
   g.category === 'other' && g.name ? { ...NOUNS.other, bare: g.name, the: g.name, at: g.name } : NOUNS[g.category];
-/** "λεκέ, στο δεξί μανίκι" or "πιθανό λεκέ, στην πίσω πλευρά"; empty when no stain was seen. */
+/** "λεκέ στο δεξί μανίκι" or "πιθανό λεκέ στην πίσω πλευρά"; empty when no stain was seen. */
 const stainSaid = (item: Garment) => {
   if (item.stain.level === 'none') return '';
   const where = [item.stain.side === 'back' ? 'στην πίσω πλευρά' : '', item.stain.location ?? ''].filter(Boolean).join(', ');
-  return `${item.stain.level === 'likely' ? 'λεκέ' : 'πιθανό λεκέ'}${where ? `, ${where}` : ''}`;
+  return `${item.stain.level === 'likely' ? 'λεκέ' : 'πιθανό λεκέ'}${where ? ` ${where}` : ''}`;
 };
 /** What "διάλεξε" and "από" take: "το πουλόβερ", "τη φούστα", "τα παπούτσια"; a named "other" by its name. */
 const picked = (item: Garment) =>
   item.category === 'other' && item.name ? item.name : `${noun(item).it} ${noun(item).bare}`;
-/** What is wrong with a garment, as clauses: "έχει τρύπα στη φτέρνα και λεκέ, στο μανίκι", "ίσως θέλει σιδέρωμα". */
+/** What is wrong with a garment, as clauses: "με τρύπα στη φτέρνα και λεκέ στο μανίκι", "ίσως θέλει σιδέρωμα". */
 const flaws = (item: Garment): string[] => {
   const has = [item.damage ?? '', stainSaid(item)].filter(Boolean);
-  return [...(has.length ? [`έχει ${joinList(has, 'και')}`] : []), ...item.condition.map((code) => CONDITIONS[code])];
+  return [...(has.length ? [`με ${joinList(has, 'και')}`] : []), ...item.condition.map((code) => CONDITIONS[code])];
 };
 /** "τζιν σκούρο μπλε"; a garment of unknown kind as "ρούχο" and its colour. */
 const described = (g: { category: Category; name?: string | null; color: string }) =>
@@ -144,10 +147,18 @@ const GROUP: Record<WashGroup, { with: string; name: string }> = {
   dark: { with: 'τα σκούρα', name: 'Τα σκούρα' },
 };
 const IRON: Record<Iron, string> = {
-  none: 'και δεν θέλει σιδέρωμα',
-  low: 'και θέλει ένα σιδέρωμα σε χαμηλή θερμοκρασία',
-  medium: 'και θέλει ένα σιδέρωμα σε μέτρια θερμοκρασία',
-  high: 'και θέλει ένα σιδέρωμα σε υψηλή θερμοκρασία',
+  none: 'χωρίς σιδέρωμα',
+  low: 'σιδέρωμα χαμηλά',
+  medium: 'σιδέρωμα στη μέση',
+  high: 'σιδέρωμα δυνατά',
+};
+// The usual detergent is not said: only one that matters.
+const DETERGENT: Record<Detergent, string> = {
+  white: 'απορρυπαντικό για λευκά',
+  color: 'απορρυπαντικό για χρωματιστά',
+  dark: 'απορρυπαντικό για σκούρα',
+  delicate: 'απαλό απορρυπαντικό',
+  regular: '',
 };
 
 // Garments are said by where they lie ("αριστερά", "στο κέντρο"), never by number; "το τρίτο" is still
@@ -249,14 +260,14 @@ export const el: Messages = {
 
   accessPrompt: 'Το κινητό θα ζητήσει κάμερα και μικρόφωνο: διάλεξε να επιτρέπεται.',
   accessDenied: `Δεν έχω άδεια για την κάμερα και το μικρόφωνο. ${ALLOW_STEPS}`,
-  welcome: 'Καλώς ήρθες! Για αγγλικά, πες «English».',
+  welcome: 'Καλώς ήρθες!',
   askOccasion: 'Για πού ντύνεσαι; Πάτα και πες μου.',
-  askPlace: 'Σε ποια πόλη πας; Ή πες «παράλειψη».',
+  askPlace: 'Σε ποια πόλη;',
   weather: WEATHER,
   // "Θεσσαλονίκη: σήμερα κάνει ζέστη.": no article before the name, which would need its gender.
   weatherIn: (place, band) => `${place}: ${WEATHER[band].charAt(0).toLocaleLowerCase()}${WEATHER[band].slice(1)}`,
   outfitIntro: 'Βρήκα τι να φορέσεις.',
-  weatherUnknown: 'Δεν βρήκα καιρό, διαλέγω χωρίς αυτόν.',
+  weatherUnknown: 'Δεν βρήκα τον καιρό.',
   gotIt: 'Εντάξει.',
   captureInstructions: 'Άπλωσε τα ρούχα και πάτα.',
   flipInstructions: 'Γύρισέ τα ανάποδα και πάτα.',
@@ -268,21 +279,19 @@ export const el: Messages = {
     dark: 'Άναψε ένα φως.',
     tilted: 'Κράτα το κινητό ίσια.',
     shaky: 'Πιο σταθερά.',
-    recording: 'Κράτα το σταθερό εκεί, τραβάω.',
+    recording: 'Σταθερά, τραβάω.',
   },
   liveEmpty: 'Δεν βλέπω ρούχα. Κούνα αργά το κινητό πάνω από τα ρούχα.',
   analyzing: 'Αναλύω τα ρούχα…',
   stillWorking: 'Μια στιγμή ακόμα.',
   noClothes: 'Δεν βλέπω ρούχα. Πάτα ξανά.',
   inventoryIntro: 'Βλέπω:',
+  // One short sentence: "Αριστερά, μπλούζα λευκή, με πιθανό λεκέ στο στήθος." A hole, a stain (hedged when only
+  // possible), a need for ironing: said at once, since the user cannot see them. With a hole, not to wear it.
   inventoryItem: (item, laidOut) => {
-    const where = `${at(item, laidOut)}${described(item)}.`;
-    // A hole, a stain (hedged when only possible), a need for ironing: said at once, since the user cannot see
-    // them; nothing when none is seen. With a hole, not to wear it: the outfit never picks it.
     const said = flaws(item);
-    if (!said.length) return where;
-    const advice = item.damage ? `, οπότε καλύτερα να μην ${noun(item).it} φορέσεις` : '';
-    return `${where} ${capitalize(joinList(said, 'και'))}${advice}.`;
+    const advice = item.damage ? ': καλύτερα όχι' : '';
+    return `${capitalize(place(item, laidOut))}, ${described(item)}${said.length ? `, ${joinList(said, 'και')}` : ''}${advice}.`;
   },
   frameFixes: {
     cut_off_left: 'Λίγο πιο αριστερά το κινητό.',
@@ -302,16 +311,19 @@ export const el: Messages = {
   notInOutfit: 'Αυτό δεν είναι στο σύνολο που σου πρότεινα.',
   nowhereYet: 'Δεν έχουμε πιάσει ακόμα κάποιο ρούχο. Πες «λίστα» για να τα ακούσεις.',
   guideHere: 'Εκεί είναι.',
-  confirmQuestion: 'Να συνεχίσουμε; Πες ναι ή όχι.',
-  askMore: 'Έχεις κι άλλα ρούχα; Πες ναι ή όχι.',
+  askMore: 'Έχεις κι άλλα ρούχα;',
   captureMore: 'Άπλωσε τα άλλα ρούχα και πάτα.',
   yesOrNo: 'Πες ναι ή όχι.',
   thinking: 'Σκέφτομαι…',
-  // From two photos, one sentence a garment, its photo first: "Πάρε το τζιν από την πρώτη φωτογραφία, αριστερά."
-  recommendation: (items, laidOut) =>
-    manyPhotos(laidOut)
-      ? items.map((item) => `Πάρε ${picked(item)} από ${PHOTO_FROM[photoOf(item)]}, ${spot(item, laidOut)}.`).join(' ')
-      : `Διάλεξε ${joinList(items.map((item) => `${picked(item)} ${place(item, laidOut)}`), 'και')}.`,
+  // From two photos, each garment with its photo: "Πάρε τη μπλούζα της δεύτερης φωτογραφίας, αριστερά, και το σορτς
+  // της πρώτης, δεξιά." The word "φωτογραφίας" once.
+  recommendation: (items, laidOut) => {
+    if (!manyPhotos(laidOut)) return `Διάλεξε ${joinList(items.map((item) => `${picked(item)} ${place(item, laidOut)}`), 'και')}.`;
+    const parts = items.map(
+      (item, i) => `${picked(item)} ${PHOTO_OF[photoOf(item)]}${i === 0 ? ' φωτογραφίας' : ''}, ${spot(item, laidOut)}`,
+    );
+    return `Πάρε ${parts.length > 1 ? `${parts.slice(0, -1).join(', ')}, και ${parts[parts.length - 1]}` : parts[0]}.`;
+  },
   locateItem: (item, laidOut) => {
     const cue = item.tactile_cue ? `, με ${item.tactile_cue}` : '';
     const where = `${at(item, laidOut)}${noun(item).the}${cue}.`;
@@ -333,14 +345,14 @@ export const el: Messages = {
   // Where the stain is, in words, then the hand to the garment and the fingertip to the stain (MediaPipe).
   stainIntro: (item, laidOut) => {
     const where = [item.stain.side === 'back' ? 'από πίσω' : '', item.stain.location ?? ''].filter(Boolean).join(', ');
-    return `Ο λεκές: ${noun(item).at} ${place(item, laidOut)}${where ? `, ${where}` : ''}. Πάμε εκεί.`;
+    return `Ο λεκές: ${noun(item).at} ${placeOf(item, laidOut)}${where ? `, ${where}` : ''}.`;
   },
   stainCloseup: (item) =>
     item.stain.side === 'back'
       ? `Γύρισέ ${noun(item).it} ανάποδα, κράτα το κινητό μια παλάμη πάνω και πάτα.`
       : 'Κράτα το κινητό μια παλάμη πάνω και πάτα.',
   stainSearching: 'Ψάχνω τον λεκέ…',
-  stainPoint: 'Τον βρήκα. Δείξε με το δάχτυλο.',
+  stainPoint: 'Τον βρήκα. Φέρε το χέρι σου.',
   stainMoved: 'Κράτα το κινητό σταθερό.',
   stainTouched: (kind, tip) => `${kind ? `Εκεί είναι, μάλλον ${kind}.` : 'Εκεί είναι.'}${tip ? ` ${tip}` : ''}`,
   stainNotFound: 'Δεν βλέπω λεκέ εκεί. Συνεχίζουμε.',
@@ -350,16 +362,16 @@ export const el: Messages = {
   careIntro: 'Πάμε στο πλύσιμο…',
   careNoStain: 'Δεν είδα λεκέ, δεν θέλουν πλύσιμο.',
   careLabelNote: 'Η ετικέτα έχει τον τελευταίο λόγο.',
-  careItem: (item, care, laidOut) => {
-    const n = noun(item);
-    const where = `${at(item, laidOut)}${n.the}.`;
-    if (!care.machine_washable) return `${where} Δεν ${n.it} βάζουμε στο πλυντήριο: υγρό πανί.`;
-    return `${where} Βάλ' ${n.it} στους ${DEGREES[care.temperature_c]}, με ${GROUP[care.wash_group].with}, ${IRON[care.iron]}.`;
+  // Everything the plan says, in few words: "Η μπλούζα λευκή: στους σαράντα, με τα ανοιχτόχρωμα, χωρίς σιδέρωμα."
+  careItem: (item, care) => {
+    const name = `${capitalize(noun(item).the)} ${item.color}`;
+    if (!care.machine_washable) return `${name}: όχι πλυντήριο, μόνο υγρό πανί.`;
+    const parts = [`στους ${DEGREES[care.temperature_c]}`, `με ${GROUP[care.wash_group].with}`, DETERGENT[care.detergent], IRON[care.iron]];
+    return `${name}: ${parts.filter(Boolean).join(', ')}.`;
   },
   careStain: (care) => {
-    const rub =
-      care.scrub_stain === null ? '' : care.scrub_stain ? ' Μπορείς να τον τρίψεις απαλά.' : ' Μην τον τρίψεις: πίεσέ τον απαλά με ένα πανί.';
-    return `${care.stain_care ?? ''}${rub}`;
+    const rub = care.scrub_stain === null ? '' : care.scrub_stain ? ' Τρίψε απαλά.' : ' Μην τρίβεις, πίεσε με πανί.';
+    return `${care.stain_care ?? ''}${rub}`.trim();
   },
   careFindStain: (item) => `${item.stain.side === 'back' ? 'Ο λεκές είναι από πίσω. ' : ''}Για να σε πάω, πες «βρες τον λεκέ».`,
   careLoads: (plan, items) => {
@@ -367,7 +379,7 @@ export const el: Messages = {
     const names = (ids: string[]) =>
       ids.flatMap((id) => {
         const item = items.find((garment) => garment.id === id);
-        return item ? [`${noun(item).the} ${place(item, items)}`] : [];
+        return item ? [`${noun(item).the} ${placeOf(item, items)}`] : [];
       });
     const texts = ['Στο πλυντήριο:'];
     for (const load of plan.loads) {
@@ -378,9 +390,8 @@ export const el: Messages = {
     const groups = new Set(plan.loads.map((load) => load.group));
     const whites = groups.has('white') || groups.has('light');
     if (whites && (groups.has('dark') || groups.has('color'))) {
-      texts.push('Τα λευκά ποτέ με σκούρα ή χρωματιστά.');
+      texts.push('Ποτέ λευκά με σκούρα ή χρωματιστά.');
     }
-    texts.push('Πάτα για να κλείσουμε.');
     return texts;
   },
   careRetry: 'Μπορείς να το ξαναστείλεις; Πάτα, ή πες «τέλος».',

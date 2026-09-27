@@ -22,6 +22,11 @@ export const WAIT_TICK_MS = 1500;
 export const RETRY_MS = 1500;
 /** What comes next is asked for a couple at a time: the speech model's rate limit is low. */
 export const PREPARE_AT_ONCE = 2;
+/**
+ * A breath between two lines said one after the other: the files are cut close to the speech, and back to back
+ * they ran together, which did not sound natural. None before the first line, so the voice still starts at once.
+ */
+export const LINE_PAUSE_MS = 180;
 const IDLE_POLL_MS = 100;
 
 export type Synthesize = (text: string) => Promise<Blob>;
@@ -99,7 +104,9 @@ export function createVoice(
     player.playbackRate = rate;
     player.preservesPitch = true; // faster or slower speech, same voice
     const done = () => {
-      if (mine === generation) void next();
+      if (mine !== generation) return;
+      if (queue.length === 0) return void next();
+      setTimeout(() => mine === generation && void next(), LINE_PAUSE_MS);
     };
     player.onended = done;
     player.onerror = done; // a broken file is skipped rather than stopping the voice
@@ -175,7 +182,6 @@ export function fixedPhrases(s: Messages): string[] {
     s.analyzing,
     s.stillWorking,
     s.inventoryIntro,
-    s.confirmQuestion,
     s.askMore,
     s.captureMore,
     s.thinking,

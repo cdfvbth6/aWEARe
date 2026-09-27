@@ -1,8 +1,8 @@
 # Voice & UX (A)
 
 ## App flow (`flow.ts`: pure transition function; `useVoiceFlow.ts` runs its effects)
-IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → (FLIP) → ANALYZING → CONFIRM → ASK_MORE →
-(CAPTURE … CONFIRM of the next photo) → RECOMMEND → (STAIN of each stain) → CARE → DONE
+IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → (FLIP) → ANALYZING → ASK_MORE →
+(CAPTURE … ANALYZING of the next photo) → RECOMMEND → (STAIN of each stain) → CARE → DONE
 - Stains at the end, after the outfit (`stainWalk`, at the owner's request): every stain of the session, of both
   photos, possible or likely alike (only the words differ; the MediaPipe detector never decides, it only helps),
   one at a time: said where it is, then the hand guided onto a zone around it, each once (`stainsShown`). Found (or
@@ -10,7 +10,8 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → (FLIP) → ANAL
   on by itself: the next stain, then the washing of those garments said at once and the end of the day, with no
   tap; with no stain, "Καλή σου μέρα!". Only stains: creases and the rest are never walked to. "όχι" or "σταμάτα"
   skips a stain and the walk goes on.
-- More clothes, a photo at a time (`MAX_PHOTOS`, 2): after "ναι" to a list, ASK_MORE "Έχεις κι άλλα ρούχα;". "ναι"
+- More clothes, a photo at a time (`MAX_PHOTOS`, 2): right after a photo's list, with no "ναι" to it (the owner's
+  pitch), ASK_MORE "Έχεις κι άλλα ρούχα;"; after the last photo's list, straight to the outfit. "ναι"
   keeps this photo's garments (`earlier`) and films the next ones with an empty scan memory, so the camera and the
   analysis never take the new clothes for the old; each photo is analysed on its own (the model never sees all the
   clothes at once) and its list says only its own garments, with their flaws. Their ids go on after the earlier
@@ -50,6 +51,7 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → (FLIP) → ANAL
   (`tts.ts`), never silence. When the browser has no voice for the language (a computer without Greek reads Greek
   with an English voice), Gemini's is waited for up to `VOICE_WAIT_NO_FALLBACK_MS` and asked once more first. Run `gen:voice` again after changing a fixed phrase; until then it is asked live.
 - Short: every sentence as short as it can be and still tell a blind user what to do (the demo is 2.5 minutes).
+  Between two lines said one after the other, a breath (`LINE_PAUSE_MS`): back to back they did not sound natural.
 - Noisy rooms (`stt.ts`): Chrome waits for silence to end a recognition, so we end it ourselves once the words
   stop changing for `SETTLE_MS` or after `LISTEN_MAX_MS`, keeping what was heard. Words heard are never thrown
   away: an error after them (noise, network) still returns them, and pieces Chrome splits a noisy utterance into
@@ -66,12 +68,10 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → (FLIP) → ANAL
   stain can be behind. The front frames wait in memory only (`frontFrames`) and leave the state when both go
   to analyze. "προσπέρασε" analyses the front alone, and the inventory then says honestly that only the
   front was looked at. A stain on the back is said as such, and stain pointing asks to turn the garment over.
-- CONFIRM ("Να συνεχίσουμε; Πες ναι ή όχι.", never "σωστά;", which a blind user cannot check): the garments one by
-  one in reading order, each by where it lies, then what it is
-  ("Αριστερά: πουκάμισο γαλάζιο."), never by a number, and a hole or a tear at once, plainly ("Έχει τρύπα στη
-  φτέρνα, οπότε καλύτερα να μην τις φορέσεις."), and a stain at once too ("Έχει λεκέ, στο δεξί μανίκι.", or
-  "Έχει πιθανό λεκέ" when only possible) and a need for ironing ("Ίσως θέλει σιδέρωμα."), in one sentence, never "I see five garments"; "ναι" continues, "όχι"
-  re-captures.
+- The list: the garments one by one in reading order, one short sentence each, by where it lies, then what it
+  is, with every flaw at once ("Αριστερά, μπλούζα λευκή, με πιθανό λεκέ στο στήθος.", "…, με τρύπα στη φτέρνα:
+  καλύτερα όχι.", "…, ίσως θέλει σιδέρωμα."), never by a number, never "I see five garments". A wrong list is
+  filmed again with "από την αρχή". CONFIRM is left only for a failed recommendation, where "ναι" asks again.
 - Garments are said by where they lie, never by a number (at the owner's request): "Αριστερά: το τζιν", "στο
   κέντρο", "πάνω δεξιά" when two share a side, in the list, the outfit, the hand guidance, the washing and the
   loads ("το πουκάμισο αριστερά"). The number stays internal (the reading order, `seen`, the live view), and
@@ -91,12 +91,13 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → (FLIP) → ANAL
   directions until "Εκεί είναι", which ends it. The guidance finds the garment by its number wherever it is in the frame now; when it is out of
   view it says "κούνα αργά το κινητό", then "Το βλέπω" once it is back. Guidance is extra help: if it cannot start, the spoken location still stands.
 - CARE, after the last stain, or on "πλύσιμο" at any step with an inventory, only for the garments
-  with a stain (possible or likely; the rest need no washing today): `/api/care`, then "the care label has
-  the last word" once, and each of them one at a time: where it is, temperature, detergent, colour group and
-  ironing; how to treat the stain and whether to rub it. A stain is shown once: after the outfit's walk the
-  washing is only said; before it ("πλύσιμο" early) the hand is guided to the garment and "βρες τον λεκέ" offered
-  (STAIN comes back to CARE; the user can always ask for it). After the last garment the loads, and "never whites with darks or
-  colours" when both are there. A tap moves on; "τέλος" stops. With no stain seen, the outfit ends the day
+  with a stain (possible or likely; the rest need no washing today): `/api/care`, asked for with the outfit
+  (`washing`), so it is ready, its words made too, when the stains end. Then "the care label has the last word",
+  and each garment in few words, nothing left out: "Η μπλούζα λευκή: στους σαράντα, με τα ανοιχτόχρωμα, χωρίς
+  σιδέρωμα." (a detergent only when not the usual one), how to treat the stain and whether to rub it, and the loads
+  with more than one garment ("never whites with darks or colours" when both are there). After the outfit's
+  stain walk all of it is said at once and the day ends; before it ("πλύσιμο" early) one garment a tap, the hand
+  guided to it and "βρες τον λεκέ" offered (STAIN comes back to CARE). With no stain seen, the outfit ends the day
   without it, and "πλύσιμο" says so.
 - STAIN, after the outfit for every stain (see above), and on "βρες τον λεκέ" whenever there is
   an inventory (not while the backend works): hand guidance to
@@ -127,7 +128,7 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → (FLIP) → ANAL
 - Vibration (`haptics.ts`) next to the listening, done and error earcons, never on the waiting tick.
 - Every api failure code has a phrase in `web/src/i18n/`: "no connection" only for a network failure, else
   "Δεν τα κατάφερα αυτή τη φορά." and "Μπορείς να το ξαναστείλεις;"; analyze failures go back to CAPTURE (the image is
-  never kept), recommend failures back to CONFIRM.
+  never kept), recommend failures to CONFIRM.
 
 ## Rules
 - One full-screen button with an aria-label; it must work with TalkBack double-tap. Any tap stops TTS.

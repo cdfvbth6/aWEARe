@@ -117,8 +117,8 @@ RATIONALES: dict[str, dict[Lang, str]] = {
         "en": "I took the twin with no visible stain.",
     },
     "other_stain": {
-        "el": "Άλλαξα ένα ρούχο με λεκέ με άλλο που ταιριάζει εξίσου.",
-        "en": "I swapped a stained item for another that suits it as well.",
+        "el": "Άφησα το ρούχο με λεκέ.",
+        "en": "I left out the stained item.",
     },
     "twin_damage": {
         "el": "Πήρα το ίδιο ρούχο χωρίς φθορά.",
@@ -129,8 +129,8 @@ RATIONALES: dict[str, dict[Lang, str]] = {
         "en": "I took the twin that needs no ironing.",
     },
     "other_damage": {
-        "el": "Άλλαξα ένα ρούχο με φθορά με άλλο που ταιριάζει εξίσου.",
-        "en": "I swapped a damaged item for another that suits it as well.",
+        "el": "Άφησα το ρούχο με φθορά.",
+        "en": "I left out the damaged item.",
     },
     "clash": {
         "el": "Διάλεξα ρούχα που δένουν μεταξύ τους.",
@@ -149,16 +149,16 @@ RATIONALES: dict[str, dict[Lang, str]] = {
         "en": "Every item I see is damaged.",
     },
     "occasion": {
-        "el": "Διάλεξα ό,τι ταιριάζει καλύτερα εκεί που πας.",
-        "en": "I chose what suits where you are going best.",
+        "el": "Διάλεξα ό,τι ταιριάζει εκεί που πας.",
+        "en": "I chose what suits where you are going.",
     },
     "flaw_occasion": {
         "el": "Άφησα ό,τι έχει λεκέ ή δεν ταιριάζει εκεί που πας.",
         "en": "I left out what has a stain or does not suit where you are going.",
     },
     "rules": {
-        "el": "Διάλεξα ρούχα που ταιριάζουν, χωρίς ορατό λεκέ όπου γινόταν.",
-        "en": "I chose items that go together, with no visible stain where possible.",
+        "el": "Διάλεξα ρούχα που ταιριάζουν.",
+        "en": "I chose items that go together.",
     },
 }
 CLASH_WARNINGS: dict[str, dict[Lang, str]] = {
