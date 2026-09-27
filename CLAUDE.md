@@ -285,3 +285,5 @@ updated if shapes changed.
 - 2026-09-27: stains are pointed at the end, after the outfit, at the owner's request: every stain of both photos,
   one at a time, the fingertip guided onto it, then the washing. Nothing else is walked to after the outfit
   (no creases, no "remove the stain first" note). Replaces "the stains of each photo right after its list". [PROVISIONAL]
+- 2026-09-27: Greek is the default language again (`DEFAULT_LANG`), at the owner's request; `?lang=en` or "English"
+  switches to English.

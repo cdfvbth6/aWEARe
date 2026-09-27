@@ -169,3 +169,4 @@ context; read it when you need history.
 - 2026-09-27 · A · `main` · Places only left or right, never up or down: by the order from the left, else the column.
 - 2026-09-27 · A, C · `main` · Stains sensitive again after the owner's test missed faint real ones: `STAIN_POSSIBLE_FROM` 0.4, the analysis, second look and close-up prompts count small or faint stains, look-alikes still dropped. Greek is said in Gemini's Greek voice: without a Greek browser voice the app waits longer for it and asks once more instead of an English accent.
 - 2026-09-27 · A · `main` · Stains pointed at the end, after the outfit: every stain of both photos, the fingertip guided onto it, then the washing. No walk to creased garments and no `outfitNote` any more; the stain walk after each list is gone.
+- 2026-09-27 · A · `main` · Greek is the default language (`DEFAULT_LANG` 'el'); `?lang=en` or saying "English" switches. Every fixed Greek phrase already has its Gemini voice file.
