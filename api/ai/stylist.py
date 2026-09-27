@@ -1,15 +1,15 @@
 """Hard stylist rules (golden rule: in code, not prompts). Pure functions: no network, no model.
 
 The model proposes an outfit (ai/recommend.py) with its own taste; these rules decide only what must hold:
-- the occasion first (at the owner's request: jeans were chosen for the gym next to shorts): a garment gives way
-  to another for the same place in the outfit (`_role`) that suits the occasion better (`mismatch`: its
-  formality and its kinds of occasion), and every other choice below ranks by the occasion before stains,
-  clashes or creases;
-- a damaged garment (a hole, a tear) gives way to an undamaged one, and a stained one to an unstained one
-  (`_flaw`: damage weighs more than any stain): first one of the same category, else one for the same place in
-  the outfit (`_role`: a top for a top, a bottom for a bottom) that suits the occasion at least as well;
-- a damaged garment is never proposed: with none to take its place it is left out, and said so here; a stained
-  one with none stays, and the web points at its stain after the outfit;
+- the owner's order for each place in the outfit (`_role`: a top for a top, a bottom for a bottom), `_standing`:
+  a garment that suits the occasion (`suits`) and has no stain; only when there is none, one that suits it with
+  the least stain (the web points at the stain after the outfit); only when none suits it, one with no stain,
+  and the day's warnings say nothing suits. So a stained garment never goes out when a clean one suits the
+  occasion, however well it would match, and one that does not suit it never goes out when one does (the
+  owner's test: for the gym, of a stained white t-shirt, a brown t-shirt, jeans and shorts, the brown t-shirt
+  and the shorts). The model's choice stays when nothing ranks higher;
+- a damaged garment (a hole, a tear) is never proposed: it gives way to any undamaged one for its place, and with
+  none it is left out, and said so here;
 - a wrinkled garment gives way to its unwrinkled twin, which looks the same, and the rationale says why; one
   with no twin stays, and the web says it may need ironing;
 - one garment per category, and a top gets a bottom, and shoes, when there are any;
@@ -68,7 +68,8 @@ OCCASIONS: list[tuple[tuple[str, ...], Occasion]] = [
 DEFAULT_OCCASION = Occasion(2, 4)
 # A garment not meant for the kind of occasion ranks below one up to this many formality steps away.
 WEAR_MISS = 3
-# Never for sport, whatever kinds of occasion the model gave them [PROVISIONAL].
+# Kinds of garment always right for sport, and never, whatever kinds of occasion the model gave them [PROVISIONAL].
+SPORTY = {Category.TSHIRT, Category.SHORTS, Category.LEGGINGS, Category.HOODIE}
 NOT_FOR_SPORT = {Category.JEANS, Category.SHIRT, Category.BLAZER, Category.DRESS, Category.SKIRT}
 
 # Weather rules [PROVISIONAL]: at or below this the evening needs a jacket; from this chance of rain, an umbrella.
@@ -151,6 +152,10 @@ RATIONALES: dict[str, dict[Lang, str]] = {
         "el": "Διάλεξα ό,τι ταιριάζει καλύτερα εκεί που πας.",
         "en": "I chose what suits where you are going best.",
     },
+    "flaw_occasion": {
+        "el": "Άφησα ό,τι έχει λεκέ ή δεν ταιριάζει εκεί που πας.",
+        "en": "I left out what has a stain or does not suit where you are going.",
+    },
     "rules": {
         "el": "Διάλεξα ρούχα που ταιριάζουν, χωρίς ορατό λεκέ όπου γινόταν.",
         "en": "I chose items that go together, with no visible stain where possible.",
@@ -185,13 +190,21 @@ def distance(garment: Garment, occasion: Occasion) -> int:
     return max(occasion.low - garment.formality, 0, garment.formality - occasion.high)
 
 
+def suits(garment: Garment, occasion: Occasion) -> bool:
+    """The garment suits the occasion. For sport by its kind first (a t-shirt, shorts, leggings or a hoodie always,
+    jeans, a shirt, a blazer, a dress or a skirt never); otherwise by the kinds of occasion the model gave it, and
+    without those, or for an occasion not understood, by its formality."""
+    if occasion.wear == Wear.SPORT and garment.category in SPORTY | NOT_FOR_SPORT:
+        return garment.category in SPORTY
+    if occasion.wear and garment.wear:
+        return occasion.wear in garment.wear
+    return distance(garment, occasion) == 0
+
+
 def mismatch(garment: Garment, occasion: Occasion) -> int:
-    """How badly the garment fits the occasion, 0 best: its formality distance, plus WEAR_MISS when it is
-    not meant for this kind of occasion (jeans or a shirt never for sport). A garment or an occasion of unknown kind
-    is never marked down."""
-    missed = bool(occasion.wear and garment.wear and occasion.wear not in garment.wear)
-    missed = missed or (occasion.wear == Wear.SPORT and garment.category in NOT_FOR_SPORT)
-    return distance(garment, occasion) + WEAR_MISS * missed
+    """How badly the garment fits the occasion, 0 best: its formality distance, plus WEAR_MISS when it does not
+    suit it (`suits`)."""
+    return distance(garment, occasion) + WEAR_MISS * (not suits(garment, occasion))
 
 
 def home_only(garment: Garment) -> bool:
@@ -242,17 +255,30 @@ def _flaw(garment: Garment) -> int:
     return DAMAGE_RANK * bool(garment.damage) + STAIN_RANK[garment.stain.level]
 
 
+def _standing(garment: Garment, occasion: Occasion) -> int:
+    """The owner's order for a place in the outfit, 0 best: suits the occasion with no stain, suits it with a stain
+    (a stain can be removed, the occasion stays), no stain but does not suit it, neither."""
+    return 2 * (not suits(garment, occasion)) + (garment.stain.level != StainLevel.NONE)
+
+
 def _pick(candidates: list[Garment], outfit: list[Garment], occasion: Occasion) -> Garment:
-    """The candidate that fits best next to `outfit`: the occasion first, then least flawed, fewest clashes, not
-    wrinkled. Ties keep inventory order."""
+    """The candidate that fits best next to `outfit`: the owner's order (`_standing`), then the closest formality,
+    the least stain, fewest clashes, not wrinkled. Ties keep inventory order."""
     return min(
         candidates,
-        key=lambda g: (mismatch(g, occasion), _flaw(g), len(clashes([*outfit, g])), _wrinkled(g)),
+        key=lambda g: (
+            _standing(g, occasion),
+            distance(g, occasion),
+            _flaw(g),
+            len(clashes([*outfit, g])),
+            _wrinkled(g),
+        ),
     )
 
 
 def _complete(outfit: list[Garment], inventory: Inventory, occasion: Occasion) -> list[Garment]:
-    """A top gets a bottom (and a bottom a top) unless there is a one-piece, and shoes go on when there are any."""
+    """A top gets a bottom (and a bottom a top) unless there is a one-piece, and shoes that suit the occasion go on
+    when there are any."""
     outfit = list(outfit)
 
     def free(categories: set[Category]) -> list[Garment]:
@@ -264,13 +290,15 @@ def _complete(outfit: list[Garment], inventory: Inventory, occasion: Occasion) -
             if has & present and not has & missing and free(missing):
                 outfit.append(_pick(free(missing), outfit, occasion))
                 has.add(outfit[-1].category)
-    if outfit and Category.SHOES not in has and free({Category.SHOES}):
-        outfit.append(_pick(free({Category.SHOES}), outfit, occasion))
+    shoes = [g for g in free({Category.SHOES}) if suits(g, occasion)]
+    if outfit and Category.SHOES not in has and shoes:
+        outfit.append(_pick(shoes, outfit, occasion))
     return outfit
 
 
 def _unclash(outfit: list[Garment], inventory: Inventory, occasion: Occasion) -> tuple[list[Garment], bool]:
-    """Swaps garments for others of the same category, never more flawed, while that removes a clash."""
+    """Swaps garments for others of the same category, never lower in the owner's order nor more flawed, while
+    that removes a clash."""
     repaired = False
     while clashes(outfit):
         best: tuple[tuple, list[Garment]] | None = None
@@ -278,10 +306,10 @@ def _unclash(outfit: list[Garment], inventory: Inventory, occasion: Occasion) ->
             for other in inventory.items:
                 if other.category != garment.category or other in outfit:
                     continue
-                if _flaw(other) > _flaw(garment) or mismatch(other, occasion) > mismatch(garment, occasion):
+                if _standing(other, occasion) > _standing(garment, occasion) or _flaw(other) > _flaw(garment):
                     continue
                 trial = [*outfit[:i], other, *outfit[i + 1 :]]
-                key = (len(clashes(trial)), _flaw(other), mismatch(other, occasion), _wrinkled(other))
+                key = (len(clashes(trial)), _standing(other, occasion), _flaw(other), mismatch(other, occasion), _wrinkled(other))
                 if key[0] < len(clashes(outfit)) and (best is None or key < best[0]):
                     best = (key, trial)
         if best is None:
@@ -311,49 +339,25 @@ def enforce(
     by_id = {g.id: g for g in usable.items if g.category not in NEVER_PROPOSED}
     left_home = any(g.id in proposal and g not in usable.items for g in inventory.items)
     outfit: list[Garment] = []
-    reason: str | None = None
+    reasons: list[str] = []
     for garment in (by_id[i] for i in dict.fromkeys(proposal) if i in by_id):
         if any(g.category == garment.category for g in outfit):
             continue  # one garment per category
         taken = {g.category for g in outfit}
-        # The occasion first: another for the same place in the outfit that suits it better takes this one's place.
-        fitter = [
-            g
-            for g in by_id.values()
-            if g.category in _role(garment.category)
-            and g.category not in taken
-            and not g.damage
-            and mismatch(g, occasion) < mismatch(garment, occasion)
-        ]
-        if fitter:
-            garment = _pick(fitter, outfit, occasion)
-            reason = reason or "occasion"
-        free = [g for g in usable.items if g.category == garment.category and g is not garment and g not in outfit]
+        # Its place in the outfit, undamaged: the model's choice stays unless one ranks higher in the owner's order.
+        place = [g for g in by_id.values() if g.category in _role(garment.category) and g.category not in taken and not g.damage]
+        best = min((_standing(g, occasion) for g in place), default=None)
         choice = garment
-        better = [g for g in free if _flaw(g) < _flaw(garment) and mismatch(g, occasion) <= mismatch(garment, occasion)]
-        if not better and _flaw(garment):
-            # None of its kind: another for the same place in the outfit, suiting the occasion at least as well.
-            better = [
-                g
-                for g in usable.items
-                if g.category in _role(garment.category)
-                and g.category not in taken
-                and g.id not in proposal
-                and _flaw(g) < _flaw(garment)
-                and mismatch(g, occasion) <= mismatch(garment, occasion)
-            ]
-        if better:
+        if best is not None and (garment.damage or best < _standing(garment, occasion)):
+            better = [g for g in place if _standing(g, occasion) == best]
             twins = [g for g in better if _twins(g, garment)]
             choice = twins[0] if twins else _pick(better, outfit, occasion)
-            flaw = "damage" if garment.damage else "stain"
-            reason = reason or (f"twin_{flaw}" if twins else f"other_{flaw}")
+            reasons.append(_swap_reason(garment, choice, bool(twins), occasion))
         elif _wrinkled(garment):
-            smooth = [
-                g for g in free if _twins(g, garment) and not _wrinkled(g) and g.stain == garment.stain and not g.damage
-            ]
+            smooth = [g for g in place if _twins(g, garment) and not _wrinkled(g) and g.stain == garment.stain]
             if smooth:
                 choice = smooth[0]
-                reason = reason or "twin_wrinkled"
+                reasons.append("twin_wrinkled")
         outfit.append(choice)
     outfit, repaired = _unclash(_complete(outfit, usable, occasion), usable, occasion)
     # A damaged garment never goes out: with none to take its place, it stays out and the user hears why.
@@ -361,11 +365,19 @@ def enforce(
     outfit = [g for g in outfit if g not in left_out]
     if not outfit:
         return rules_outfit(inventory, lang, occasion)  # nothing the model chose can go out
-    if left_home and reason is None:
-        reason = "home_only"
-    if repaired and reason is None:
-        reason = "clash"
+    # Both a flaw and the occasion changed the model's choice: one sentence says both.
+    reason = "flaw_occasion" if "occasion" in reasons and set(reasons) - {"occasion", "twin_wrinkled"} else None
+    reason = reason or next(iter(reasons), None) or ("home_only" if left_home else None) or ("clash" if repaired else None)
     return _finish(outfit, RATIONALES[reason][lang] if reason else rationale, lang, left_out)
+
+
+def _swap_reason(was: Garment, now: Garment, twin: bool, occasion: Occasion) -> str:
+    """Why `was` gave way to `now`: damage, the occasion, or a stain; `twin` when they look the same."""
+    if was.damage:
+        return "twin_damage" if twin else "other_damage"
+    if not suits(was, occasion) and suits(now, occasion):
+        return "occasion"
+    return "twin_stain" if twin else "other_stain"
 
 
 def rules_outfit(inventory: Inventory, lang: Lang, occasion: Occasion) -> Recommendation:
@@ -393,14 +405,15 @@ def rules_outfit(inventory: Inventory, lang: Lang, occasion: Occasion) -> Recomm
     outfit = min(
         bases,
         key=lambda o: (
-            sum(mismatch(g, occasion) for g in o),
+            sum(_standing(g, occasion) for g in o),
+            sum(distance(g, occasion) for g in o),
             sum(_flaw(g) for g in o),
             len(clashes(o)),
             sum(_wrinkled(g) for g in o),
         ),
     )
     for extra, wanted in (({Category.SHOES}, True), (SMART_LAYERS, occasion.low >= 3)):
-        candidates = [g for g in of(extra) if g not in outfit]
+        candidates = [g for g in of(extra) if g not in outfit and suits(g, occasion)]
         if wanted and candidates:
             outfit = [*outfit, _pick(candidates, outfit, occasion)]
     return _finish(outfit, RATIONALES["rules"][lang], lang)
@@ -448,17 +461,18 @@ def day_rules(
     warnings = list(result.warnings)
     gaps: list[Gap] = []
 
-    # The occasion: when every main piece (no shoes, no accessories) is outside the occasion formality, nothing
-    # closer was there; and no outfit from clothes that were all for home means something to wear out is
-    # missing (the rationale says so, no warning).
+    # The occasion: a main piece (no shoes, no accessories) that does not suit it means nothing that suits it was
+    # there; and no outfit from clothes that were all for home means something to wear out is missing (the
+    # rationale says so, no warning).
     main = [g for g in outfit if g.category != Category.SHOES and g.category not in ACCESSORIES]
     if not outfit and inventory.items:
         # Nothing to wear out (all for home, or all damaged): a general idea of what would suit the occasion.
         if not wearable(inventory, occasion).items:
             gaps.append(Gap(kind=GapKind.MORE_FORMAL))
         warnings.append(idea(occasion, lang))
-    if main and all(distance(g, occasion) > 0 for g in main):
-        kind = GapKind.MORE_FORMAL if all(g.formality < occasion.low for g in main) else GapKind.MORE_CASUAL
+    misfits = [g for g in main if not suits(g, occasion)]
+    if misfits:
+        kind = GapKind.MORE_FORMAL if all(g.formality < occasion.low for g in misfits) else GapKind.MORE_CASUAL
         gaps.append(Gap(kind=kind))
         warnings.append(_gap_warning(kind, lang, occasion))
 

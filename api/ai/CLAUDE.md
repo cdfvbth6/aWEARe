@@ -64,10 +64,12 @@
   day's rules always (before, the model waited for Open-Meteo, often 3 to 8 s).
 - `stylist.py`: pure rules, no network: occasion → `Occasion`, a formality range and a kind of occasion
   (`read_occasion`, default for anything unmapped). The model
-  proposes with its own taste; the rules first make sure every garment suits the occasion (`mismatch`: formality
-  distance, plus `WEAR_MISS` for the wrong kind; jeans, shirts, blazers, dresses and skirts never for sport): one
-  that suits it less gives way to another for the same place (`_role`), the rationale then `occasion`; every
-  ranking below puts the occasion before stains, clashes and creases. Then a damaged garment (a hole, a tear) gives way to an
+  proposes with its own taste; the rules then apply the owner's order for each place in the outfit (`_role`: a
+  top for a top), `_standing`: a garment that suits the occasion (`suits`: for sport a t-shirt, shorts, leggings
+  or a hoodie always, jeans, a shirt, a blazer, a dress or a skirt never; otherwise the model's `wear`, and without
+  it the formality) and has no stain; only when there is none, one that suits it with the least stain; only when
+  none suits it, one with no stain, and `day_rules` says nothing suits. The model's choice stays unless one ranks
+  higher; the rationale then says why (`occasion`, `other_stain`, both: `flaw_occasion`). Then a damaged garment (a hole, a tear) gives way to an
   undamaged one and a stained one to an unstained one (`_flaw`: damage weighs more than any stain), first of the
   same category, else one for the same place in the outfit that suits the occasion at least as well (`_role`: a
   top for a top); a damaged garment with none is never proposed, left out and said so; a stained one with none
