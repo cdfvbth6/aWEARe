@@ -93,6 +93,8 @@ export interface FollowOptions extends Pick<GuideOptions, 'onHint' | 'signal'> {
   moved?(): boolean;
   /** Stain pointing: "κράτα το κινητό σταθερό", at most every STAIN_MOVED_REPEAT_MS (the caller limits it). */
   onMoved?(): void;
+  /** How long to follow before 'timeout'; GUIDE_TIMEOUT_MS unless given. */
+  timeoutMs?: number;
 }
 
 /** Where the garment being looked for is: its zone in the last live view that showed it, and how many fresh
@@ -121,7 +123,7 @@ export function followFingertip(
   video: HTMLVideoElement,
   landmarker: HandLandmarker,
   target: Rect | (() => Rect | null),
-  { onHint, onBeep, moved, onMoved, signal }: FollowOptions,
+  { onHint, onBeep, moved, onMoved, signal, timeoutMs = GUIDE_TIMEOUT_MS }: FollowOptions,
 ): Promise<FollowEnd> {
   const startedAt = performance.now();
   return new Promise((resolve) => {
@@ -183,7 +185,7 @@ export function followFingertip(
       last = { key: hint, at: now };
       onHint(hint);
     }, GUIDE_DETECT_INTERVAL_MS);
-    const timeout = setTimeout(() => stop('timeout'), GUIDE_TIMEOUT_MS);
+    const timeout = setTimeout(() => stop('timeout'), timeoutMs);
     signal.addEventListener('abort', onAbort, { once: true });
   });
 }

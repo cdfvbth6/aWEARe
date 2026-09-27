@@ -9,7 +9,7 @@ import type { StainSpot } from '../api/client';
 import type { StainOptions } from '../voice/deps';
 import type { StainOutcome } from '../voice/types';
 import { startCamera } from './camera';
-import { CLOSEUP_MAX_B64_CHARS, STAIN_MOVED_REPEAT_MS, STAIN_MOVED_TILT_DEG } from './config';
+import { CLOSEUP_MAX_B64_CHARS, STAIN_GUIDE_TIMEOUT_MS, STAIN_MOVED_REPEAT_MS, STAIN_MOVED_TILT_DEG } from './config';
 import { drawGrid, stainZone } from './grid';
 import { followFingertip, loadLandmarker } from './hand';
 import { shouldSpeak, type LastHint } from './hints';
@@ -62,6 +62,7 @@ export async function pointStain(
       onHint,
       onBeep,
       signal,
+      timeoutMs: STAIN_GUIDE_TIMEOUT_MS,
       moved() {
         const tilt = motion.read().tiltDeg;
         return tilt !== null && tiltAtShot !== null && Math.abs(tilt - tiltAtShot) > STAIN_MOVED_TILT_DEG;

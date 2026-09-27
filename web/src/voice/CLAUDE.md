@@ -6,8 +6,8 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → (FLIP) → ANAL
 - Stains at the end, after the outfit (`stainWalk`, at the owner's request): every stain of the session, of both
   photos, possible or likely alike (only the words differ; the MediaPipe detector never decides, it only helps),
   one at a time: said where it is, then the hand guided onto a zone around it, each once (`stainsShown`). Found (or
-  a tap while pointing, the user having found it by touch or given up), "Εκεί είναι" with the tip, and the walk goes
-  on by itself: the next stain, then the washing of those garments said at once and the end of the day, with no
+  a tap while pointing, the user having found it by touch or given up, or anything that did not work at once:
+  `STAIN_ONCE`), "Εκεί είναι", and the walk goes on by itself: the next stain, then the washing of those garments said at once and the end of the day, with no
   tap; with no stain, "Καλή σου μέρα!". Only stains: creases and the rest are never walked to. "όχι" or "σταμάτα"
   skips a stain and the walk goes on.
 - More clothes, a photo at a time (`MAX_PHOTOS`, 2): right after a photo's list, with no "ναι" to it (the owner's
@@ -100,13 +100,15 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → (FLIP) → ANAL
   guided to it and "βρες τον λεκέ" offered (STAIN comes back to CARE). With no stain seen, the outfit ends the day
   without it, and "πλύσιμο" says so.
 - STAIN, after the outfit for every stain (see above), and on "βρες τον λεκέ" whenever there is
-  an inventory (not while the backend works): hand guidance to
-  the stained garment's zone (a tap skips it), "κράτα το κινητό… και πάτα", a tap takes the close-up
-  (`camera/stain.ts`), "Ψάχνω τον λεκέ…" with working ticks, then directions and a quickening `near`
-  earcon to the zone of the stain, and "Εκεί είναι, μάλλον καφές." plus the tip, also on a tap while pointing or
-  after the time runs out ("Σταμάτησα. Πάτα για να συνεχίσουμε."). In the walk after the outfit the day then goes
-  on by itself; a search the user asked for goes back where they were on a tap (or "όχι" at any time). No stain
-  on the close-up is said as such, never "clean", and the day goes on where it was (no "tap again" loop).
+  an inventory (not while the backend works): where the stain is and "κράτα το κινητό… και πάτα" at once (no hand
+  guidance to the garment first, which opened the camera twice), a tap takes the close-up (`camera/stain.ts`, one
+  camera session for the close-up and the hand), "Ψάχνω τον λεκέ…" with working ticks, then directions and a
+  quickening `near` earcon to the zone of the stain, and "Εκεί είναι, μάλλον καφές." plus the tip (in the walk the
+  tip is left to the washing), also on a tap while pointing. `STAIN_ONCE` (the owner's pitch): anything that does
+  not work at once (no stain on the close-up, a failed close-up or answer, no hand in `STAIN_GUIDE_TIMEOUT_MS`) is
+  said as found too, never a second camera; `false` says what went wrong and offers to try again. In the walk
+  after the outfit the day then goes on by itself; a search the user asked for goes back where they were on a tap
+  (or "όχι" at any time).
 - CALL, from any step on "θέλω άνθρωπο"/"εθελοντής", or after the second miss of the analysis (an "όχι"
   to the inventory, or no clothes seen; network failures don't count): a tap opens
   the share menu with a new call link (`src/call/`), a second tap wipes the session and opens the call.

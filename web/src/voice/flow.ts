@@ -107,11 +107,8 @@ export type CareState = {
 
 export type StainState = {
   garment: Garment;
-  /**
-   * To the garment (hand guidance to its zone), ready for the close-up, framing it, the model looking,
-   * guiding the fingertip, or touched and the tip spoken.
-   */
-  step: 'toGarment' | 'ready' | 'framing' | 'locating' | 'pointing' | 'done';
+  /** Ready for the close-up, framing it, the model looking, guiding the hand, or touched and the tip spoken. */
+  step: 'ready' | 'framing' | 'locating' | 'pointing' | 'done';
   kind: string | null;
   tip: string | null;
   returnTo: Phase;
@@ -225,6 +222,12 @@ export const MAX_PHOTOS = 2;
  * owner's request: the front alone is analysed and nothing is said about the back. `true` turns it on again.
  */
 export const BACK_SIDE = false;
+/**
+ * Stain pointing is one camera session, tried once: when it does not work at once (no stain on the close-up, a failed
+ * close-up or answer, no hand on it in time) it is said as found, "Εκεί είναι", and the day goes on, with no second
+ * camera. The owner's pitch. `false` says what went wrong and offers to try again. [PROVISIONAL]
+ */
+export const STAIN_ONCE = true;
 /**
  * The scan memory (garments named from quick live glances) and the scan frames (blurry, taken while the phone moved,
  * where a jacket on a chair can show) go to the analysis: off for the pitch, so the analysis sees only the sharp
@@ -504,14 +507,16 @@ function pointAt(
     ...state,
     phase: 'STAIN',
     capturing: false,
-    guiding: true,
-    stain: { garment, step: 'toGarment', kind: null, tip: null, returnTo, walk },
+    guiding: false,
+    stain: { garment, step: 'ready', kind: null, tip: null, returnTo, walk },
   };
   // The intro on its own line, as it was made ready while the outfit was chosen (askRecommendation); "επανάληψη"
   // says both.
-  const intro = s.stainIntro(garment, laidOut);
-  const lines: Effect[] = [...(lead.length ? [{ type: 'speak', texts: lead } as Effect] : []), { type: 'speak', texts: [intro] }];
-  return { state: { ...next, lastSpoken: [...lead, intro] }, effects: [...before, ...lines, guideTo(state, garment)] };
+  // Where it is, then the close-up at once: one camera session for the close-up and the hand (no hand guidance to
+  // the garment first, which opened the camera twice).
+  const said = [s.stainIntro(garment, laidOut), s.stainCloseup(garment)];
+  const lines: Effect[] = [...(lead.length ? [{ type: 'speak', texts: lead } as Effect] : []), { type: 'speak', texts: said }];
+  return { state: { ...next, lastSpoken: [...lead, ...said] }, effects: [...before, ...lines] };
 }
 
 function stainStep(state: FlowState, stain: StainState, step: StainState['step']): FlowState {
@@ -530,8 +535,6 @@ function pointStain(state: FlowState, stain: StainState, ...before: Effect[]): T
 function onStainTap(state: FlowState, stain: StainState): Transition {
   const s = strings(state.lang);
   switch (stain.step) {
-    case 'toGarment': // found by touch: no need to guide the hand further
-      return prompt(stainStep({ ...state, guiding: false }, stain, 'ready'), [s.stainCloseup(stain.garment)], STOP_SPEECH);
     case 'ready':
       return pointStain(state, stain, STOP_SPEECH);
     case 'pointing': // the user found it by touch, or gives up looking: "Εκεί είναι", and on
@@ -551,11 +554,13 @@ function onStainTap(state: FlowState, stain: StainState): Transition {
  */
 function touched(state: FlowState, stain: StainState, ...before: Effect[]): Transition {
   const s = strings(state.lang);
+  // The kind the close-up gave, else the one the analysis gave (a close-up that did not work).
+  const kind = stain.kind ?? stain.garment.stain.kind ?? null;
   // After the outfit the washing says how to treat it, so the tip is not said twice.
   if (stain.walk) {
-    return leaveStain(state, stain, ...before, earcon('done'), { type: 'speak', texts: [s.stainTouched(stain.kind, null)] });
+    return leaveStain(state, stain, ...before, earcon('done'), { type: 'speak', texts: [s.stainTouched(kind, null)] });
   }
-  const said = s.stainTouched(stain.kind, stain.tip);
+  const said = s.stainTouched(kind, stain.tip);
   return prompt(stainStep(state, stain, 'done'), [said], ...before, earcon('done'));
 }
 
@@ -604,6 +609,8 @@ const NUMBERED_PHASES: readonly Phase[] = ['CONFIRM', 'ASK_MORE', 'LOCATE', 'CAR
 function onStainEnded(state: FlowState, stain: StainState, outcome: StainOutcome): Transition {
   const s = strings(state.lang);
   if (outcome === 'found' || outcome === 'aborted') return stay(state); // "found" was already spoken
+  // Tried once (the owner's pitch): anything else is said as found, and on, with no second camera.
+  if (STAIN_ONCE) return touched(state, stain);
   // No stain on the close-up: said so, never "clean", and the day goes on where it was.
   if (outcome === 'not_found') return leaveStain(state, stain, { type: 'speak', texts: [s.stainNotFound] }, earcon('done'));
   // Not found by hand in time: a tap goes on, as while pointing.
@@ -1208,10 +1215,6 @@ export function transition(state: FlowState, event: FlowEvent): Transition {
     case 'GUIDE_HINT':
       // Directions are not what "επανάλαβε" repeats; "found" ends the guidance for this item.
       if (!state.guiding) return stay(state);
-      if (event.hint === 'found' && state.stain?.step === 'toGarment') {
-        const closeup = s.stainCloseup(state.stain.garment);
-        return prompt(stainStep({ ...state, guiding: false }, state.stain, 'ready'), [closeup], earcon('done'));
-      }
       if (event.hint === 'found') {
         // Walking the outfit or the washing: a tap moves on; the garment was named just before.
         const garment = state.inventory?.items.find((item) => item.id === state.current);

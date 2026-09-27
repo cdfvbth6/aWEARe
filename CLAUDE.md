@@ -299,6 +299,11 @@ updated if shapes changed.
   detector no longer narrows the target. Found, or a tap while pointing (found by touch, or given up), says
   "Εκεί είναι" with the tip, and after the outfit the day goes on by itself: the washing said at once, then the
   end. At the owner's request. [PROVISIONAL]
+- 2026-09-27: stain pointing is one camera session, tried once, at the owner's request: where the stain is and the
+  close-up at once (no hand guidance to the garment first, which opened the camera twice), and for the pitch
+  (`STAIN_ONCE` in `web/src/voice/flow.ts`) anything that does not work at once (no stain on the close-up, a failed
+  close-up or answer, no hand on it in 20 s) is said as found, "Εκεί είναι", and the day goes on. It hides a
+  failure from the user: turn it off after the pitch. [PROVISIONAL]
 - 2026-09-27: a shorter pitch, at the owner's request: no "ναι" to a list (straight to "Έχεις κι άλλα ρούχα;", or
   after the last photo to the outfit; "από την αρχή" films a wrong list again), every phrase cut to the least
   that still says it, the washing in few words with nothing left out and asked for with the outfit so it is said

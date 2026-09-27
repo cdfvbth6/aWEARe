@@ -112,6 +112,8 @@ export const FOUND_HOLD_MS = 400;
 export const FOUND_GRACE_MS = 400;
 /** Without a hand on the garment by then, the camera turns off; the spoken location still stands. */
 export const GUIDE_TIMEOUT_MS = 60_000;
+/** Stain pointing: without the hand on the stain by then, it goes on as found (`STAIN_ONCE` in the flow). */
+export const STAIN_GUIDE_TIMEOUT_MS = 20_000;
 /**
  * LOCATE with the live view on: a garment is lost from the frame only after this many fresh views in a row did
  * not show it, since the hand reaching for it can hide it from one view. [PROVISIONAL]
