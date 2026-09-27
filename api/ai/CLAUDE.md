@@ -64,7 +64,10 @@
   day's rules always (before, the model waited for Open-Meteo, often 3 to 8 s).
 - `stylist.py`: pure rules, no network: occasion → `Occasion`, a formality range and a kind of occasion
   (`read_occasion`, default for anything unmapped). The model
-  proposes with its own taste; the rules only make sure a damaged garment (a hole, a tear) gives way to an
+  proposes with its own taste; the rules first make sure every garment suits the occasion (`mismatch`: formality
+  distance, plus `WEAR_MISS` for the wrong kind; jeans, shirts, blazers, dresses and skirts never for sport): one
+  that suits it less gives way to another for the same place (`_role`), the rationale then `occasion`; every
+  ranking below puts the occasion before stains, clashes and creases. Then a damaged garment (a hole, a tear) gives way to an
   undamaged one and a stained one to an unstained one (`_flaw`: damage weighs more than any stain), first of the
   same category, else one for the same place in the outfit that suits the occasion at least as well (`_role`: a
   top for a top); a damaged garment with none is never proposed, left out and said so; a stained one with none
@@ -76,10 +79,8 @@
   goes is in the groups at the top of `stylist.py`; accessories, socks and tights are never needed and never
   count for the occasion, and underwear is never part of an outfit. Clothes for home (`sleepwear`, or `wear` home alone) are left out for any occasion but staying
   home (`wearable`), and the rationale says so; when nothing else is left the outfit is empty, said
-  honestly, with a gap. Otherwise fit never overrules the model: `mismatch` (formality distance, plus
-  `WEAR_MISS` for the wrong kind) only ranks what the rules pick, and a swap that changes the look replaces
-  its rationale. `rules_outfit` picks the combination with the least stain and fewest clashes when the model
-  fails. Then the day (`day_rules`): a layer for a cool evening (cardigan, jacket, blazer or coat), an
+  honestly, with a gap. A swap that changes the look replaces the model's rationale. `rules_outfit` picks the
+  combination that suits the occasion best, then with the least stain and fewest clashes, when the model fails. Then the day (`day_rules`): a layer for a cool evening (cardigan, jacket, blazer or coat), an
   umbrella for rain, and `gaps` when the clothes cannot cover the occasion's formality, the cold, the rain or
   a stain, each also said as a warning.
 - `prompts/*.md`: one per call, filled by `prompts.load()`. `eval.py`: accuracy on our own photos.

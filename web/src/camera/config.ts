@@ -23,11 +23,11 @@ export const MIN_BRIGHTNESS = 50;
 export const BRIGHTNESS_SAMPLE_SIZE = 64;
 
 /** After the camera starts, exposure and focus need this long before a frame is judged or sent. */
-export const WARMUP_MS = 1000;
+export const WARMUP_MS = 600;
 /** Video frames taken per shot (about a second of video); the FRAMES_SENT sharpest are sent. [PROVISIONAL] */
 export const BURST_FRAMES = 8;
 /** Gap between burst frames, so each one catches a different moment of hand shake and glare. */
-export const BURST_INTERVAL_MS = 150;
+export const BURST_INTERVAL_MS = 100;
 /**
  * Frames sent per side (front, then back) to /api/analyze, sharpest first: two sides of two frames cost the
  * model what one side of four did. At most MAX_FRAMES in api/models.py (an api test checks). [PROVISIONAL]
@@ -58,21 +58,21 @@ export const SHARPNESS_GRID = 4;
 /** Guided scan: how often one frame is checked (about 5 times per second). */
 export const GUIDANCE_INTERVAL_MS = 200;
 /** Brightness change between two checks above which exposure is still adjusting. [PROVISIONAL] */
-export const MAX_BRIGHTNESS_DRIFT = 14;
+export const MAX_BRIGHTNESS_DRIFT = 22;
 /** Largest angle (degrees) between the phone and lying flat that still counts as level. [PROVISIONAL] */
-export const MAX_TILT_DEG = 20; // a hand held phone, not a tripod
+export const MAX_TILT_DEG = 30; // a hand held phone, not a tripod (20 still asked to steady it too often)
 /** Rotation speed (degrees/s) above which the phone counts as shaking. [PROVISIONAL] */
-export const MAX_ROTATION_RATE = 25; // a hand's small tremor is fine
+export const MAX_ROTATION_RATE = 45; // a hand's tremor is fine: the sharpest burst frame is sent
 /** Window over which the peak rotation speed is taken, in ms. */
 export const SHAKE_WINDOW_MS = 300;
 /** Every check must pass for this long before the guided scan shoots by itself. */
-export const READY_HOLD_MS = 600;
+export const READY_HOLD_MS = 250;
 /** Spoken guidance: at most one hint this often (web/src/camera/CLAUDE.md). */
 export const HINT_INTERVAL_MS = 2000;
 /** The same hint again only after this long, so an unfixed problem is repeated but not nagged. */
-export const HINT_REPEAT_MS = 5000;
+export const HINT_REPEAT_MS = 7000;
 /** Without a good view by then, shoot anyway and let analyze report the frame issues. [PROVISIONAL] */
-export const SCAN_TIMEOUT_MS = 10_000;
+export const SCAN_TIMEOUT_MS = 6000;
 
 /** Live view: one small frame to /api/live this often, never two at once. [PROVISIONAL] */
 export const LIVE_INTERVAL_MS = 2500;

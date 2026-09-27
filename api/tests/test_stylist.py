@@ -83,15 +83,44 @@ def test_a_forced_stained_item_stays_when_there_is_no_other():
     assert result.outfit == ["g1", "g2"]  # the web says its stain with the outfit (outfitNote)
 
 
-def test_formality_alone_never_overrules_the_model():
-    # Once the code swapped this shirt for the white one and the model's rationale still named the red one.
+def test_the_occasion_overrules_the_model_and_its_rationale_goes():
+    # A shirt far too casual for a wedding gives way to the dressier one; the rationale no longer names the red one.
     inventory = Inventory(
         items=[garment("g1", "shirt", formality=2, family="red", color="κόκκινο"), garment("g2", "shirt", formality=4)],
         frame_issues=[],
     )
     result = enforce(inventory, ["g1"], "Το κόκκινο πουκάμισο.", "el", Occasion(4, 5))
-    assert result.outfit == ["g1"]
-    assert result.rationale == "Το κόκκινο πουκάμισο."
+    assert result.outfit == ["g2"]
+    assert result.rationale == stylist.RATIONALES["occasion"]["el"]
+
+
+def test_for_the_gym_shorts_not_jeans_whatever_the_model_or_the_colours_say():
+    # The owner's test: blue shorts and a white t-shirt, a brown t-shirt and green jeans; the model chose the jeans.
+    casual = (Wear.CASUAL,)
+    items = [
+        garment("g1", "shorts", formality=1, family="blue", color="μπλε", wear=(Wear.SPORT, Wear.CASUAL)),
+        garment("g2", "tshirt", formality=1, family="white", color="λευκό", wear=(Wear.SPORT, Wear.CASUAL)),
+        garment("g3", "tshirt", formality=2, family="brown", color="καφέ", wear=casual),
+        # Jeans the model even called sporty: never for sport.
+        garment("g4", "jeans", formality=2, family="green", color="πράσινο", fabric="denim", wear=(Wear.CASUAL, Wear.SPORT)),
+    ]
+    gym = read_occasion("θα πάω γυμναστήριο")
+    result = enforce(Inventory(items=items, frame_issues=[]), ["g3", "g4"], "Το καφέ με το πράσινο.", "el", gym)
+    assert set(result.outfit) == {"g1", "g2"}
+    assert result.rationale == stylist.RATIONALES["occasion"]["el"]
+    assert rules_outfit(Inventory(items=items, frame_issues=[]), "el", gym).outfit == ["g2", "g1"]
+
+
+def test_the_occasion_weighs_more_than_a_stain():
+    # Stained gym shorts still beat clean jeans for the gym; the web then points at the stain.
+    items = [
+        garment("g1", "shorts", formality=1, stain="possible", wear=(Wear.SPORT,)),
+        garment("g2", "jeans", formality=2, wear=(Wear.CASUAL,)),
+        garment("g3", "tshirt", formality=1, wear=(Wear.SPORT,)),
+    ]
+    gym = read_occasion("gym")
+    assert enforce(Inventory(items=items, frame_issues=[]), ["g3", "g2"], "ok", "en", gym).outfit == ["g3", "g1"]
+    assert enforce(Inventory(items=items, frame_issues=[]), ["g3", "g1"], "ok", "en", gym).outfit == ["g3", "g1"]
 
 
 def test_rules_outfit_without_the_model():

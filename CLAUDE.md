@@ -287,3 +287,9 @@ updated if shapes changed.
   (no creases, no "remove the stain first" note). Replaces "the stains of each photo right after its list". [PROVISIONAL]
 - 2026-09-27: Greek is the default language again (`DEFAULT_LANG`), at the owner's request; `?lang=en` or "English"
   switches to English.
+- 2026-09-27: the occasion comes first, at the owner's request (jeans were chosen for the gym next to shorts): the
+  stylist rules swap a garment for another of the same place that suits the occasion better, and rank by the
+  occasion before stains, clashes and creases; jeans, shirts, blazers, dresses and skirts never count as sport.
+  Replaces "never overrules the model for formality alone". [PROVISIONAL]
+- 2026-09-27: filming settles faster, at the owner's request: tilt up to 30°, a stronger tremor, 0.25 s steady, the
+  same hint again after 7 s, at most 6 s before it shoots anyway; the sharpest burst frame is still sent. [PROVISIONAL]
