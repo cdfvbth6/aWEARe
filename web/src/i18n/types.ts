@@ -61,7 +61,7 @@ export type Messages = {
   tooDark: string;
   noCamera: string;
   captureError: string;
-  /** Live guidance while filming, at most one every few seconds. Framing problems use frameIssues. */
+  /** Live guidance while filming, at most one every few seconds. Framing problems use frameFixes. */
   captureHints: Record<DeviceIssue | 'recording', string>;
   /** While filming: once, that no garment is in view yet; then each garment as it comes into view. */
   liveEmpty: string;
@@ -71,7 +71,6 @@ export type Messages = {
   /** CONFIRM: the garments one by one, each by where it lies among `laidOut`, never by a number. */
   inventoryIntro: string;
   inventoryItem: (item: Garment, laidOut: readonly Garment[]) => string;
-  frameIssues: Record<FrameIssue, string>;
   /** While filming, what to do about a framing problem: which way to move the phone, or to hold it still. */
   frameFixes: Record<FrameIssue, string>;
   confirmQuestion: string;

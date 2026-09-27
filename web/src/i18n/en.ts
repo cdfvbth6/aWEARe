@@ -244,15 +244,6 @@ export const en: Messages = {
     if (!said.length) return where;
     return `${where} ${capitalize(joinList(said, 'and'))}${item.damage ? ', so better not wear it' : ''}.`;
   },
-  frameIssues: {
-    cut_off_left: 'An item is cut off on the left.',
-    cut_off_right: 'An item is cut off on the right.',
-    cut_off_top: 'An item is cut off at the top.',
-    cut_off_bottom: 'An item is cut off at the bottom.',
-    too_dark: 'The image is dark.',
-    overlapping: 'Some items overlap.',
-    blurry: 'The image is blurry.',
-  },
   frameFixes: {
     cut_off_left: 'Move the phone a little to the left.',
     cut_off_right: 'Move the phone a little to the right.',

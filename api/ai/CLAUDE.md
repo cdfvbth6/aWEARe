@@ -45,6 +45,12 @@
   (same spot in every frame) from glare (moves between frames).
 - `analyze.EXPECTED_GARMENTS` (env, default 2 per photo for the pitch, 2 + 2 in two photos, 0 = off): an answer with another number of
   garments is asked again once, and the prompt says the number, so the model never invents or misses one.
+  `analyze.DEMO_LAYOUT` (env, on unless `DEMO_LAYOUT=0`): the pitch shows one top and one bottom per photo; the
+  prompt says so and an answer of another kind is asked again once. The second look (`stain_check.py`) checks each
+  hole or tear too: one it does not see again is dropped, since it would keep a good garment out of the outfit.
+- `llm.FIRST_TRY_MAX_S`: a first attempt never waits longer, so a model that hangs (a 504 after 15 s, seen in
+  rehearsal) leaves the fallback enough time. Rehearsal (two photos of a top and jeans, a coffee in Athens): 4 of
+  4 runs right, in English and in Greek, analysis 6 to 10 s, outfit 3 to 6 s.
 - `live.py`: one live frame → `LiveView` (garment count and frame issues) with the fast model, 6 s, no retry.
 - `stain.py`: one close-up with a numbered grid → `StainSpot` (cell, kind, tip), main model, low effort.
   A cell number is a code, like a zone: the only kind of position a prompt may ask for.

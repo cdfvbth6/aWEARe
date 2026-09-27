@@ -132,3 +132,13 @@ def test_a_frame_pillow_cannot_read_goes_as_it_came():
     from models import Zone
 
     assert stain_check.crop(("image/jpeg", JPEG), Zone("center")) == ("image/jpeg", JPEG)
+
+
+def test_a_hole_is_looked_at_again_too_and_one_not_seen_again_is_dropped(answers):
+    verdicts, asked = answers
+    holed = garment("mid-left").model_copy(update={"damage": "τρύπα στον αγκώνα"})
+    verdicts.append("nothing")
+    assert check([holed])[0].damage is None  # imagined: the garment can go out again
+    verdicts.append("damage")
+    assert check([holed])[0].damage == "τρύπα στον αγκώνα"
+    assert "The spot: τρύπα στον αγκώνα." in asked[-1]["prompt"]

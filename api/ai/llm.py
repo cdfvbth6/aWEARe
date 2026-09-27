@@ -62,6 +62,9 @@ MIN_RETRY_S = 6.0
 # A busy model can hang until the deadline (504 DEADLINE_EXCEEDED): the first attempt leaves this much for the
 # fallback. [PROVISIONAL]
 FALLBACK_RESERVE_S = 8.0
+# The first attempt never waits longer than this: a model that hangs (504 DEADLINE_EXCEEDED after 15 s happened in
+# rehearsal) must leave the fallback enough time to answer (about 7 s). [PROVISIONAL]
+FIRST_TRY_MAX_S = 11.0
 # Google's advice for 429 and 503: wait a little before trying again.
 BACKOFF_S = 1.0
 _sleep = time.sleep  # replaced in tests
@@ -113,7 +116,7 @@ def complete(
             break
         attempt += 1
         started, outcome = time.monotonic(), "ok"
-        timeout = remaining - FALLBACK_RESERVE_S if retry and attempt == 1 else remaining
+        timeout = min(remaining - FALLBACK_RESERVE_S, FIRST_TRY_MAX_S) if retry and attempt == 1 else remaining
         try:
             result = _call(system, prompt, output, model, effort, images, timeout)
             if check:

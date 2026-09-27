@@ -106,6 +106,7 @@ def test_a_hole_reaches_the_list_in_greek(client, replies):
     replies += [
         {"garments": [raw_garment("center", "socks", damage="hole at the heel")], "frame_issues": []},
         {"garments": [raw_garment("center", "socks", damage="τρύπα στη φτέρνα")], "frame_issues": []},
+        {"seen": "a hole at the heel", "verdict": "damage"},  # the second look sees the hole too
     ]
     body = client.post("/api/analyze", json={"images_b64": [JPEG], "lang": "el"}).json()
     assert body["items"][0]["damage"] == "τρύπα στη φτέρνα"
@@ -481,7 +482,7 @@ def test_the_first_attempt_leaves_time_for_the_fallback_after_a_short_wait(monke
     monkeypatch.setattr(llm, "_sleep", waits.append)
     with pytest.raises(AiError):
         llm.complete(system="s", prompt="p", output=LlmProposal, effort="low")
-    assert timeouts[0] == round(llm.DEADLINE_S - llm.FALLBACK_RESERVE_S)
+    assert timeouts[0] == round(min(llm.DEADLINE_S - llm.FALLBACK_RESERVE_S, llm.FIRST_TRY_MAX_S))  # a hang is cut short
     assert timeouts[1] >= llm.MIN_RETRY_S
     assert waits == [llm.BACKOFF_S] * len(llm.FALLBACK_MODELS)  # every fallback tried, a short wait before each
 

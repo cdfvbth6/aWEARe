@@ -45,3 +45,24 @@ def test_four_garments_are_asked_again_and_the_prompt_says_three(monkeypatch):
     inventory = analyze_frames(AnalyzeRequest(images_b64=[JPEG], lang="en"))
     assert len(inventory.items) == 3 and len(prompts) == 2
     assert "Exactly 3 garments are laid out" in prompts[0]
+
+
+def test_the_pitch_layout_is_one_top_and_one_bottom_and_two_tops_are_asked_again(monkeypatch):
+    monkeypatch.setattr(analyze, "DEMO_LAYOUT", True)
+    jeans = {**garment("mid-right"), "category": "jeans"}
+    prompts, replies = (
+        [],
+        [
+            {"garments": [garment("mid-left"), garment("mid-right")], "frame_issues": []},  # two tops
+            {"garments": [garment("mid-left"), jeans], "frame_issues": []},
+        ],
+    )
+
+    def fake(system, prompt, output, model, effort, images, timeout):
+        prompts.append(prompt)
+        return output.model_validate(replies.pop(0))
+
+    monkeypatch.setattr(llm, "_call", fake)
+    inventory = analyze_frames(AnalyzeRequest(images_b64=[JPEG], lang="en"))
+    assert sorted(g.category for g in inventory.items) == ["jeans", "tshirt"] and len(prompts) == 2
+    assert "one top" in prompts[0] and "one bottom" in prompts[0]

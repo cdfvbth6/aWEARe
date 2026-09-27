@@ -15,13 +15,18 @@ from ai.schemas import (
     seen_line,
     to_detected,
 )
-from models import AnalyzeRequest, ErrorCode, Inventory, assign_ids
+from ai.stylist import BOTTOMS, TOPS, WARM_LAYERS
+from models import AnalyzeRequest, Category, ErrorCode, Inventory, assign_ids
 
 # Stain detection is the hard part; tune with eval.py against latency [PROVISIONAL].
 EFFORT = "medium"
 # The demo lays out exactly this many garments per photo (two photos, 2 + 2): an answer with another count is asked
 # again once, so the model never invents a garment or misses one. 0 turns it off. [PROVISIONAL] for the pitch.
 EXPECTED_GARMENTS = int(os.getenv("EXPECTED_GARMENTS", "2"))
+# And the pitch shows one top and one bottom in each photo: the model is told so, and an answer of another kind is
+# asked again once, like another count. DEMO_LAYOUT=0 turns it off. [PROVISIONAL] for the pitch.
+DEMO_LAYOUT = os.getenv("DEMO_LAYOUT", "1") != "0"
+LAYOUT_TOPS = TOPS | WARM_LAYERS | {Category.VEST}
 _SIGNATURES = {b"\xff\xd8\xff": "image/jpeg", b"\x89PNG": "image/png"}
 
 
@@ -38,6 +43,11 @@ def decode_image(image_b64: str) -> Image:
 
 
 def count_line() -> str:
+    if DEMO_LAYOUT:
+        return (
+            "Exactly 2 garments are laid out: one top (a t-shirt, shirt, sweater, hoodie, cardigan or jacket) and one"
+            " bottom (trousers, jeans, shorts, a skirt or leggings). List exactly these 2, nothing else in the frames."
+        )
     return (
         f"Exactly {EXPECTED_GARMENTS} garments are laid out: list exactly {EXPECTED_GARMENTS}."
         if EXPECTED_GARMENTS
@@ -46,9 +56,14 @@ def count_line() -> str:
 
 
 def check_analysis(result: LlmAnalysis, request: AnalyzeRequest) -> None:
-    """The answer's rules: the request's language, and the demo's number of garments."""
+    """The answer's rules: the request's language, and the demo's garments (one top and one bottom, or a count)."""
     require_language(request.lang, analysis_texts(result))
-    if EXPECTED_GARMENTS and len(result.garments) != EXPECTED_GARMENTS:
+    kinds = [g.category for g in result.garments]
+    if DEMO_LAYOUT:
+        tops, bottoms = sum(k in LAYOUT_TOPS for k in kinds), sum(k in BOTTOMS for k in kinds)
+        if (len(kinds), tops, bottoms) != (2, 1, 1):
+            raise InvalidOutput
+    elif EXPECTED_GARMENTS and len(kinds) != EXPECTED_GARMENTS:
         raise InvalidOutput
 
 

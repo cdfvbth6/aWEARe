@@ -255,11 +255,18 @@ describe('errors and stale results', () => {
     expect(state.phase).toBe('CAPTURE');
   });
 
-  it('mentions the first frame issue, translated from its code', () => {
-    const inventory: Inventory = { ...DEMO_INVENTORY, frame_issues: ['cut_off_right', 'blurry'] };
+  it('says no frame problem after the list: the framing was guided before the shot', () => {
+    const inventory: Inventory = { ...DEMO_INVENTORY, frame_issues: ['cut_off_right'] };
     const { effects } = run([...toAnalyzing, { type: 'ANALYZED', requestId: 1, inventory }]);
-    expect(spoken(effects)).toContain(el.frameIssues.cut_off_right);
-    expect(spoken(effects)).not.toContain(el.frameIssues.blurry);
+    expect(spoken(effects)).not.toContain(el.frameFixes.cut_off_right);
+    expect(spoken(effects).at(-1)).toBe(el.confirmQuestion);
+  });
+
+  it('sends the analysis only the sharp shot, not the scan memory or the frames taken while moving', () => {
+    const front: FlowEvent = { type: 'CAPTURED', framesB64: ['front1'], scanB64: ['scan1'] };
+    const named: FlowEvent = { type: 'CAPTURE_HINT', hint: { kind: 'garments', garments: [{ number: 1, category: 'jeans', color: 'μπλε' }] } };
+    const { effects } = run([...toCapture, TAP, named, front]);
+    expect(find(effects, 'analyze')).toMatchObject({ frontB64: ['front1'], scanB64: [], seen: [] });
   });
 
   it.each(['timeout', 'network', 'bad_image', 'upstream_unavailable'] as const)(

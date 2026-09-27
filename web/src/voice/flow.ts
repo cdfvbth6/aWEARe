@@ -221,6 +221,12 @@ export const MAX_PHOTOS = 2;
  * owner's request: the front alone is analysed and nothing is said about the back. `true` turns it on again.
  */
 export const BACK_SIDE = false;
+/**
+ * The scan memory (garments named from quick live glances) and the scan frames (blurry, taken while the phone moved,
+ * where a jacket on a chair can show) go to the analysis: off for the pitch, so the analysis sees only the sharp
+ * shot and counts nothing else. `true` sends them again. [PROVISIONAL]
+ */
+export const SCAN_MEMORY = false;
 
 /** A fresh session. `keep` carries what survives a wipe. */
 export function initialState(
@@ -912,7 +918,15 @@ function analyzeSides(state: FlowState, frontB64: string[], backB64: string[]): 
     },
     earcon('working'),
     { type: 'speak', texts: [s.analyzing] },
-    { type: 'analyze', requestId, frontB64, backB64, scanB64: state.frontScan, seen: state.seen, lang: state.lang },
+    {
+      type: 'analyze',
+      requestId,
+      frontB64,
+      backB64,
+      scanB64: SCAN_MEMORY ? state.frontScan : [],
+      seen: SCAN_MEMORY ? state.seen : [],
+      lang: state.lang,
+    },
   );
 }
 
@@ -1013,7 +1027,6 @@ function onAnalyzed(state: FlowState, analysed: Inventory): Transition {
     s.inventoryIntro,
     ...fresh.map((item, _, all) => s.inventoryItem(item, all)),
     ...(state.frontOnly ? [s.frontOnlyNote] : []),
-    ...inventory.frame_issues.slice(0, 1).map((issue) => s.frameIssues[issue]),
     s.confirmQuestion,
   ];
   // From now on the list is the memory: a new capture keeps these numbers.

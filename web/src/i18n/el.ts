@@ -292,15 +292,6 @@ export const el: Messages = {
     const advice = item.damage ? `, οπότε καλύτερα να μην ${noun(item).it} φορέσεις` : '';
     return `${where} ${capitalize(joinList(said, 'και'))}${advice}.`;
   },
-  frameIssues: {
-    cut_off_left: 'Ένα ρούχο κόβεται αριστερά.',
-    cut_off_right: 'Ένα ρούχο κόβεται δεξιά.',
-    cut_off_top: 'Ένα ρούχο κόβεται πάνω.',
-    cut_off_bottom: 'Ένα ρούχο κόβεται κάτω.',
-    too_dark: 'Η εικόνα είναι σκοτεινή.',
-    overlapping: 'Κάποια ρούχα πέφτουν το ένα πάνω στο άλλο.',
-    blurry: 'Η εικόνα είναι θολή.',
-  },
   frameFixes: {
     cut_off_left: 'Λίγο πιο αριστερά το κινητό.',
     cut_off_right: 'Λίγο πιο δεξιά το κινητό.',

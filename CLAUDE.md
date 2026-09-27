@@ -269,3 +269,7 @@ updated if shapes changed.
   step keeping nothing of it; the weather said in words from a file and looked up while the model is asked; the
   hand followed when held sideways; English city answers ("I'm going to Athens") found; the logo at the end too.
   [PROVISIONAL]
+- 2026-09-27: hardened for the pitch, at the owner's request, with no change to what the app does: one top and one
+  bottom per photo (`DEMO_LAYOUT`), the analysis only on the sharp shot (`SCAN_MEMORY = false`), holes looked at
+  twice, no frame problem said after the list, and a first model attempt capped (`FIRST_TRY_MAX_S`) so a hung
+  model falls back in time. Rehearsed 4 of 4 right. [PROVISIONAL]

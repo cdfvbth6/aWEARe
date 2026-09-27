@@ -1,6 +1,7 @@
-"""The second look at a stain, before the user hears it.
+"""The second look at a stain (and a hole or a tear), before the user hears it.
 
-Every stain the analysis reports, and every garment a sure mark of the phone's detector points at, is looked at
+Every stain the analysis reports, every hole or tear (a hole the model imagined keeps a good garment out of the
+outfit), and every garment a sure mark of the phone's detector points at, is looked at
 again on its own: zoomed in on that garment's part of the frames, with a neutral question that names what is often
 mistaken for a stain (print, fold or shadow, glare, texture, lint). Only a stain seen again stays. Why: a vision
 model answers "yes" too easily when asked whether something is there (POPE, Li et al. 2023), follows what the
@@ -79,31 +80,34 @@ def look_again(garment: DetectedGarment, where: str, frames: list[Image], reques
 def check_stains(
     garments: list[DetectedGarment], request: AnalyzeRequest, front: list[Image], back: list[Image], deadline: float
 ) -> list[DetectedGarment]:
-    """The analysis' garments with each stain looked at again. `deadline`: time.monotonic() by which to answer."""
+    """The analysis' garments with each stain, each hole or tear, and each sure mark looked at again, in parallel.
+    `deadline`: time.monotonic() by which to answer."""
     marks = marked(garments, request.stain_marks, back_seen=bool(back))
-    looks: dict[int, tuple[StainSide, str]] = {
-        i: (g.stain.side or StainSide.FRONT, g.stain.location or "anywhere on it")
+    # (garment, what the first look said, side, where to look)
+    looks: list[tuple[int, str, StainSide, str]] = [
+        (i, "stain", g.stain.side or StainSide.FRONT, g.stain.location or "anywhere on it")
         for i, g in enumerate(garments)
         if g.stain.level != StainLevel.NONE
-    }
-    looks |= {i: (mark.side, PART[row(mark.zone)]) for i, mark in marks.items()}
+    ]
+    looks += [(i, "damage", StainSide.FRONT, g.damage) for i, g in enumerate(garments) if g.damage]
+    looks += [(i, "mark", mark.side, PART[row(mark.zone)]) for i, mark in marks.items()]
     wait_s = min(MAX_S, deadline - time.monotonic())
     if not looks or wait_s < MIN_S:
         return garments
     frames = {StainSide.FRONT: front[:FRAMES], StainSide.BACK: back[:FRAMES]}
     with ThreadPoolExecutor(max_workers=len(looks)) as pool:
-        verdicts = dict(
-            zip(
-                looks,
-                pool.map(lambda i: look_again(garments[i], looks[i][1], frames[looks[i][0]], request, wait_s), looks),
-            )
+        verdicts = list(
+            pool.map(lambda look: look_again(garments[look[0]], look[3], frames[look[2]], request, wait_s), looks)
         )
     result = list(garments)
-    for i, verdict in verdicts.items():
-        if i in marks:  # the model saw no stain here: only one seen on the second look is said, as possible
-            if verdict == StainVerdict.STAIN:
-                stain = Stain(level=StainLevel.POSSIBLE, side=marks[i].side)
-                result[i] = garments[i].model_copy(update={"stain": stain, "cleaning_tip": FALLBACK_TIP[request.lang]})
-        elif verdict not in (StainVerdict.STAIN, StainVerdict.NOT_IN_VIEW, None):  # a look-alike, not a stain
-            result[i] = garments[i].model_copy(update={"stain": Stain(level=StainLevel.NONE), "cleaning_tip": None})
+    kept = (StainVerdict.NOT_IN_VIEW, None)  # the second look could not tell: the first look stands
+    for (i, said, side, _), verdict in zip(looks, verdicts, strict=True):
+        if said == "mark":  # the model saw no stain here: only one seen on the second look is said, as possible
+            if verdict == StainVerdict.STAIN and result[i].stain.level == StainLevel.NONE:
+                stain = Stain(level=StainLevel.POSSIBLE, side=side)
+                result[i] = result[i].model_copy(update={"stain": stain, "cleaning_tip": FALLBACK_TIP[request.lang]})
+        elif said == "stain" and verdict not in (StainVerdict.STAIN, *kept):  # a look-alike, not a stain
+            result[i] = result[i].model_copy(update={"stain": Stain(level=StainLevel.NONE), "cleaning_tip": None})
+        elif said == "damage" and verdict not in (StainVerdict.DAMAGE, *kept):  # no hole there after all
+            result[i] = result[i].model_copy(update={"damage": None})
     return result

@@ -7,5 +7,6 @@ from ai import analyze
 
 @pytest.fixture(autouse=True)
 def any_number_of_garments(monkeypatch):
-    """The demo's rule of exactly three garments is off in tests; test_three_garments turns it on."""
+    """The demo's rules (a count, one top and one bottom) are off in tests; test_three_garments turns them on."""
     monkeypatch.setattr(analyze, "EXPECTED_GARMENTS", 0)
+    monkeypatch.setattr(analyze, "DEMO_LAYOUT", False)

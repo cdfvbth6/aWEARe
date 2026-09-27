@@ -68,7 +68,7 @@ describe('every api code has a phrase in both languages', () => {
   it('failures and frame issues', () => {
     for (const messages of [el, en]) {
       expect(Object.values(messages.failures).every(Boolean)).toBe(true);
-      expect(Object.values(messages.frameIssues).every(Boolean)).toBe(true);
+      expect(Object.values(messages.frameFixes).every(Boolean)).toBe(true);
     }
   });
 });

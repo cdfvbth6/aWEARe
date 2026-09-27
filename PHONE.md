@@ -9,6 +9,15 @@ recognition). The first tap asks for the camera and the microphone: choose Allow
 2. A tunnel from the laptop (way 3) as the backup, with the phone's hotspot if the venue's Wi-Fi is bad.
 3. The same Wi-Fi (way 2) as a last resort.
 
+## Pitch checklist
+- Each photo: one top and one bottom (trousers or jeans), flat on a plain surface, a hand's width apart, the
+  whole of both in view. The app expects exactly that and asks the model again otherwise.
+- Good light from above, no strong lamp reflection; hold the phone level about 60 cm above and wait for "hold it
+  steady there, recording".
+- Quiet moment for each answer: tap, speak, stop. Press and hold for commands ("repeat", "restart").
+- Open the page once before the pitch (the voice files and the hand model load), and allow camera and microphone.
+- Check `https://aweare.vercel.app/api/health?ai=1` says `"ai":"ok"` a few minutes before.
+
 ## 1. Vercel (the internet, nothing on the laptop)
 - Open https://aweare.vercel.app in Chrome on the phone.
 - Only what is pushed to `main` is there, and the free plan allows 100 deployments a day (see README).
