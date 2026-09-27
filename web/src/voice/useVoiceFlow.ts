@@ -69,14 +69,19 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang, reader = false) {
       filming.current?.abort();
       const controller = new AbortController();
       filming.current = controller;
+      // A session that was stopped (a restart, a new filming) says nothing more: its frames and garments are gone.
       open(controller.signal).then(
-        (result) =>
+        (result) => {
+          if (controller.signal.aborted) return;
           dispatch(
             result.ok
               ? { type: 'CAPTURED', framesB64: result.framesB64, scanB64: result.scanB64 }
               : { type: 'CAPTURE_FAILED', reason: result.reason },
-          ),
-        () => dispatch({ type: 'CAPTURE_FAILED', reason: 'error' }),
+          );
+        },
+        () => {
+          if (!controller.signal.aborted) dispatch({ type: 'CAPTURE_FAILED', reason: 'error' });
+        },
       );
     },
     [dispatch],
@@ -124,7 +129,9 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang, reader = false) {
         case 'capture':
           startCamera((signal) =>
             api.capture({
-              onHint: (hint) => dispatch({ type: 'CAPTURE_HINT', hint }),
+              onHint: (hint) => {
+                if (!signal.aborted) dispatch({ type: 'CAPTURE_HINT', hint }); // never an old filming's garments
+              },
               signal,
               seen: effect.seen,
               lang: effect.lang,
