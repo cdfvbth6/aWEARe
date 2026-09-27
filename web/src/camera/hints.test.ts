@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { FrameIssue, LiveView } from '../api/client';
 import { HINT_INTERVAL_MS, HINT_REPEAT_MS } from './config';
-import { hintKey, pickHint, shouldSpeak } from './hints';
+import { hintKey, offCenter, pickHint, shouldSpeak } from './hints';
 
 const view = (garments: number, frame_issues: FrameIssue[] = []): LiveView => ({
   garments: Array.from({ length: garments }, () => ({ category: 'shirt', color: 'άσπρο', zone: 'center', seen_as: null })),
@@ -51,5 +51,20 @@ describe('shouldSpeak', () => {
     const last = { key: hintKey(tilted), at: 0 };
     expect(shouldSpeak(last, hintKey(tilted), HINT_INTERVAL_MS)).toBe(false);
     expect(shouldSpeak(last, hintKey(tilted), HINT_REPEAT_MS)).toBe(true);
+  });
+});
+
+describe('which way to move the phone', () => {
+  const view = (...zones: LiveView['garments'][number]['zone'][]): LiveView => ({
+    garments: zones.map((zone) => ({ category: 'tshirt', name: null, color: 'άσπρο', zone, seen_as: null })),
+    frame_issues: [],
+    garment_count: zones.length,
+  });
+
+  it('says to move towards the side where every garment lies, and nothing when they are spread out', () => {
+    expect(offCenter(view('mid-right', 'bottom-right'))).toBe('cut_off_right');
+    expect(offCenter(view('top-left', 'top-center'))).toBe('cut_off_top');
+    expect(offCenter(view('mid-left', 'mid-right'))).toBeNull();
+    expect(pickHint(null, view('mid-left', 'bottom-left'), true)).toEqual({ kind: 'frame', issue: 'cut_off_left' });
   });
 });

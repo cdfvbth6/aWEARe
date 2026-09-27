@@ -126,14 +126,18 @@ describe('garment places', () => {
     const shoes = garment('g3', 'shoes', 'λευκά', { zone: 'mid-right' });
     const row = [sweater, jeans, shoes];
     expect(el.recommendation(row, row)).toBe('Διάλεξε το πουλόβερ αριστερά, το τζιν στο κέντρο και τα παπούτσια δεξιά.');
-    expect(el.recommendation([garment('g4', 'skirt', 'μαύρη', { zone: 'top-right' })], row)).toBe('Διάλεξε τη φούστα πάνω δεξιά.');
+    // The shoes lie on the right too, lower: the row alone tells them apart.
+    expect(el.recommendation([garment('g4', 'skirt', 'μαύρη', { zone: 'top-right' })], row)).toBe('Διάλεξε τη φούστα πάνω.');
     expect(en.recommendation(row, row)).toBe('Pick the sweater on the left, the jeans in the center and the shoes on the right.');
   });
 
-  it('says the full place only when another garment shares the side', () => {
+  it('says the row when another garment shares the side, a top above the trousers', () => {
     const top = garment('g1', 'shirt', 'λευκό', { zone: 'top-left' });
     const bottom = garment('g2', 'jeans', 'μπλε', { zone: 'bottom-left' });
-    expect(el.inventoryItem(top, [top, bottom])).toBe('Πάνω αριστερά: πουκάμισο λευκό.');
+    expect(el.inventoryItem(top, [top, bottom])).toBe('Πάνω: πουκάμισο λευκό.');
+    expect(el.inventoryItem(bottom, [top, bottom])).toBe('Κάτω: τζιν μπλε.');
+    const middle = garment('g3', 'tshirt', 'γκρι', { zone: 'top-center' });
+    expect(en.inventoryItem(middle, [middle, { ...middle, id: 'g4', zone: 'bottom-center' }])).toMatch(/^At the top: /);
     expect(el.inventoryItem(top, [top])).toBe('Αριστερά: πουκάμισο λευκό.');
   });
 

@@ -11,13 +11,22 @@ export const photoOf = (garment: Garment): number => garment.photo ?? 1;
 /** Garments from more than one photo: each place then names its photo too ("αριστερά της πρώτης φωτογραφίας"). */
 export const manyPhotos = (laidOut: readonly Garment[]): boolean => new Set(laidOut.map(photoOf)).size > 1;
 
+export type Row = 'top' | 'middle' | 'bottom';
+
+/** The row of the 3 by 3 grid a zone is in. */
+export const rowOf = (zone: Zone): Row => (zone.startsWith('top') ? 'top' : zone.startsWith('bottom') ? 'bottom' : 'middle');
+
 /**
- * With at most three garments in a row (the demo's stage), the side alone tells where one lies: "αριστερά". Only
- * when another garment of the same photo shares its side does the full zone ("πάνω αριστερά") tell them apart.
+ * The simplest words that tell where a garment lies among the others of its photo: its side when no other lies on
+ * it ("αριστερά"), else its row when no other lies in it ("πάνω", "κάτω": a top laid above the trousers), else the
+ * full zone ("πάνω αριστερά").
  */
-export const aloneOnItsSide = (item: Garment, laidOut: readonly Garment[]): boolean =>
-  laidOut.filter((g) => g.id !== item.id && photoOf(g) === photoOf(item) && sideOf(g.zone) === sideOf(item.zone))
-    .length === 0;
+export const placeKind = (item: Garment, laidOut: readonly Garment[]): 'side' | 'row' | 'zone' => {
+  const others = laidOut.filter((g) => g.id !== item.id && photoOf(g) === photoOf(item));
+  if (!others.some((g) => sideOf(g.zone) === sideOf(item.zone))) return 'side';
+  if (!others.some((g) => rowOf(g.zone) === rowOf(item.zone))) return 'row';
+  return 'zone';
+};
 
 /** Today's weather in a word, by the day's high: said from a file, in the app's voice, with no call. [PROVISIONAL] */
 export type WeatherBand = 'hot' | 'warm' | 'mild' | 'cold' | 'freezing';

@@ -1,7 +1,8 @@
 # Camera (B)
 
 - `capture(options)` in `video.ts` is `VoiceDeps.capture` (types in `web/src/voice/deps.ts`): it films with
-  the guided scan (`scan.ts`), speaks what to fix through `onHint` (rate limits in `hints.ts`), takes the
+  the guided scan (`scan.ts`), speaks what to fix through `onHint` (rate limits in `hints.ts`: which way to move
+  the phone for a garment cut off, or when every garment lies off to one side, `offCenter`), takes the
   frames once the view is good or after `SCAN_TIMEOUT_MS`, and turns the camera off as soon as the signal
   aborts. A too dark frame returns `{ ok: false, reason: 'too_dark' }` without sending.
 - Permission (`access.ts`): `watchAccess` reads camera and microphone through the Permissions API, and

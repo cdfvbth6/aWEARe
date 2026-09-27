@@ -525,7 +525,7 @@ export interface components {
             rationale: string;
             /** Warnings */
             warnings: string[];
-            /** @description set when a place was given and its forecast was found */
+            /** @description today's weather where the user said, or nearby; null when the forecast failed */
             weather?: components["schemas"]["Weather"] | null;
             /**
              * Gaps
@@ -688,7 +688,7 @@ export interface components {
         Weather: {
             /**
              * Place
-             * @description the place the forecast is for, named in the request lang, e.g. "Θεσσαλονίκη"
+             * @description the place the forecast is for, named in the request lang, e.g. "Θεσσαλονίκη"; empty for the weather nearby, when the user named no place or one that was not found
              */
             place: string;
             /** Now C */

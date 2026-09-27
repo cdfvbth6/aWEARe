@@ -19,7 +19,8 @@ WEATHER_WAIT_S = 2.0
 
 def weather_line(weather: Weather) -> str:
     return (
-        f"Weather today in {weather.place}: now {weather.now_c} °C, low {weather.min_c} °C, high {weather.max_c} °C,"
+        f"Weather today{f' in {weather.place}' if weather.place else ''}: now {weather.now_c} °C, low {weather.min_c} °C,"
+        f" high {weather.max_c} °C,"
         f" evening {weather.evening_c} °C, chance of rain {weather.rain_prob} %."
     )
 
@@ -36,7 +37,7 @@ def _when_ready(pending: Future | None, wait_s: float) -> Weather | None:
 def recommend_outfit(request: RecommendRequest) -> Recommendation:
     started = time.monotonic()
     with ThreadPoolExecutor(max_workers=1) as pool:
-        pending = pool.submit(forecast, request.place, request.lang) if request.place else None
+        pending = pool.submit(forecast, request.place, request.lang)  # the place said, or nearby
         weather = _when_ready(pending, WEATHER_WAIT_S)
         result = _outfit(request, weather, started)
         # The day's rules need the weather even when the model could not wait for it (forecast keeps its own budget).

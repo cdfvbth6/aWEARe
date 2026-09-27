@@ -273,3 +273,7 @@ updated if shapes changed.
   bottom per photo (`DEMO_LAYOUT`), the analysis only on the sharp shot (`SCAN_MEMORY = false`), holes looked at
   twice, no frame problem said after the list, and a first model attempt capped (`FIRST_TRY_MAX_S`) so a hung
   model falls back in time. Rehearsed 4 of 4 right. [PROVISIONAL]
+- 2026-09-27: at the owner's request: filming is easier (a hand held phone: tilt up to 20°, a small tremor, 0.6 s
+  steady; only a cut-off garment holds the shot back; at most 10 s) and says which way to move the phone when the
+  clothes lie off to one side; places in the simplest words ("πάνω", "κάτω"); the weather with the city's name
+  when found, else Νέα Ιωνία's said with no name; no "next" after the last garment that needs something. [PROVISIONAL]

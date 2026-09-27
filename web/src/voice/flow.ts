@@ -393,8 +393,11 @@ function walkAt(state: FlowState, index: number, lead: string[], ...before: Effe
   }
   const item = items[index];
   const laidOut = state.inventory?.items ?? [];
+  const note = s.outfitNote(item, laidOut) ?? s.locateItem(item, laidOut);
+  // The last one is said and the day goes on: no "next" when nothing else needs anything.
+  if (index === items.length - 1) return walkAt(state, index + 1, [...lead, note], ...before);
   const next: FlowState = { ...state, phase: 'LOCATE', locateIndex: index, guiding: true, current: item.id };
-  const { state: after, effects } = prompt(next, [...lead, s.outfitNote(item, laidOut) ?? s.locateItem(item, laidOut)], ...before);
+  const { state: after, effects } = prompt(next, [...lead, note], ...before);
   return { state: after, effects: [...effects, guideTo(state, item)] };
 }
 
@@ -1052,14 +1055,13 @@ function onRecommended(state: FlowState, recommendation: Recommendation): Transi
   const summary = [s.recommendation(items, laidOut), recommendation.rationale].filter(Boolean).join(' ');
   // A fixed opening and the day's weather in words, both from files: the voice starts at once, in the same voice,
   // while the outfit is made. The warnings after it build on the weather.
-  const weather = recommendation.weather
-    ? [s.weather[weatherBand(recommendation.weather)]]
-    : state.place
-      ? [s.weatherUnknown]
-      : [];
+  // The city the user named, when it was found; otherwise the weather nearby, said without a name (the api's).
+  const w = recommendation.weather;
+  const weather = w ? [w.place ? s.weatherIn(w.place, weatherBand(w)) : s.weather[weatherBand(w)]] : state.place ? [s.weatherUnknown] : [];
   const lead = [s.outfitIntro, ...weather, summary, ...recommendation.warnings];
   const validated = { ...recommendation, outfit: items.map((item) => item.id) };
-  const located: FlowState = { ...next, recommendation: validated };
+  // Out of RECOMMEND first: what follows (the washing, the end) must not take the app for still busy.
+  const located: FlowState = { ...next, phase: 'LOCATE', recommendation: validated };
   // Then only the garments that need something, one tap each (their flaw and what to do), or the end of the day.
   const walk = walkItems(located);
   const ready: Effect = { type: 'prepare', texts: walk.slice(1).map((item) => s.outfitNote(item, laidOut) ?? '') };

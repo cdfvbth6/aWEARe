@@ -305,7 +305,10 @@ def assign_ids(detected: list[DetectedGarment], seen_as: list[int | None] | None
 class Weather(BaseModel):
     """The rest of today where the user will be, from Open-Meteo. Whole degrees Celsius."""
 
-    place: str = Field(description='the place the forecast is for, named in the request lang, e.g. "Θεσσαλονίκη"')
+    place: str = Field(
+        description='the place the forecast is for, named in the request lang, e.g. "Θεσσαλονίκη"; empty for the'
+        " weather nearby, when the user named no place or one that was not found"
+    )
     now_c: int
     min_c: int
     max_c: int
@@ -332,7 +335,9 @@ class Recommendation(BaseModel):
     outfit: list[str] = Field(description="garment ids from the inventory")
     rationale: str
     warnings: list[str]
-    weather: Weather | None = Field(default=None, description="set when a place was given and its forecast was found")
+    weather: Weather | None = Field(
+        default=None, description="today's weather where the user said, or nearby; null when the forecast failed"
+    )
     gaps: list[Gap] = Field(
         default=[], description="what the user's clothes could not cover today, also said as a warning"
     )

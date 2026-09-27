@@ -1,5 +1,5 @@
 import type { Category, Condition, Garment, GarmentCare, Iron, WashGroup, Zone } from '../api/client';
-import { aloneOnItsSide, capitalize, joinList, manyPhotos, photoOf, sideOf, type Side } from './format';
+import { capitalize, joinList, manyPhotos, photoOf, placeKind, rowOf, sideOf, type Row, type Side, type WeatherBand } from './format';
 import type { Messages } from './types';
 
 type Noun = {
@@ -100,11 +100,21 @@ const ZONES: Record<Zone, string> = {
 
 const SIDES: Record<Side, string> = { left: 'αριστερά', center: 'στο κέντρο', right: 'δεξιά' };
 const PHOTOS = ['', 'της πρώτης φωτογραφίας', 'της δεύτερης φωτογραφίας'];
-/** Where a garment lies: the side alone when no other garment shares it, else the full zone; and its photo too
- * when the garments come from two. */
+const ROWS: Record<Row, string> = { top: 'πάνω', middle: 'στη μέση', bottom: 'κάτω' };
+/** Where a garment lies, in the simplest words that tell it apart (`placeKind`); and its photo too when the
+ * garments come from two. */
 const place = (item: Garment, laidOut: readonly Garment[]) => {
-  const where = aloneOnItsSide(item, laidOut) ? SIDES[sideOf(item.zone)] : ZONES[item.zone];
+  const kind = placeKind(item, laidOut);
+  const where = kind === 'side' ? SIDES[sideOf(item.zone)] : kind === 'row' ? ROWS[rowOf(item.zone)] : ZONES[item.zone];
   return manyPhotos(laidOut) ? `${where} ${PHOTOS[photoOf(item)]}` : where;
+};
+
+const WEATHER: Record<WeatherBand, string> = {
+  hot: 'Σήμερα κάνει πολλή ζέστη.',
+  warm: 'Σήμερα κάνει ζέστη.',
+  mild: 'Σήμερα ο καιρός είναι ήπιος.',
+  cold: 'Σήμερα κάνει κρύο.',
+  freezing: 'Σήμερα κάνει πολύ κρύο.',
 };
 
 // How to allow camera and microphone in Chrome for Android, for a TalkBack user. [PROVISIONAL] check the
@@ -256,13 +266,9 @@ export const el: Messages = {
   welcome: 'Καλώς ήρθες! Για αγγλικά, πες «English».',
   askOccasion: 'Για πού ντύνεσαι; Πάτα και πες μου.',
   askPlace: 'Σε ποια πόλη πας; Ή πες «παράλειψη».',
-  weather: {
-    hot: 'Σήμερα κάνει πολλή ζέστη.',
-    warm: 'Σήμερα κάνει ζέστη.',
-    mild: 'Σήμερα ο καιρός είναι ήπιος.',
-    cold: 'Σήμερα κάνει κρύο.',
-    freezing: 'Σήμερα κάνει πολύ κρύο.',
-  },
+  weather: WEATHER,
+  // "Θεσσαλονίκη: σήμερα κάνει ζέστη.": no article before the name, which would need its gender.
+  weatherIn: (place, band) => `${place}: ${WEATHER[band].charAt(0).toLocaleLowerCase()}${WEATHER[band].slice(1)}`,
   outfitIntro: 'Βρήκα τι να φορέσεις.',
   weatherUnknown: 'Δεν βρήκα καιρό, διαλέγω χωρίς αυτόν.',
   gotIt: 'Εντάξει.',

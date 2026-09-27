@@ -13,8 +13,9 @@ export interface LiveWatcher {
   /** What the last fresh answer saw, or null when there is none. */
   view(): LiveView | null;
   /**
-   * True when the shot may go: a fresh view sees garments and no framing problem, or the live view is off
-   * after LIVE_MAX_FAILURES failures in a row, so a broken network never blocks the capture.
+   * True when the shot may go: a fresh view sees garments, none cut off at an edge (other problems are said but
+   * do not hold the shot back: the fast model reports them too often), or the live view is off after
+   * LIVE_MAX_FAILURES failures in a row, so a broken network never blocks the capture.
    */
   clear(): boolean;
   stop(): void;
@@ -61,7 +62,7 @@ export function startLive(
     clear() {
       if (failures >= LIVE_MAX_FAILURES) return true;
       const current = view();
-      return current !== null && current.garment_count > 0 && current.frame_issues.length === 0;
+      return current !== null && current.garment_count > 0 && !current.frame_issues.some((i) => i.startsWith('cut_off'));
     },
     stop() {
       stopped = true;

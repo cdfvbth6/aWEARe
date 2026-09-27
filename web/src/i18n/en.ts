@@ -1,5 +1,5 @@
 import type { Category, Condition, Detergent, Garment, Iron, WashGroup, Zone } from '../api/client';
-import { aloneOnItsSide, capitalize, joinList, manyPhotos, photoOf, sideOf, type Side } from './format';
+import { capitalize, joinList, manyPhotos, photoOf, placeKind, rowOf, sideOf, type Row, type Side, type WeatherBand } from './format';
 import type { Messages } from './types';
 
 type Noun = { one: string; many: string; bare: string };
@@ -54,11 +54,21 @@ const ZONES: Record<Zone, string> = {
 
 const SIDES: Record<Side, string> = { left: 'on the left', center: 'in the center', right: 'on the right' };
 const PHOTOS = ['', 'in the first photo', 'in the second photo'];
-/** Where a garment lies: the side alone when no other garment shares it, else the full zone; and its photo too
- * when the garments come from two. */
+const ROWS: Record<Row, string> = { top: 'at the top', middle: 'in the middle', bottom: 'at the bottom' };
+/** Where a garment lies, in the simplest words that tell it apart (`placeKind`); and its photo too when the
+ * garments come from two. */
 const place = (item: Garment, laidOut: readonly Garment[]) => {
-  const where = aloneOnItsSide(item, laidOut) ? SIDES[sideOf(item.zone)] : ZONES[item.zone];
+  const kind = placeKind(item, laidOut);
+  const where = kind === 'side' ? SIDES[sideOf(item.zone)] : kind === 'row' ? ROWS[rowOf(item.zone)] : ZONES[item.zone];
   return manyPhotos(laidOut) ? `${where} ${PHOTOS[photoOf(item)]}` : where;
+};
+
+const WEATHER: Record<WeatherBand, string> = {
+  hot: 'It is very hot today.',
+  warm: 'It is warm today.',
+  mild: 'It is mild today.',
+  cold: 'It is cold today.',
+  freezing: 'It is very cold today.',
 };
 
 // How to allow camera and microphone in Chrome for Android, for a TalkBack user. [PROVISIONAL] check the
@@ -211,13 +221,8 @@ export const en: Messages = {
   welcome: 'Welcome! If you want to proceed in Greek, say Greek.',
   askOccasion: 'What are you dressing for? Tap and tell me.',
   askPlace: 'Which city are you going to? Or say "skip".',
-  weather: {
-    hot: 'It is very hot today.',
-    warm: 'It is warm today.',
-    mild: 'It is mild today.',
-    cold: 'It is cold today.',
-    freezing: 'It is very cold today.',
-  },
+  weather: WEATHER,
+  weatherIn: (place, band) => `In ${place} today, ${WEATHER[band].charAt(0).toLowerCase()}${WEATHER[band].slice(1, -7)}.`,
   outfitIntro: 'Here is your outfit.',
   weatherUnknown: 'No weather found, choosing without it.',
   gotIt: 'Okay, got it.',

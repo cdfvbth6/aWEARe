@@ -75,13 +75,15 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → (FLIP) → ANAL
   one by one again; "ρούχο τρία", "το τρίτο", "νούμερο τρία" or "3ο" goes to that garment (in LOCATE and CARE the walk carries on from it). A bare cardinal is not a
   number ("βρες ένα τζιν"). The session remembers the garment the user is on (`current`): "πού ήμασταν"
   and the end of a detour (STAIN) go back to it. Wiped with the session, like everything else.
-- The outfit (`onRecommended`): a fixed opening ("Βρήκα τι να φορέσεις.") and the day's weather in words
-  ("Σήμερα κάνει κρύο.", `weatherBand`, the place never said), both from files so the voice starts at once, then
-  the outfit and the day's warnings.
+- The outfit (`onRecommended`): a fixed opening ("Βρήκα τι να φορέσεις.", from a file, so the voice starts at
+  once) and the day's weather in words by `weatherBand`: with the city's name when the user named one and it was
+  found ("Θεσσαλονίκη: σήμερα κάνει ζέστη."), else the api's weather nearby, said with no name ("Σήμερα κάνει
+  κρύο.", a file); then the outfit and the day's warnings.
 - LOCATE, the walk after the outfit (`walkAt`): only the garments of the outfit that need something (a stain,
   creases, inside out: `needsAction`), right after the outfit with no tap, each with its flaw and what to do
   (`outfitNote`: "Προσοχή, στο πουκάμισο δεξιά: ίσως θέλει σιδέρωμα. Σιδέρωσέ το πριν το φορέσεις."). A garment
-  that needs nothing is not walked to; with none, the washing (stains) or straight to "Καλή σου μέρα!"
+  that needs nothing is not walked to; with none, the washing (stains) or straight to "Καλή σου μέρα!". The last
+  one is said and the day goes on at once: a "next" only when another garment still needs something.
   Each item also starts hand guidance (after the speech ends): directions until "Εκεί είναι", which
   ends it. The guidance finds the garment by its number wherever it is in the frame now; when it is out of
   view it says "κούνα αργά το κινητό", then "Το βλέπω" once it is back. Guidance is extra help: if it cannot start, the spoken location still stands.
@@ -147,9 +149,10 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → (FLIP) → ANAL
 - No hard-coded strings: everything goes through `web/src/i18n/`. Default lang `el-GR` [PROVISIONAL].
 - Numbers are spoken as words with the right gender: Greek TTS reads "3 μπλούζες" as "τρία μπλούζες".
 - Garments one at a time, by place, never a count ("Βλέπω επτά ρούχα"): the user asked for a narrative.
-- Where a garment lies: at most three are laid in a row on the demo's stage, so the side alone ("αριστερά", "στο
-  κέντρο", "δεξιά") when no other garment shares it, else the full zone ("πάνω αριστερά"); `place` in the i18n,
-  the same in the list, the outfit, the hand guidance and the washing.
+- Where a garment lies, in the simplest words that tell it apart in its photo (`placeKind`): the side when no other
+  lies on it ("αριστερά", "στο κέντρο", "δεξιά"), else the row when no other lies in it ("πάνω", "κάτω": a top
+  laid above the trousers), else the full zone ("πάνω αριστερά"); `place` in the i18n, the same in the list, the
+  outfit, the hand guidance and the washing.
 - Never comment on the user's body or appearance.
 - Tone: natural and warm, like a friend helping out, speaking to the user directly. Never gendered words for
   the user ("Ντύθηκες, μπράβο!", not "Έτοιμος!"); garments get their own pronoun ("βάλ' το", "βάλ' τη").

@@ -34,11 +34,10 @@ const BACK: FlowEvent = { type: 'CAPTURED', framesB64: ['back1', 'back2'] };
 /** Front, turn the clothes over, back: then the analysis. */
 const toAnalyzing: FlowEvent[] = [...toCapture, TAP, FRONT]; // the back is off (BACK_SIDE)
 const toConfirm: FlowEvent[] = [...toAnalyzing, { type: 'ANALYZED', requestId: 1, inventory: DEMO_INVENTORY }];
-const toLocate: FlowEvent[] = [
-  ...toConfirm,
-  ...YES,
-  { type: 'RECOMMENDED', requestId: 2, recommendation: DEMO_RECOMMENDATION },
-];
+/** An outfit with two garments that need something: the creased shirt, then the stained one (the last). */
+const TWO_TO_DO: Recommendation = { ...DEMO_RECOMMENDATION, outfit: ['g2', 'g1', 'g4', 'g5'] };
+/** Right after the outfit: the walk at its first garment that needs something (g2), the hand guided to it. */
+const toLocate: FlowEvent[] = [...toConfirm, ...YES, { type: 'RECOMMENDED', requestId: 2, recommendation: TWO_TO_DO }];
 
 describe('happy path', () => {
   it('welcomes in English and says how to go on in Greek; "Greek" switches the whole app', () => {
@@ -146,18 +145,28 @@ describe('happy path', () => {
     });
   });
 
-  it('speaks the outfit, then goes straight to the one garment that needs something, skipping the rest', () => {
+  it('speaks the outfit and what the one garment that needs something needs, then goes on with no "next"', () => {
     const told = run([...toConfirm, ...YES, { type: 'RECOMMENDED', requestId: 2, recommendation: DEMO_RECOMMENDATION }]);
     expect(spoken(told.effects)).toEqual([
       el.outfitIntro, // from a file: the voice starts at once
-      // Two garments on each side of the demo's five: the full place tells them apart.
+      // Two garments on each side and in each row of the demo's five: the full place tells them apart.
       `Διάλεξε το πουκάμισο πάνω δεξιά, το τζιν κάτω αριστερά και τα παπούτσια κάτω δεξιά. ${DEMO_RECOMMENDATION.rationale}`,
       // The chosen shirt is the unstained twin, but creased; the jeans and the shoes need nothing: not walked to.
       'Προσοχή, στο πουκάμισο πάνω δεξιά: ίσως θέλει σιδέρωμα. Σιδέρωσέ το πριν το φορέσεις.',
+      el.careAfterOutfit, // nothing else needs anything: on to the washing of the stained shirt
     ]);
-    expect(told.state.phase).toBe('LOCATE');
-    expect(told.state.current).toBe('g2');
-    expect(find(told.effects, 'guide')).toMatchObject({ zone: 'top-right' });
+    expect(told.state.phase).toBe('CARE');
+    expect(find(told.effects, 'guide')).toBeUndefined();
+  });
+
+  it('with two garments that need something, walks to the first, and after a tap says the last and goes on', () => {
+    const walking = run(toLocate);
+    expect(walking.state.phase).toBe('LOCATE');
+    expect(walking.state.current).toBe('g2');
+    expect(find(walking.effects, 'guide')).toMatchObject({ zone: 'top-right' });
+    const last = run([TAP], walking.state);
+    expect(spoken(last.effects)[0]).toMatch(/^Προσοχή, στο πουκάμισο πάνω αριστερά: έχει λεκέ/);
+    expect(last.state.phase).toBe('CARE');
   });
 
   it('with nothing to do to the outfit and no stain anywhere, straight to the end of the day', () => {
@@ -183,7 +192,7 @@ describe('happy path', () => {
   it('after the last item goes on to how to wash the clothes with a stain, and only those', () => {
     const { state, effects } = run([...toLocate, TAP]);
     expect(state.phase).toBe('CARE');
-    expect(spoken(effects)).toEqual([el.careAfterOutfit]);
+    expect(spoken(effects).at(-1)).toBe(el.careAfterOutfit); // after what the last garment needs
     expect(find(effects, 'care')?.inventory.items.map((item) => item.id)).toEqual(['g1']); // the stained shirt
     expect(isBusy(state)).toBe(true);
   });
@@ -572,7 +581,7 @@ describe('place and weather', () => {
     const { effects } = run([...toAsked, { type: 'RECOMMENDED', requestId: 2, recommendation }]);
     const texts = spoken(effects);
     expect(texts[0]).toBe(el.outfitIntro);
-    expect(texts[1]).toBe(el.weather.mild); // up to 21 degrees, in words from a file; the place is not said
+    expect(texts[1]).toBe(el.weatherIn('Θεσσαλονίκη', 'mild')); // up to 21 degrees, in words, with the city found
     expect(texts[3]).toBe('Πάρε ομπρέλα.');
     expect(texts[4]).toBe('Προσοχή, στο πουκάμισο πάνω δεξιά: ίσως θέλει σιδέρωμα. Σιδέρωσέ το πριν το φορέσεις.');
   });
@@ -949,9 +958,9 @@ describe('garment numbers and the session memory', () => {
   });
 
   it('in LOCATE a garment outside the outfit is shown, and said to be outside it', () => {
-    const locating = run(toLocate).state; // outfit g2, g4, g5; the walk is at g2
-    const { effects } = ask(locating, 'το πρώτο');
-    expect(spoken(effects)).toEqual([el.locateItem(items[0], items), el.notInOutfit]);
+    const locating = run(toLocate).state; // outfit g2, g1, g4, g5; the walk is at g2
+    const { effects } = ask(locating, 'το τρίτο');
+    expect(spoken(effects)).toEqual([el.locateItem(items[2], items), el.notInOutfit]);
   });
 
   it('"πού ήμασταν" and the end of a detour go back to the garment the user was on', () => {

@@ -24,6 +24,9 @@ CALL_S = 5.0
 # Names tried with the geocoder, all at once: the place as said, then its words, then genitives made nominative.
 MAX_TRIES = 3
 EVENING_HOURS = range(19, 23)
+# Where the pitch is (Νέα Ιωνία, Αττική): its weather when the user names no place or one that is not found,
+# with no name, so the user hears only what the day is like. [PROVISIONAL]
+NEARBY = {"name": "", "latitude": 38.036, "longitude": 23.757}
 
 # Words people put around a place name: "θα είμαι στη Θεσσαλονίκη σήμερα", "στο κέντρο της Αθήνας", "in Athens".
 _FILLER = {
@@ -71,22 +74,23 @@ def candidates(spoken: str) -> list[str]:
     return [n for n in dict.fromkeys(tries) if n]
 
 
-def forecast(spoken_place: str, lang: Lang, get: Get = _get, budget_s: float = BUDGET_S) -> Weather | None:
+def forecast(spoken_place: str | None, lang: Lang, get: Get = _get, budget_s: float = BUDGET_S) -> Weather | None:
+    """Today's weather where the user said, or NEARBY's with an empty name when they said nothing or it is not
+    found. None only when Open-Meteo fails."""
     deadline = time.monotonic() + budget_s
-    names = candidates(spoken_place)[:MAX_TRIES]
-    if not names:
-        return None
+    names = candidates(spoken_place)[:MAX_TRIES] if spoken_place else []
 
     def lookup(name: str) -> dict | None:
         found = get(GEOCODING_URL, {"name": name, "count": 1, "language": lang, "format": "json"}, CALL_S)
         return (found.get("results") or [None])[0]
 
     try:
-        # All names at once, since each call can take seconds; the first name in order that is found wins.
-        with ThreadPoolExecutor(max_workers=len(names)) as pool:
-            place = next((p for p in pool.map(lookup, names) if p), None)
-        if place is None:
-            return None
+        place = None
+        if names:
+            # All names at once, since each call can take seconds; the first name in order that is found wins.
+            with ThreadPoolExecutor(max_workers=len(names)) as pool:
+                place = next((p for p in pool.map(lookup, names) if p), None)
+        place = place or NEARBY
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             return None

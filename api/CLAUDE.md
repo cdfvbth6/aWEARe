@@ -15,8 +15,9 @@
   "ρούχο τρία" of the scan is g3. Numbers the web never sent, or used twice, count as new (`known_numbers`).
   Also optional: `stain_marks`, at most `MAX_STAIN_MARKS` stains our on-device detector marked (side, zone,
   score): a sure one only asks for a second look at that garment (`ai/stain_check.py`), never goes into the prompt.
-- `POST /api/recommend` `{occasion, inventory, lang, place?}` → `Recommendation` (+ `weather` when `place` was
-  given and found: `services/weather.py`, Open-Meteo, no key, 3 s budget, best effort, the place never logged)
+- `POST /api/recommend` `{occasion, inventory, lang, place?}` → `Recommendation` (+ `weather`: the place said, or
+  when none was said or found the weather nearby (`weather.NEARBY`, Νέα Ιωνία) with an empty `place`, which the
+  web says with no name; `services/weather.py`, Open-Meteo, no key, best effort, the place never logged)
   and `gaps`: codes for what the clothes could not cover today (`ai/stylist.day_rules`).
 - `POST /api/care-label` `{images_b64, lang}` → `CareLabel {readable, wash_temp_c?, symbols}`; symbols are codes
 - `POST /api/live` `{image_b64, seen, lang}` → `LiveView {garments, frame_issues, garment_count}`: one small
