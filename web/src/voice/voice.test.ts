@@ -69,6 +69,25 @@ describe("Gemini's voice", () => {
     expect(played[0]).toMatch(/^data:audio\/wav/); // the first tap unlocked the element
   });
 
+  it('says what goes together with no gap: the first waits, ticking, until all of it is ready', async () => {
+    let finish = (_blob: Blob) => {};
+    const late = new Promise<Blob>((resolve) => (finish = resolve));
+    const synthesize = vi.fn((text: string) => (text === 'Δεύτερο.' ? late : Promise.resolve(new Blob([text]))));
+    const { player, played, end } = fakePlayer();
+    const waiting = vi.fn();
+    const voice = createVoice(synthesize, fakeBrowser().speaker, undefined, player, waiting);
+    voice.say?.(['Πρώτο.', 'Δεύτερο.']);
+    await vi.advanceTimersByTimeAsync(WAIT_TICK_MS);
+    expect(played.slice(1)).toEqual([]); // "Πρώτο." is ready, but waits for "Δεύτερο."
+    expect(waiting).toHaveBeenCalled(); // never silent meanwhile
+    finish(new Blob(['Δεύτερο.']));
+    await settle();
+    expect(played.slice(1)).toHaveLength(1);
+    end();
+    await vi.advanceTimersByTimeAsync(LINE_PAUSE_MS);
+    expect(played.slice(1)).toHaveLength(2); // right after, only a breath between them
+  });
+
   it('asks once more when Gemini fails, and only then says it with the browser voice, never silent', async () => {
     const browser = fakeBrowser();
     const synthesize = vi.fn(() => Promise.reject(new Error('503')));

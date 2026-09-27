@@ -95,7 +95,11 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang, reader = false) {
         case 'speak':
           setLive(effect.texts.join(' '));
           setSaid((n) => n + 1);
-          if (!reader) utterances(effect.texts, fixed).forEach((text) => speaker.speak(text));
+          if (!reader) {
+            const lines = utterances(effect.texts, fixed);
+            if (speaker.say) speaker.say(lines);
+            else lines.forEach((text) => speaker.speak(text));
+          }
           break;
         case 'prepare':
           // Cut as each will be said (on its own, later), so what is made now is what plays then.

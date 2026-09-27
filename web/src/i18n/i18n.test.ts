@@ -147,16 +147,15 @@ describe('garment places', () => {
     expect(el.garmentFound).toBe('Εκεί είναι. Πάτα για το επόμενο.');
   });
 
-  it('says the first sentence alone so the voice starts at once, joins the rest, and keeps fixed phrases alone', () => {
-    const fixed = new Set(['Βλέπω:', 'Σωστά; Πες ναι ή όχι.']);
-    const lines = ['Βλέπω:', 'Αριστερά: τζιν.', 'Στο κέντρο: πουκάμισο.', 'Δεξιά: παπούτσια.', 'Σωστά; Πες ναι ή όχι.'];
+  it('joins the sentences into one call, read as one, and keeps fixed phrases alone', () => {
+    const fixed = new Set(['Βλέπω:', 'Έχεις κι άλλα ρούχα;']);
+    const lines = ['Βλέπω:', 'Αριστερά, τζιν.', 'Στο κέντρο, πουκάμισο.', 'Δεξιά, παπούτσια.', 'Έχεις κι άλλα ρούχα;'];
     expect(utterances(lines, fixed)).toEqual([
       'Βλέπω:',
-      'Αριστερά: τζιν.',
-      'Στο κέντρο: πουκάμισο. Δεξιά: παπούτσια.',
-      'Σωστά; Πες ναι ή όχι.',
+      'Αριστερά, τζιν. Στο κέντρο, πουκάμισο. Δεξιά, παπούτσια.',
+      'Έχεις κι άλλα ρούχα;',
     ]);
-    expect(utterances(['Διάλεξε το τζιν. Ταιριάζει; Ναι.'], fixed)).toEqual(['Διάλεξε το τζιν.', 'Ταιριάζει; Ναι.']);
+    expect(utterances(['Διάλεξε το τζιν. Ταιριάζει; Ναι.'], fixed)).toEqual(['Διάλεξε το τζιν. Ταιριάζει; Ναι.']);
     expect(utterances(['α'.repeat(200), 'β'.repeat(200)], fixed)).toHaveLength(2); // never over MAX_UTTERANCE_CHARS
   });
 

@@ -1,9 +1,10 @@
 // The app's voice: Gemini's speech instead of the browser's robotic one. The fixed phrases were made once, as
 // files (`npm run gen:voice`, public/voice/): they play at once, with no call. Anything else is asked of /api/speak
 // as soon as it is queued, and kept in memory, so "επανάληψη" plays at once; `prepare` asks early for what comes
-// next. The same voice everywhere: while one is not ready a soft tick plays (`waiting`), a failed one is asked once
-// more, and only one not ready within VOICE_WAIT_MS, or failed twice, is said by the browser's voice (`fallback`).
-// The texts stay in memory only.
+// next. What is said together (`say`, one speak effect) starts once all of it is ready and runs on with no gap: the
+// owner did not want a word, then silence while the rest loaded. The same voice everywhere: while one is not ready a
+// soft tick plays (`waiting`), a failed one is asked once more, and only one not ready within VOICE_WAIT_MS, or
+// failed twice, is said by the browser's voice (`fallback`). The texts stay in memory only.
 import type { Messages } from '../i18n/types';
 import { DEFAULT_RATE } from './rate';
 import { IDLE_MAX_WAIT_MS, type Speaker } from './tts';
@@ -26,7 +27,7 @@ export const PREPARE_AT_ONCE = 2;
  * A breath between two lines said one after the other: the files are cut close to the speech, and back to back
  * they ran together, which did not sound natural. None before the first line, so the voice still starts at once.
  */
-export const LINE_PAUSE_MS = 180;
+export const LINE_PAUSE_MS = 120;
 const IDLE_POLL_MS = 100;
 
 export type Synthesize = (text: string) => Promise<Blob>;
@@ -47,7 +48,8 @@ export function createVoice(
   waiting: () => void = () => {},
 ): Speaker {
   const cache = new Map<string, Promise<string | null>>();
-  let queue: { text: string; audio: Promise<string | null> }[] = [];
+  /** `together`, on the first line of what is said together: all of its lines' audio, waited for before it plays. */
+  let queue: { text: string; audio: Promise<string | null>; together?: Promise<unknown> }[] = [];
   let playing = false;
   let generation = 0;
   let rate = DEFAULT_RATE;
@@ -86,7 +88,10 @@ export function createVoice(
     const tick = setInterval(() => mine === generation && waiting(), WAIT_TICK_MS);
     const noFallback = fallback.hasVoice?.() === false;
     const wait = noFallback ? VOICE_WAIT_NO_FALLBACK_MS : VOICE_WAIT_MS;
-    let url = await Promise.race([line.audio, new Promise<null>((resolve) => setTimeout(() => resolve(null), wait))]);
+    const giveUp = new Promise<null>((resolve) => setTimeout(() => resolve(null), wait));
+    // Said together: the first line waits for all of them, so they then run on while none is still loading.
+    if (line.together) await Promise.race([line.together, giveUp]);
+    let url = await Promise.race([line.audio, giveUp]);
     // No voice of its own to fall back on: one more try at Gemini's before the wrong accent.
     if (url === null && noFallback && mine === generation) url = await load(line.text);
     clearInterval(tick);
@@ -118,18 +123,25 @@ export function createVoice(
     }
   };
 
+  const say = (texts: string[]) => {
+    if (!texts.length) return;
+    if (!unlocked) {
+      // The first utterance comes inside a tap: playing then unlocks the element for the rest of the session on
+      // phones that only allow sound started by a gesture.
+      unlocked = true;
+      player.src = SILENT_WAV;
+      void player.play().catch(() => {});
+    }
+    const lines = texts.map((text) => ({ text, audio: load(text) }));
+    queue.push({ ...lines[0], together: Promise.all(lines.map((line) => line.audio)) }, ...lines.slice(1));
+    if (!playing) void next();
+  };
+
   return {
     speak(text) {
-      if (!unlocked) {
-        // The first utterance comes inside a tap: playing then unlocks the element for the rest of the session on
-        // phones that only allow sound started by a gesture.
-        unlocked = true;
-        player.src = SILENT_WAV;
-        void player.play().catch(() => {});
-      }
-      queue.push({ text, audio: load(text) });
-      if (!playing) void next();
+      say([text]);
     },
+    say,
     cancel() {
       generation += 1;
       queue = [];
@@ -210,22 +222,20 @@ export function fixedPhrases(s: Messages): string[] {
   ];
 }
 
-/** Longest utterance asked for in one call: a couple of sentences, quick to make. The api takes up to 500. */
-export const MAX_UTTERANCE_CHARS = 160;
+/** Longest utterance asked for in one call: a few sentences, read as one. The api takes up to 500. */
+export const MAX_UTTERANCE_CHARS = 300;
 
 /** "Α. Β;" as ["Α.", "Β;"]: Gemini's voice makes a short sentence faster than a long text. */
 const sentences = (text: string): string[] => text.split(/(?<=[.!?;…])\s+/).filter(Boolean);
 
 /**
  * What one speak effect becomes for Gemini's voice: its fixed phrases on their own (they have files), and the
- * sentences between them joined, up to MAX_UTTERANCE_CHARS, so the list of three garments is a few calls, not
- * one per line: the speech model's rate limit is per minute. The first sentence goes alone, so the voice starts
- * as soon as it can while the rest is made.
+ * sentences between them joined, up to MAX_UTTERANCE_CHARS: one call or few (the speech model's rate limit is per
+ * minute), read as one, naturally. They are said together (`say`), so no line waits for the next to load.
  */
 export function utterances(texts: string[], fixed: ReadonlySet<string>, max = MAX_UTTERANCE_CHARS): string[] {
   const out: string[] = [];
   let open = false; // the last one can take more sentences
-  let first = true; // no sentence to be made yet
   for (const text of texts) {
     const isFixed = fixed.has(text);
     for (const part of isFixed ? [text] : sentences(text)) {
@@ -233,9 +243,8 @@ export function utterances(texts: string[], fixed: ReadonlySet<string>, max = MA
       if (!isFixed && open && last.length + 1 + part.length <= max) {
         out[out.length - 1] = `${last} ${part}`;
       } else {
-        open = !isFixed && !first;
-        first &&= isFixed;
         out.push(part);
+        open = !isFixed;
       }
     }
   }

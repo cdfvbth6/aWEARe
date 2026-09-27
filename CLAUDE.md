@@ -299,6 +299,10 @@ updated if shapes changed.
   detector no longer narrows the target. Found, or a tap while pointing (found by touch, or given up), says
   "Εκεί είναι" with the tip, and after the outfit the day goes on by itself: the washing said at once, then the
   end. At the owner's request. [PROVISIONAL]
+- 2026-09-27: what is said at once is said together, at the owner's request: it starts once all of it is ready
+  and runs on with no gap, instead of a first word and silence while the rest loaded; the sentences between fixed
+  phrases are one call. While the hand is on its way to a stain: "Φέρε το χέρι σου κάτω από το κινητό.", never
+  "I do not see your hand" before "Εκεί είναι". [PROVISIONAL]
 - 2026-09-27: stain pointing is one camera session, tried once, at the owner's request: where the stain is and the
   close-up at once (no hand guidance to the garment first, which opened the camera twice), and for the pitch
   (`STAIN_ONCE` in `web/src/voice/flow.ts`) anything that does not work at once (no stain on the close-up, a failed

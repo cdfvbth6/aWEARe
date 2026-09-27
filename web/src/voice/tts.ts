@@ -11,6 +11,11 @@ export type Speaker = {
   idle(): Promise<void>;
   /** Gets these ready to be said at once, later (Gemini's voice, `voice.ts`); nothing for the browser's voice. */
   prepare?(texts: string[]): void;
+  /**
+   * Says these one after the other with no gap (Gemini's voice): the first starts once all are ready, so the voice
+   * never stops after a word to wait for the rest. Without it, each is `speak`.
+   */
+  say?(texts: string[]): void;
   /** The browser has a voice for this language; without one it reads, say, Greek with an English voice. */
   hasVoice?(): boolean;
 };

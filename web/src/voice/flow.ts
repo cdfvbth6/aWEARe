@@ -382,9 +382,10 @@ function askRecommendation(state: FlowState, ...before: Effect[]): Transition {
   const s = strings(state.lang);
   if (!state.inventory) return prompt({ ...state, phase: 'CAPTURE' }, [s.captureInstructions], ...before);
   const requestId = state.seq + 1;
-  // Where the first stain is, said right after the outfit, is made ready while the outfit is chosen.
+  // Where the first stain is and the close-up, said together right after the outfit, made ready while it is chosen.
   const stained = stainedItems(state);
-  const intro: Effect[] = stained.length ? [{ type: 'prepare', texts: [s.stainIntro(stained[0], state.inventory.items)] }] : [];
+  const said = stained.length ? `${s.stainIntro(stained[0], state.inventory.items)} ${s.stainCloseup(stained[0])}` : '';
+  const intro: Effect[] = said ? [{ type: 'prepare', texts: [said] }] : [];
   return stay(
     { ...state, phase: 'RECOMMEND', seq: requestId, pendingRequest: requestId, lastSpoken: [s.thinking] },
     ...before,
@@ -1115,13 +1116,7 @@ function onRecommended(state: FlowState, recommendation: Recommendation): Transi
   const requestId = located.seq + 1;
   const asking: FlowState = { ...located, seq: requestId, washing: { requestId, plan: null } };
   const inventory = { ...(located.inventory as Inventory), items: stained };
-  return stainWalk(
-    asking,
-    lead,
-    earcon('done'),
-    { type: 'prepare', texts: [s.stainCloseup(stained[0])] },
-    { type: 'care', requestId, inventory, lang: state.lang },
-  );
+  return stainWalk(asking, lead, earcon('done'), { type: 'care', requestId, inventory, lang: state.lang });
 }
 
 export function transition(state: FlowState, event: FlowEvent): Transition {

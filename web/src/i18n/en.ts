@@ -279,7 +279,7 @@ export const en: Messages = {
     right: 'Further right.',
     up: 'Further up.',
     down: 'Further down.',
-    noHand: 'I do not see your hand.',
+    noHand: 'Bring your hand under the phone.',
     lost: 'Move the phone slowly.',
     spotted: 'I see it. Reach out.',
   },
