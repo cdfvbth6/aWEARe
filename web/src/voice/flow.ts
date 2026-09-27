@@ -303,7 +303,9 @@ function listen(state: FlowState, ...before: Effect[]): Transition {
 
 function capture(state: FlowState, ...before: Effect[]): Transition {
   if (state.capturing) return stay(state, ...before);
-  return stay({ ...state, capturing: true }, ...before, earcon('working'), { type: 'capture', seen: state.seen, lang: state.lang });
+  // A new filming of the front: no glance of an earlier attempt is kept (the back, when on, keeps the front's).
+  const next: FlowState = { ...state, capturing: true, seen: state.phase === 'CAPTURE' ? [] : state.seen };
+  return stay(next, ...before, earcon('working'), { type: 'capture', seen: next.seen, lang: state.lang });
 }
 
 function closeUp(state: FlowState, ...before: Effect[]): Transition {
@@ -832,9 +834,8 @@ function onHeard(state: FlowState, alternatives: string[]): Transition {
       if (state.phase === 'STAIN' && state.stain) return leaveStain(state, state.stain);
       if (state.phase === 'ASK_MORE') return askRecommendation({ ...state, noMore: true }); // choose from these
       const misses = state.phase === 'CONFIRM' ? state.misses + 1 : state.misses;
-      // Filming this photo again: the garments of the earlier photos stay.
-      const next: FlowState = { ...state, phase: 'CAPTURE', inventory: kept(state), misses };
-      if (state.photo > 1) next.seen = [];
+      // Filming this photo again, from scratch: the garments of the earlier photos stay.
+      const next: FlowState = { ...rescan(state), misses };
       if (state.phase === 'CONFIRM' && misses >= MISSES_BEFORE_CALL) {
         return offerCall(next, s.callOfferAfterMisses);
       }
@@ -956,18 +957,7 @@ function restartStep(state: FlowState): Transition {
     case 'ANALYZING':
     case 'CONFIRM':
     case 'ASK_MORE': {
-      const earlier = new Set(state.earlier.map((g) => g.id));
-      const again: FlowState = {
-        ...quiet,
-        phase: 'CAPTURE',
-        inventory: kept(state),
-        seen: [],
-        frontFrames: null,
-        frontScan: [],
-        frontOnly: false,
-        stainsShown: state.stainsShown.filter((id) => earlier.has(id)),
-      };
-      return prompt(again, [state.photo > 1 ? s.captureMore : s.captureInstructions], STOP_SPEECH);
+      return prompt(rescan(quiet), [state.photo > 1 ? s.captureMore : s.captureInstructions], STOP_SPEECH);
     }
     case 'STAIN': {
       const stain = state.stain;
@@ -989,6 +979,27 @@ function restartStep(state: FlowState): Transition {
     case 'CALL':
       return offerCall(quiet, s.callOffer);
   }
+}
+
+/**
+ * This photo filmed again, whoever asked (the user's "όχι" or "από την αρχή", a failed analysis, no clothes seen):
+ * nothing of the attempt is kept, in memory or on the screen (its garments, the live glances, its frames, its
+ * stains already shown). The photos confirmed before it stay.
+ */
+function rescan(state: FlowState): FlowState {
+  const earlier = new Set(state.earlier.map((g) => g.id));
+  return {
+    ...state,
+    phase: 'CAPTURE',
+    capturing: false,
+    pendingRequest: null,
+    inventory: kept(state),
+    seen: [],
+    frontFrames: null,
+    frontScan: [],
+    frontOnly: false,
+    stainsShown: state.stainsShown.filter((id) => earlier.has(id)),
+  };
 }
 
 /** The garments of the photos confirmed before this one, as an inventory; null before the first. */
@@ -1020,7 +1031,7 @@ function onAnalyzed(state: FlowState, analysed: Inventory): Transition {
   const fresh = analysed.items.map((item, i) => ({ ...item, id: `g${state.earlier.length + i + 1}`, photo: state.photo }));
   const inventory: Inventory = { ...analysed, items: [...state.earlier, ...fresh] };
   if (fresh.length === 0) {
-    const missed: FlowState = { ...next, phase: 'CAPTURE', inventory: kept(state), misses: state.misses + 1 };
+    const missed: FlowState = { ...rescan(next), misses: state.misses + 1 };
     if (missed.misses >= MISSES_BEFORE_CALL) return offerCall(missed, s.callOfferAfterMisses);
     return prompt(missed, [s.noClothes], earcon('error'));
   }
@@ -1130,7 +1141,7 @@ export function transition(state: FlowState, event: FlowEvent): Transition {
     case 'ANALYZE_FAILED':
       if (!waitingFor('ANALYZING', event.requestId)) return stay(state);
       // The frames are never kept, so every analyze failure means filming again.
-      return prompt({ ...state, phase: 'CAPTURE', pendingRequest: null }, [s.failures[event.code], s.retryAnalyze], earcon('error'));
+      return prompt(rescan(state), [s.failures[event.code], s.retryAnalyze], earcon('error'));
 
     case 'RECOMMENDED':
       if (!waitingFor('RECOMMEND', event.requestId)) return stay(state);

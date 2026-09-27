@@ -61,9 +61,14 @@ export type Chip = {
  */
 export function chips(state: FlowState): Chip[] {
   const outfit = new Set(state.recommendation?.outfit ?? []);
-  if (state.inventory) {
-    return state.inventory.items.map((item, i) => ({
-      number: i + 1,
+  // While a photo is being filmed, only what this filming sees; from its list to the outfit, only its garments; from
+  // the outfit on, all of them. An earlier attempt's garments never show.
+  const filming = state.phase === 'CAPTURE' || state.phase === 'FLIP' || state.phase === 'ANALYZING';
+  if (state.inventory && !filming) {
+    const all = state.inventory.items;
+    const shown = state.recommendation ? all : all.filter((item) => (item.photo ?? 1) === state.photo);
+    return shown.map((item) => ({
+      number: all.indexOf(item) + 1,
       category: item.category,
       name: item.name,
       color: item.color,

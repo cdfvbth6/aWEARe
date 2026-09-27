@@ -3,6 +3,7 @@ import { el } from '../i18n/el';
 import { en } from '../i18n/en';
 import { BACK_SIDE, initialState, isBusy, transition, type Effect, type FlowEvent, type FlowState } from './flow';
 import { DEFAULT_RATE } from './rate';
+import { chips } from './screen';
 import { DEMO_CARE_PLAN, DEMO_INVENTORY, DEMO_RECOMMENDATION } from './testData';
 import type { Inventory, Recommendation } from './types';
 
@@ -1161,5 +1162,44 @@ describe('"από την αρχή"', () => {
     const pointing = run([...toConfirm, TAP, heard('ναι'), { type: 'GUIDE_HINT', hint: 'found' }]).state;
     expect(again(pointing).state.stain).toMatchObject({ step: 'toGarment', walk: true });
     expect(again(run(toLocate).state).state.current).toBe('g2');
+  });
+});
+
+describe('filming a photo again keeps nothing of the attempt', () => {
+  const glance: FlowEvent = {
+    type: 'CAPTURE_HINT',
+    hint: { kind: 'garments', garments: [{ number: 1, category: 'jeans', color: 'μπλε' }] },
+  };
+  const clean = (state: FlowState) => {
+    expect(state.phase).toBe('CAPTURE');
+    expect(state.inventory).toBeNull();
+    expect(state.seen).toEqual([]);
+    expect(state.frontFrames).toBeNull();
+    expect(state.stainsShown).toEqual([]);
+    expect(chips(state)).toEqual([]); // nothing of it on the screen either
+  };
+
+  it('after "όχι" to the list, a failed analysis, no clothes seen, or "από την αρχή"', () => {
+    clean(run([...toConfirm, TAP, heard('όχι')]).state);
+    clean(run([...toCapture, TAP, glance, FRONT, { type: 'ANALYZE_FAILED', requestId: 1, code: 'timeout' }]).state);
+    clean(run([...toCapture, TAP, glance, FRONT, { type: 'ANALYZED', requestId: 1, inventory: { items: [], frame_issues: [] } }]).state);
+    clean(run([...toConfirm, { type: 'LONG_PRESS' }, heard('από την αρχή')]).state);
+  });
+
+  it('a new filming starts with no glances of an earlier one', () => {
+    const failed = run([...toCapture, TAP, glance, { type: 'CAPTURE_FAILED', reason: 'too_dark' }]).state;
+    expect(failed.seen).toHaveLength(1);
+    const again = run([TAP], failed);
+    expect(again.state.seen).toEqual([]);
+    expect(find(again.effects, 'capture')?.seen).toEqual([]);
+  });
+
+  it('while the second photo is filmed, the screen shows only what it sees, and its list only its garments', () => {
+    const MORE: FlowEvent[] = [TAP, heard('ναι'), ...SKIP_STAIN, TAP, heard('ναι')];
+    const filming = run([...toConfirm, ...MORE, TAP]).state;
+    expect(filming.inventory?.items).toHaveLength(DEMO_INVENTORY.items.length); // the first photo is kept
+    expect(chips(filming)).toEqual([]); // but not shown while the second is filmed
+    const listed = run([FRONT, { type: 'ANALYZED', requestId: 2, inventory: DEMO_INVENTORY }], filming).state;
+    expect(chips(listed).map((c) => c.number)).toEqual(DEMO_INVENTORY.items.map((_, i) => DEMO_INVENTORY.items.length + i + 1));
   });
 });

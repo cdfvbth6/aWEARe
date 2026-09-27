@@ -14,6 +14,9 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → (FLIP) → ANAL
   every photo's garments as text; a place then names its photo ("αριστερά της πρώτης φωτογραφίας").
 - The back of the clothes is off for now (`BACK_SIDE = false` in `flow.ts`): the front alone is analysed and
   nothing is said about the back. The FLIP code and its tests stay, to turn it on again.
+- Filming a photo again (`rescan`), whoever asked ("όχι" to the list, "από την αρχή", a failed analysis, no clothes
+  seen): nothing of the attempt is kept, in memory or on the screen; each new filming of the front starts with no
+  glances. The screen shows only what the current filming sees, then only that photo's garments until the outfit.
 - For the pitch the analysis gets only the sharp shot (`SCAN_MEMORY = false`): not the garments named from live
   glances nor the frames taken while the phone moved, so nothing else in the room is counted. No frame problem is
   said after the list: the framing was guided before the shot, and the api checked the garments.
