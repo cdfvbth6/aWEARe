@@ -43,7 +43,8 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → (FLIP) → ANAL
   answer starts with a fixed phrase where it can ("Εντάξει.", a failure and its retry line as two files), the
   first sentence of the rest goes alone so it plays soonest, a tick plays while one is made, and a failed one is
   asked once more. Only one not ready within `VOICE_WAIT_MS`, or failed twice, is said by the browser's voice
-  (`tts.ts`), never silence. Run `gen:voice` again after changing a fixed phrase; until then it is asked live.
+  (`tts.ts`), never silence. When the browser has no voice for the language (a computer without Greek reads Greek
+  with an English voice), Gemini's is waited for up to `VOICE_WAIT_NO_FALLBACK_MS` and asked once more first. Run `gen:voice` again after changing a fixed phrase; until then it is asked live.
 - Short: every sentence as short as it can be and still tell a blind user what to do (the demo is 2.5 minutes).
 - Noisy rooms (`stt.ts`): Chrome waits for silence to end a recognition, so we end it ourselves once the words
   stop changing for `SETTLE_MS` or after `LISTEN_MAX_MS`, keeping what was heard. Words heard are never thrown

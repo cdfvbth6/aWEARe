@@ -10,6 +10,12 @@ import { IDLE_MAX_WAIT_MS, type Speaker } from './tts';
 
 /** How long an utterance may keep the user waiting (ticking) before the browser's voice says it. [PROVISIONAL] */
 export const VOICE_WAIT_MS = 10000;
+/**
+ * The same when the browser has no voice for the language (a computer without Greek reads Greek with an English
+ * voice, which the user does not understand): Gemini's voice is waited for longer, and asked once more. A Greek
+ * sentence takes Gemini 4 to 6 s. [PROVISIONAL]
+ */
+export const VOICE_WAIT_NO_FALLBACK_MS = 20000;
 /** While waiting for Gemini's voice, a tick this often: never silent for more than 2 s. */
 export const WAIT_TICK_MS = 1500;
 /** A failed utterance is asked for once more after this: the speech model's rate limit is per minute. */
@@ -73,7 +79,11 @@ export function createVoice(
     playing = true;
     const mine = generation;
     const tick = setInterval(() => mine === generation && waiting(), WAIT_TICK_MS);
-    const url = await Promise.race([line.audio, new Promise<null>((resolve) => setTimeout(() => resolve(null), VOICE_WAIT_MS))]);
+    const noFallback = fallback.hasVoice?.() === false;
+    const wait = noFallback ? VOICE_WAIT_NO_FALLBACK_MS : VOICE_WAIT_MS;
+    let url = await Promise.race([line.audio, new Promise<null>((resolve) => setTimeout(() => resolve(null), wait))]);
+    // No voice of its own to fall back on: one more try at Gemini's before the wrong accent.
+    if (url === null && noFallback && mine === generation) url = await load(line.text);
     clearInterval(tick);
     if (mine !== generation) return;
     if (url && (await play(url, mine))) return;

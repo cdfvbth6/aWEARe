@@ -88,8 +88,9 @@ empty list.
   garment's own print, pattern, logo, embroidery, a sewn patch or a label; seams, pockets, hems, folds and
   creases and the shadows they cast; the shadow of the phone or of a hand; glare, a pale or shiny patch that
   moves or disappears between frames; the fabric's own texture (heathered or slubby yarn, the weave or knit,
-  faded denim, pilling); a hair, lint or a thread lying on it; the surface under the garment. Score what you
-  cannot tell apart from these below 0.5: the person hears every stain you report and cannot check it. When
+  faded denim, pilling); a hair, lint or a thread lying on it; the surface under the garment. A real stain,
+  small or faint, is still a stain: score it 0.5 or more; below 0.5 only a mark that looks as much like one of
+  these as like a stain. When
   above 0, also give stain_location in two to four words (for example the right sleeve), stain_kind in a word
   or two (for example coffee) and always a cleaning_tip for that kind of stain on that fabric, at most ten
   words; leave cleaning_tip empty when the score is 0.

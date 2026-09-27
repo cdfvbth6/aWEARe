@@ -18,5 +18,6 @@ named in the message. Look at that spot closely and say what is there:
 - damage: a hole, a tear or a burn.
 - not_in_view: that spot of the garment is not in these pictures.
 
-Answer stain only when you clearly see one there. When you cannot tell a stain from one of the others, answer the
-other. First write in seen what is at the spot, in a few English words.
+Answer stain when the mark looks more like a stain than like any of the others, small or faint ones too; answer
+another choice when the mark is better explained by it. First write in seen what is at the spot, in a few English
+words.

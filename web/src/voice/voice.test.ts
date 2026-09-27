@@ -1,7 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { el } from '../i18n/el';
 import type { Speaker } from './tts';
-import { createVoice, fixedPhrases, PREPARE_AT_ONCE, RETRY_MS, VOICE_WAIT_MS, WAIT_TICK_MS, type Player } from './voice';
+import {
+  createVoice,
+  fixedPhrases,
+  PREPARE_AT_ONCE,
+  RETRY_MS,
+  VOICE_WAIT_MS,
+  VOICE_WAIT_NO_FALLBACK_MS,
+  WAIT_TICK_MS,
+  type Player,
+} from './voice';
 
 /** An <audio> element that records what it plays; `end()` finishes the current sound. */
 function fakePlayer() {
@@ -118,5 +127,24 @@ describe("Gemini's voice", () => {
     await settle();
     expect(played.slice(1)).toEqual(['/voice/el/abc.wav']);
     expect(synthesize).not.toHaveBeenCalled();
+  });
+
+  it('without a browser voice for the language, waits longer for Gemini instead of the wrong accent', async () => {
+    const browser = fakeBrowser();
+    browser.speaker.hasVoice = () => false; // a computer with no Greek voice
+    const pending: ((blob: Blob) => void)[] = [];
+    const voice = createVoice(
+      () => new Promise<Blob>((resolve) => pending.push(resolve)),
+      browser.speaker,
+      undefined,
+      fakePlayer().player,
+    );
+    voice.speak('Σε ποια πόλη πας;');
+    await vi.advanceTimersByTimeAsync(VOICE_WAIT_MS + 1);
+    expect(browser.said).toEqual([]); // still waiting for Gemini's voice
+    pending[0](new Blob(['x']));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(browser.said).toEqual([]);
+    expect(VOICE_WAIT_NO_FALLBACK_MS).toBeGreaterThan(VOICE_WAIT_MS);
   });
 });

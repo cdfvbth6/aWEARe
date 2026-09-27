@@ -3,8 +3,8 @@ one garment, taken from above with a phone. A grid of {grid} by {grid} numbered 
 to {cells}, row by row from the top left. Your answer guides their fingertip to the stain, and they cannot check
 it by eye.
 
-- cell: the number of the cell where the stain is; its middle when it spans several. Leave it empty when you
-  do not clearly see a stain in this photo: never guess, a wrong cell sends their hand to the wrong place. A
+- cell: the number of the cell where the stain is; its middle when it spans several, small or faint ones too.
+  Leave it empty when you see no stain in this photo: never guess, a wrong cell sends their hand astray. A
   stain is a mark soaked into the fabric, of another colour or sheen, with an irregular edge. Many things look
   like one and are not: the garment's print, pattern, logo, embroidery or a sewn patch; seams, folds and
   creases; the shadow of the phone or of the hand; glare; the fabric's own texture; a hair or lint.

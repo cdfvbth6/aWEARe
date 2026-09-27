@@ -27,7 +27,7 @@ from models import (
 # Raw score → spoken level. The only definition of these thresholds [PROVISIONAL]: tune them with eval.py. In the
 # first accuracy run (ml/eval_scenes) every stain seen scored 0.6 or more and every clean garment but one 0, so
 # "possible" from 0.5 loses none of them, and a hesitant score below it is no longer said as a stain.
-STAIN_POSSIBLE_FROM = 0.5
+STAIN_POSSIBLE_FROM = 0.4  # 0.5 missed faint real stains in the owner's test
 STAIN_LIKELY_FROM = 0.7
 # A mark of our on-device stain detector this sure, on the one garment lying in that zone which the model judged
 # unstained, sends that garment to the second look (ai/stain_check.py); only if it sees a stain there does it become

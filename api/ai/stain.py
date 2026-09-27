@@ -22,7 +22,7 @@ def locate_stain(request: StainRequest) -> StainSpot:
         prompt=(
             f"The garment: {garment.category.value}, {garment.color}. "
             f"The earlier photos pointed at a stain on its {side} ({seen}); they can be wrong. "
-            "Give its cell only if you clearly see it on this close-up."
+            "Give its cell if you see it on this close-up, small or faint ones too."
         ),
         output=StainSpot,
         effort=EFFORT,

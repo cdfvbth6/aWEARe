@@ -11,6 +11,8 @@ export type Speaker = {
   idle(): Promise<void>;
   /** Gets these ready to be said at once, later (Gemini's voice, `voice.ts`); nothing for the browser's voice. */
   prepare?(texts: string[]): void;
+  /** The browser has a voice for this language; without one it reads, say, Greek with an English voice. */
+  hasVoice?(): boolean;
 };
 
 // Chrome drops an utterance queued right after cancelling one that was playing; wait this long first.
@@ -21,7 +23,7 @@ export const IDLE_MAX_WAIT_MS = 15_000;
 
 export function createSpeaker(lang: string): Speaker {
   const synth = typeof window !== 'undefined' ? window.speechSynthesis : undefined;
-  if (!synth) return { speak() {}, cancel() {}, setRate() {}, idle: () => Promise.resolve() };
+  if (!synth) return { speak() {}, cancel() {}, setRate() {}, idle: () => Promise.resolve(), hasVoice: () => false };
 
   // Chrome can garbage-collect an utterance mid-speech unless something holds a reference.
   const alive = new Set<SpeechSynthesisUtterance>();
@@ -62,6 +64,10 @@ export function createSpeaker(lang: string): Speaker {
     },
     setRate(next) {
       rate = next;
+    },
+    hasVoice() {
+      pickVoice();
+      return voice !== undefined;
     },
     idle() {
       const until = Date.now() + IDLE_MAX_WAIT_MS;

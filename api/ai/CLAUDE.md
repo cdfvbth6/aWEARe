@@ -31,7 +31,8 @@
   looked at again on its own: the garment's column of two frames of its side (a crop, so details are bigger),
   low effort, one neutral question that names what is mistaken for a stain (`prompts/stain_check.md`: print,
   fold or shadow, glare, texture, lint, damage, nothing). Only a `stain` verdict keeps it; a look-alike drops it,
-  and a failed look or `not_in_view` keeps what the analysis said. The analysis leaves `stain_check.MIN_S` of
+  and a mark that looks more like a stain than like any look-alike is a stain, small or faint too (asking for a
+  clear stain missed real faint ones in the owner's test). A failed look or `not_in_view` keeps what the analysis said. The analysis leaves `stain_check.MIN_S` of
   its deadline for it; it runs in parallel, one call per stain, only when there is a stain or a mark.
 - The phone's own stain detector (MediaPipe) is extra protection, never the judge, and never in the analysis
   prompt (a suggested stain is too easily "seen"): a mark at `STAIN_MARK_SURE_FROM` or more on the only garment in
