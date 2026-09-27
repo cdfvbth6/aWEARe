@@ -44,8 +44,7 @@
 - Enums stay English and are translated in `web/src/i18n/`. Free-text fields come back in the request's
   `lang`, e.g. "σκούρο μπλε", never "navy blue".
 - The backend numbers garments with `assign_ids()` in reading order; ids from the model are ignored.
-- `Garment.condition`: codes (`wrinkled`, `inside_out`), only what is clearly visible. Said with the list, with
-  the outfit (the web's `outfitNote`) and in LOCATE.
+- `Garment.condition`: codes (`wrinkled`, `inside_out`), only what is clearly visible. Said with the list.
 - `Garment.damage`: a hole, tear or broken part the model clearly sees, what and where in the request's `lang`
   ("τρύπα στη φτέρνα"); null when none is visible. Said in the list with "better not wear it"; the stylist
   never proposes such a garment when another can take its place (`ai/stylist.py`).

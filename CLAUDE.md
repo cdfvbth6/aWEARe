@@ -282,3 +282,6 @@ updated if shapes changed.
   outfit names each garment's photo ("Πάρε το τζιν από την πρώτη φωτογραφία, αριστερά."); the pitch's layout is
   asked again once, then the top and the bottom of the answer are kept instead of refusing the photo. [PROVISIONAL]
 - 2026-09-27: places are only left or right (by `from_left`, else the column), never up or down, at the owner's request.
+- 2026-09-27: stains are pointed at the end, after the outfit, at the owner's request: every stain of both photos,
+  one at a time, the fingertip guided onto it, then the washing. Nothing else is walked to after the outfit
+  (no creases, no "remove the stain first" note). Replaces "the stains of each photo right after its list". [PROVISIONAL]

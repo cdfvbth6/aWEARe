@@ -343,15 +343,6 @@ export const en: Messages = {
   callUnsupported: 'This browser cannot send the link. Press and hold and say "no" to go on.',
   callJoining: 'Opening the call. Hold the phone above the clothes.',
   allDone: 'Have a great day!',
-  outfitNote: (item, laidOut) => {
-    const said = flaws(item);
-    if (!said.length) return null;
-    // With nothing to take its place: what to do before wearing it.
-    const todo = [item.stain.level !== 'none' && 'remove the stain', item.condition.includes('wrinkled') && 'iron it'];
-    const advice = todo.filter((t): t is string => Boolean(t));
-    const before = advice.length ? ` ${capitalize(joinList(advice, 'and'))} before you wear it.` : '';
-    return `Note, the ${noun(item).bare} ${place(item, laidOut)}: ${joinList(said, 'and')}.${before}`;
-  },
   noOutfit: 'No outfit found. Tap again.',
   failures: {
     bad_request: 'That did not work this time.',

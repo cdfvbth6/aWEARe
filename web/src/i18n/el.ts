@@ -394,17 +394,6 @@ export const el: Messages = {
   callUnsupported: 'Αυτός ο browser δεν μπορεί να στείλει τον σύνδεσμο. Κράτα πατημένο και πες «όχι» για να συνεχίσουμε.',
   callJoining: 'Ανοίγω την κλήση. Κράτα το κινητό πάνω από τα ρούχα.',
   allDone: 'Καλή σου μέρα!',
-  outfitNote: (item, laidOut) => {
-    const said = flaws(item);
-    if (!said.length) return null;
-    // "στο πουκάμισο δεξιά: έχει λεκέ", impersonal, so it reads right for "στα παπούτσια" too. With nothing to take
-    // its place, what to do before wearing it, with the garment's own pronoun ("σιδέρωσέ τα").
-    const it = noun(item).it;
-    const todo = [item.stain.level !== 'none' && 'καθάρισε τον λεκέ', item.condition.includes('wrinkled') && `σιδέρωσέ ${it}`];
-    const advice = todo.filter((t): t is string => Boolean(t));
-    const before = advice.length ? ` ${capitalize(joinList(advice, 'και'))} πριν ${it} φορέσεις.` : '';
-    return `Προσοχή, ${noun(item).at} ${place(item, laidOut)}: ${joinList(said, 'και')}.${before}`;
-  },
   noOutfit: 'Δεν βρήκα σύνολο. Πάτα ξανά.',
   failures: {
     bad_request: 'Δεν τα κατάφερα αυτή τη φορά.',

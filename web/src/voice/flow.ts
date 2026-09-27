@@ -33,7 +33,6 @@ export type FlowState = {
   place: string | null;
   inventory: Inventory | null;
   recommendation: Recommendation | null;
-  locateIndex: number;
   /** What "επανάλαβε" repeats. */
   lastSpoken: string[];
   /** Request id the current ANALYZING/RECOMMEND phase waits for; stale results are dropped. */
@@ -111,7 +110,7 @@ export type StainState = {
   kind: string | null;
   tip: string | null;
   returnTo: Phase;
-  /** Part of the walk right after a photo's list: its next stain follows, then more clothes or the outfit. */
+  /** Part of the walk after the outfit: the next stain follows, then the washing or the end of the day. */
   walk: boolean;
 };
 
@@ -246,7 +245,6 @@ export function initialState(
     place: null,
     inventory: null,
     recommendation: null,
-    locateIndex: -1,
     lastSpoken: [],
     pendingRequest: null,
     seq: keep.seq,
@@ -371,38 +369,6 @@ function showGarment(state: FlowState, item: Garment, extra: string[], ...before
   return { state: after, effects: [...effects, guideTo(state, item)] };
 }
 
-function nextItem(state: FlowState, ...before: Effect[]): Transition {
-  return walkAt(state, state.locateIndex + 1, [], ...before);
-}
-
-/** Something to do before wearing it: a stain, creases, inside out. A garment that needs nothing is not walked to. */
-const needsAction = (item: Garment) => item.stain.level !== 'none' || item.condition.length > 0;
-
-/** The garments of the outfit the walk after it goes to, one tap each: only the ones that need something. */
-const walkItems = (state: FlowState): Garment[] => outfitItems(state).filter(needsAction);
-
-/**
- * LOCATE: walk garment `index` (where it is, what it needs, the hand guided to it), after `lead` (the outfit, the
- * first time); past the last one, the washing of the garments with a stain, or with none the end of the day.
- */
-function walkAt(state: FlowState, index: number, lead: string[], ...before: Effect[]): Transition {
-  const s = strings(state.lang);
-  const items = walkItems(state);
-  if (index >= items.length) {
-    const dressed = { ...state, guiding: false };
-    if (!stainedItems(state).length) return finish(dressed, [...lead, s.allDone], ...before);
-    return startCare(dressed, s.careAfterOutfit, ...before, ...(lead.length ? [{ type: 'speak', texts: lead } as Effect] : []));
-  }
-  const item = items[index];
-  const laidOut = state.inventory?.items ?? [];
-  const note = s.outfitNote(item, laidOut) ?? s.locateItem(item, laidOut);
-  // The last one is said and the day goes on: no "next" when nothing else needs anything.
-  if (index === items.length - 1) return walkAt(state, index + 1, [...lead, note], ...before);
-  const next: FlowState = { ...state, phase: 'LOCATE', locateIndex: index, guiding: true, current: item.id };
-  const { state: after, effects } = prompt(next, [...lead, note], ...before);
-  return { state: after, effects: [...effects, guideTo(state, item)] };
-}
-
 function askRecommendation(state: FlowState, ...before: Effect[]): Transition {
   const s = strings(state.lang);
   if (!state.inventory) return prompt({ ...state, phase: 'CAPTURE' }, [s.captureInstructions], ...before);
@@ -468,27 +434,24 @@ const stainedItems = (state: FlowState): Garment[] =>
   state.inventory?.items.filter((item) => item.stain.level !== 'none') ?? [];
 
 /**
- * The next stain to point at right after a photo's list: possible and likely alike, since the model saw one either
- * way (only the words differ: "πιθανός λεκές"). Our detector never decides this: it only helped the model.
+ * After the outfit, the end of the day: every stain of the session, possible or likely alike (the model saw one
+ * either way), one at a time: where it is, the hand to the garment, then the fingertip onto the stain. Then the
+ * washing of those garments, or with no stain the end of the day. Only stains: creases and the rest are warnings.
  */
-const firstStain = (items: readonly Garment[]): Garment | undefined => items.find((item) => item.stain.level !== 'none');
-
-/** This photo's garments. */
-const thisPhoto = (state: FlowState): Garment[] =>
-  state.inventory?.items.filter((item) => (item.photo ?? 1) === state.photo) ?? [];
-
-/**
- * "ναι" to a photo's list: first its stains, possible or likely, one by one (said where each is, then the fingertip guided onto it),
- * then more clothes or the outfit (`afterList`). A stain already pointed at is not pointed at again.
- */
-function stainWalk(state: FlowState, ...before: Effect[]): Transition {
-  const next = firstStain(thisPhoto(state).filter((item) => !state.stainsShown.includes(item.id)));
-  if (!next) return afterList(state, ...before);
-  const shown: FlowState = { ...state, stainsShown: [...state.stainsShown, next.id] };
-  return pointAt(shown, next, { returnTo: 'CONFIRM', walk: true, laidOut: thisPhoto(state) }, ...before);
+function stainWalk(state: FlowState, lead: string[], ...before: Effect[]): Transition {
+  const s = strings(state.lang);
+  const stained = stainedItems(state);
+  const next = stained.find((item) => !state.stainsShown.includes(item.id));
+  if (next) {
+    const shown: FlowState = { ...state, stainsShown: [...state.stainsShown, next.id] };
+    return pointAt(shown, next, { returnTo: 'LOCATE', walk: true, laidOut: state.inventory?.items ?? [], lead }, ...before);
+  }
+  const dressed: FlowState = { ...state, phase: 'LOCATE', guiding: false };
+  if (!stained.length) return finish(dressed, [...lead, s.allDone], ...before);
+  return startCare(dressed, s.careAfterOutfit, ...before, ...(lead.length ? [{ type: 'speak', texts: lead } as Effect] : []));
 }
 
-/** After a photo's list and its stains: "Έχεις κι άλλα ρούχα;" (up to MAX_PHOTOS), else the outfit. */
+/** After a photo's list: "Έχεις κι άλλα ρούχα;" (up to MAX_PHOTOS), else the outfit. */
 function afterList(state: FlowState, ...before: Effect[]): Transition {
   const s = strings(state.lang);
   if (state.photo < MAX_PHOTOS && !state.noMore) return prompt({ ...state, phase: 'ASK_MORE' }, [s.askMore], ...before);
@@ -523,7 +486,7 @@ function startStain(state: FlowState, returnTo: Phase = state.stain?.returnTo ??
 function pointAt(
   state: FlowState,
   garment: Garment,
-  { returnTo, walk, laidOut }: { returnTo: Phase; walk: boolean; laidOut: readonly Garment[] },
+  { returnTo, walk, laidOut, lead = [] }: { returnTo: Phase; walk: boolean; laidOut: readonly Garment[]; lead?: string[] },
   ...before: Effect[]
 ): Transition {
   const s = strings(state.lang);
@@ -534,7 +497,7 @@ function pointAt(
     guiding: true,
     stain: { garment, step: 'toGarment', kind: null, tip: null, returnTo, walk },
   };
-  const { state: after, effects } = prompt(next, [s.stainIntro(garment, laidOut)], ...before);
+  const { state: after, effects } = prompt(next, [...lead, s.stainIntro(garment, laidOut)], ...before);
   return { state: after, effects: [...effects, guideTo(state, garment)] };
 }
 
@@ -570,8 +533,8 @@ function onStainTap(state: FlowState, stain: StainState): Transition {
 
 function leaveStain(state: FlowState, stain: StainState, ...before: Effect[]): Transition {
   const left: FlowState = { ...state, phase: stain.returnTo, guiding: false, stain: null };
-  // After a photo's list: its next stain, then more clothes or the outfit.
-  if (stain.walk) return stainWalk(left, ...before);
+  // After the outfit: the next stain, then the washing or the end of the day.
+  if (stain.walk) return stainWalk(left, [], ...before);
   return resume(left, ...before);
 }
 
@@ -583,7 +546,6 @@ function resume(state: FlowState, ...before: Effect[]): Transition {
   const s = strings(state.lang);
   const care = state.care;
   if (state.phase === 'CARE' && care?.step === 'item' && care.plan) return careItem(state, care.plan, care.index, ...before);
-  if (state.phase === 'LOCATE' && state.locateIndex >= 0) return walkAt(state, state.locateIndex, [], ...before);
   const current = state.inventory?.items.find((item) => item.id === state.current);
   if (current) return showGarment(state, current, [], ...before);
   return prompt(state, [s.help[state.phase]], ...before);
@@ -602,8 +564,6 @@ function goToGarment(state: FlowState, n: number): Transition {
   const careIndex = plan?.garments.findIndex((care) => care.id === item.id) ?? -1;
   if (state.phase === 'CARE' && plan && careIndex >= 0) return careItem(state, plan, careIndex);
   if (state.phase === 'LOCATE') {
-    const walkIndex = walkItems(state).findIndex((walked) => walked.id === item.id);
-    if (walkIndex >= 0) return walkAt(state, walkIndex, []);
     const inOutfit = outfitItems(state).some((outfit) => outfit.id === item.id);
     return showGarment(state, item, inOutfit ? [] : [s.notInOutfit]);
   }
@@ -737,7 +697,7 @@ function onTap(state: FlowState): Transition {
     case 'RECOMMEND':
       return note(state, [s.stillWorking], STOP_SPEECH);
     case 'LOCATE':
-      return nextItem(state, STOP_SPEECH);
+      return stainWalk(state, [], STOP_SPEECH);
     case 'STAIN':
       return state.stain ? onStainTap(state, state.stain) : stay(state, STOP_SPEECH);
     case 'CARE':
@@ -815,7 +775,7 @@ function onHeard(state: FlowState, alternatives: string[]): Transition {
       return note({ ...state, rate }, [confirm, ...state.lastSpoken], { type: 'setRate', rate });
     }
     case 'yes':
-      if (state.phase === 'CONFIRM') return stainWalk(state); // this photo's stains, then more clothes or the outfit
+      if (state.phase === 'CONFIRM') return afterList(state); // more clothes or the outfit; stains after the outfit
       if (state.phase === 'ASK_MORE') return captureMore(state);
       return askRecommendation(state);
     case 'call':
@@ -843,7 +803,8 @@ function onHeard(state: FlowState, alternatives: string[]): Transition {
     }
     case 'next':
       if (state.phase === 'CARE' && state.care) return onCareTap(state, state.care);
-      return nextItem(state);
+      if (state.phase === 'LOCATE') return stainWalk(state, []);
+      return note(state, [s.help[state.phase]]);
     case 'shoot':
       return state.phase === 'LABEL' ? closeUp(state) : capture(state);
     case 'label':
@@ -962,13 +923,12 @@ function restartStep(state: FlowState): Transition {
     case 'STAIN': {
       const stain = state.stain;
       if (!stain) return askRecommendation(quiet, STOP_SPEECH);
-      const laidOut = stain.walk ? thisPhoto(state) : (state.inventory?.items ?? []);
-      return pointAt(quiet, stain.garment, { returnTo: stain.returnTo, walk: stain.walk, laidOut }, STOP_SPEECH);
+      return pointAt(quiet, stain.garment, { returnTo: stain.returnTo, walk: stain.walk, laidOut: state.inventory?.items ?? [] }, STOP_SPEECH);
     }
     case 'RECOMMEND':
       return askRecommendation(quiet, STOP_SPEECH);
     case 'LOCATE':
-      return walkAt(quiet, 0, [], STOP_SPEECH);
+      return stainWalk({ ...quiet, stainsShown: [] }, [], STOP_SPEECH);
     case 'CARE':
       return state.care?.plan
         ? careItem(quiet, state.care.plan, 0, STOP_SPEECH)
@@ -1047,14 +1007,12 @@ function onAnalyzed(state: FlowState, analysed: Inventory): Transition {
   const seen = inventory.items
     .slice(0, MAX_SEEN)
     .map((item, i) => ({ number: i + 1, category: item.category, name: item.name, color: item.color }));
-  const first = firstStain(fresh);
-  const ready: Effect[] = first ? [{ type: 'prepare', texts: [s.stainIntro(first, fresh), s.stainCloseup(first)] }] : [];
-  return prompt({ ...next, phase: 'CONFIRM', inventory, seen }, texts, earcon('done'), ...ready);
+  return prompt({ ...next, phase: 'CONFIRM', inventory, seen }, texts, earcon('done'));
 }
 
 function onRecommended(state: FlowState, recommendation: Recommendation): Transition {
   const s = strings(state.lang);
-  const next: FlowState = { ...state, pendingRequest: null, recommendation, locateIndex: -1 };
+  const next: FlowState = { ...state, pendingRequest: null, recommendation };
   // Ids are validated server-side too (golden rule 6); unknown ids are dropped here.
   const items = outfitItems(next);
   // No outfit: the rationale says why (all for home, all damaged), then a general idea of what would suit.
@@ -1073,10 +1031,10 @@ function onRecommended(state: FlowState, recommendation: Recommendation): Transi
   const validated = { ...recommendation, outfit: items.map((item) => item.id) };
   // Out of RECOMMEND first: what follows (the washing, the end) must not take the app for still busy.
   const located: FlowState = { ...next, phase: 'LOCATE', recommendation: validated };
-  // Then only the garments that need something, one tap each (their flaw and what to do), or the end of the day.
-  const walk = walkItems(located);
-  const ready: Effect = { type: 'prepare', texts: walk.slice(1).map((item) => s.outfitNote(item, laidOut) ?? '') };
-  return walkAt(located, 0, lead, earcon('done'), ready);
+  // Then the stains, the fingertip guided onto each, or the end of the day.
+  const first = stainedItems(located)[0];
+  const ready: Effect[] = first ? [{ type: 'prepare', texts: [s.stainCloseup(first)] }] : [];
+  return stainWalk(located, lead, earcon('done'), ...ready);
 }
 
 export function transition(state: FlowState, event: FlowEvent): Transition {

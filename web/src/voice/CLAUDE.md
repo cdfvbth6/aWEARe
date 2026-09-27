@@ -1,11 +1,13 @@
 # Voice & UX (A)
 
 ## App flow (`flow.ts`: pure transition function; `useVoiceFlow.ts` runs its effects)
-IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → (FLIP) → ANALYZING → CONFIRM → (STAIN) → ASK_MORE →
-(CAPTURE … CONFIRM → (STAIN) of the next photo) → RECOMMEND → LOCATE → CARE → DONE
-- Stains right after each photo's list (`stainWalk`): "ναι" to the list points at each stain of that photo in
-  turn, possible or likely alike (only the words differ; the MediaPipe detector never decides, it only helps) (said where it is, then the fingertip guided onto it), each once a session (`stainsShown`); then
-  "Έχεις κι άλλα ρούχα;" or the outfit (`afterList`). "όχι" or "σταμάτα" skips a stain and the walk goes on.
+IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → (FLIP) → ANALYZING → CONFIRM → ASK_MORE →
+(CAPTURE … CONFIRM of the next photo) → RECOMMEND → (STAIN of each stain) → CARE → DONE
+- Stains at the end, after the outfit (`stainWalk`, at the owner's request): every stain of the session, of both
+  photos, possible or likely alike (only the words differ; the MediaPipe detector never decides, it only helps),
+  one at a time: said where it is, then the fingertip guided onto it, each once (`stainsShown`); then the washing
+  of those garments, or with none "Καλή σου μέρα!". Only stains: creases and the rest are never walked to.
+  "όχι" or "σταμάτα" skips a stain and the walk goes on.
 - More clothes, a photo at a time (`MAX_PHOTOS`, 2): after "ναι" to a list, ASK_MORE "Έχεις κι άλλα ρούχα;". "ναι"
   keeps this photo's garments (`earlier`) and films the next ones with an empty scan memory, so the camera and the
   analysis never take the new clothes for the old; each photo is analysed on its own (the model never sees all the
@@ -74,33 +76,26 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → (FLIP) → ANAL
   "το τρίτο" is still understood. Never a hedge such as "μάλλον" on a garment: the fast model names a kind only
   when it can tell, else "ρούχο" and its colour ("ρούχο λευκό με μπλε ρίγες") until the analysis names it. A garment of kind "other" is
   said by the name the model gave it ("γυαλιά ηλίου"). The outfit says what to pick and where: "Διάλεξε το
-  πουλόβερ αριστερά, το τζιν στο κέντρο και τα παπούτσια δεξιά.", then each chosen garment's flaw
-  (`outfitNote`: "Προσοχή, στο πουκάμισο δεξιά: ίσως θέλει σιδέρωμα. Σιδέρωσέ το πριν το φορέσεις.", said only
-  when no other garment could take its place; a damaged one is never in the outfit), and the hand guidance
-  starts from its first garment and names each one again when the fingertip reaches it. "λίστα" reads them
-  one by one again; "ρούχο τρία", "το τρίτο", "νούμερο τρία" or "3ο" goes to that garment (in LOCATE and CARE the walk carries on from it). A bare cardinal is not a
+  πουλόβερ αριστερά, το τζιν στο κέντρο και τα παπούτσια δεξιά." (a damaged one is never in the outfit). "λίστα"
+  reads them one by one again; "ρούχο τρία", "το τρίτο", "νούμερο τρία" or "3ο" goes to that garment, with the
+  hand guided to it (in CARE the walk carries on from it). A bare cardinal is not a
   number ("βρες ένα τζιν"). The session remembers the garment the user is on (`current`): "πού ήμασταν"
   and the end of a detour (STAIN) go back to it. Wiped with the session, like everything else.
 - The outfit (`onRecommended`): a fixed opening ("Βρήκα τι να φορέσεις.", from a file, so the voice starts at
   once) and the day's weather in words by `weatherBand`: with the city's name when the user named one and it was
   found ("Θεσσαλονίκη: σήμερα κάνει ζέστη."), else the api's weather nearby, said with no name ("Σήμερα κάνει
-  κρύο.", a file); then the outfit and the day's warnings.
-- LOCATE, the walk after the outfit (`walkAt`): only the garments of the outfit that need something (a stain,
-  creases, inside out: `needsAction`), right after the outfit with no tap, each with its flaw and what to do
-  (`outfitNote`: "Προσοχή, στο πουκάμισο δεξιά: ίσως θέλει σιδέρωμα. Σιδέρωσέ το πριν το φορέσεις."). A garment
-  that needs nothing is not walked to; with none, the washing (stains) or straight to "Καλή σου μέρα!". The last
-  one is said and the day goes on at once: a "next" only when another garment still needs something.
-  Each item also starts hand guidance (after the speech ends): directions until "Εκεί είναι", which
-  ends it. The guidance finds the garment by its number wherever it is in the frame now; when it is out of
+  κρύο.", a file); then the outfit, the day's warnings, and at once the first stain (see above).
+- Hand guidance to a garment (a number, a stain's garment, the washing): starts after the speech ends,
+  directions until "Εκεί είναι", which ends it. The guidance finds the garment by its number wherever it is in the frame now; when it is out of
   view it says "κούνα αργά το κινητό", then "Το βλέπω" once it is back. Guidance is extra help: if it cannot start, the spoken location still stands.
-- CARE, after the last item of LOCATE, or on "πλύσιμο" at any step with an inventory, only for the garments
+- CARE, after the last stain, or on "πλύσιμο" at any step with an inventory, only for the garments
   with a stain (possible or likely; the rest need no washing today): `/api/care`, then "the care label has
   the last word" once, and each of them one at a time: where it is (hand guidance to its zone), temperature,
   detergent, colour group and ironing; how to treat the stain, whether to rub it, and "βρες τον λεκέ" to
   point at it (STAIN comes back to CARE). After the last garment the loads, and "never whites with darks or
-  colours" when both are there. A tap moves on; "τέλος" stops. With no stain seen, LOCATE ends the day
+  colours" when both are there. A tap moves on; "τέλος" stops. With no stain seen, the outfit ends the day
   without it, and "πλύσιμο" says so.
-- STAIN, right after each photo's list for its stains (see above), and on "βρες τον λεκέ" whenever there is
+- STAIN, after the outfit for every stain (see above), and on "βρες τον λεκέ" whenever there is
   an inventory (not while the backend works): hand guidance to
   the stained garment's zone (a tap skips it), "κράτα το κινητό… και πάτα", a tap takes the close-up
   (`camera/stain.ts`), "Ψάχνω τον λεκέ…" with working ticks, then directions and a quickening `near`
@@ -116,8 +111,8 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → (FLIP) → ANAL
   the last words said, for "επανάληψη", until the next tap.
 - "από την αρχή" / "restart" (`restartStep`), in any step: that step from its beginning, keeping nothing it made.
   In the clothes of a photo (filming, the list, "έχεις κι άλλα;") the photo is filmed again with no scan memory,
-  the earlier photos kept; a stain search starts again at its garment; the walk and the washing from their first
-  garment; a question is asked again. "ξανά" alone is still "επανάληψη".
+  the earlier photos kept; a stain search starts again at its garment; the washing from its first garment; a
+  question is asked again. "ξανά" alone is still "επανάληψη".
 - Commands in every state: "επανάλαβε", "βοήθεια", "τέλος", "θέλω άνθρωπο", "λίστα", "πού ήμασταν",
   "πιο αργά", "πιο γρήγορα" (rate in `rate.ts`), "σταμάτα" (silence; stops filming too), "βρες …" /
   "πού είναι …" (`search.ts`, matched in the app once the clothes were seen), "ετικέτα", "πλύσιμο".
