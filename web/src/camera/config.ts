@@ -106,8 +106,10 @@ export const HAND_MIN_CONFIDENCE = 0.3;
 /** A fingertip missed for a moment (a hand turning) is taken where it last was for this long, not "no hand". */
 export const HAND_HOLD_MS = 700;
 export const NO_HAND_REPEAT_MS = 6000;
-/** The fingertip must rest on the garment's zone this long to count as found. */
-export const FOUND_HOLD_MS = 600;
+/** The fingertip or the palm must rest on the target this long to count as found. [PROVISIONAL] */
+export const FOUND_HOLD_MS = 400;
+/** A hand that leaves the target for no longer than this (a tremor, a missed frame) still counts as resting there. */
+export const FOUND_GRACE_MS = 400;
 /** Without a hand on the garment by then, the camera turns off; the spoken location still stands. */
 export const GUIDE_TIMEOUT_MS = 60_000;
 /**
@@ -123,8 +125,13 @@ export const LOST_AFTER_VIEWS = 2;
 export const STAIN_GRID = 5;
 /** The stain close-up, one frame with the grid: MAX_CLOSEUP_B64_CHARS in api/models.py (an api test checks). */
 export const CLOSEUP_MAX_B64_CHARS = 1_500_000;
+/**
+ * The hand is guided to a zone around the stain, this share of the frame wide and high and centred on the model's
+ * cell (two cells of the grid), not to the cell alone: a point was too small to find by touch. [PROVISIONAL]
+ */
+export const STAIN_ZONE_SHARE = 0.4;
 /** The phone moved away from where the stain was located: more tilt than this since the close-up. [PROVISIONAL] */
-export const STAIN_MOVED_TILT_DEG = 6;
+export const STAIN_MOVED_TILT_DEG = 10;
 /** How often "κράτα το κινητό σταθερό" at most. */
 export const STAIN_MOVED_REPEAT_MS = 4000;
 /** Proximity beep: every BEEP_FAR_MS when the fingertip is far, quickening to BEEP_NEAR_MS next to the stain. */
@@ -152,6 +159,4 @@ export const STAIN_TILE_SHARE = 0.6;
 export const STAIN_TILE_OVERLAP = 0.2;
 /** Two detections are one stain when this share of the smaller box lies inside the other (a stain cut by a tile edge). */
 export const STAIN_SAME_OVERLAP = 0.5;
-/** A detected stain is widened to at least this share of the frame, so a fingertip can rest on it. */
-export const STAIN_MIN_TARGET = 0.08;
 

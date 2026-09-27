@@ -1,21 +1,19 @@
 // Stain pointing (Roadmap Step 2, priority). The phone is held a hand's width above the stained garment, and
 // one camera session does it all, so the frame the stain was found on is the frame the fingertip is guided on:
 // 1. the guided scan waits for a steady, well lit view and takes one sharp close-up with a numbered grid on
-//    it; the model answers the grid cell with the stain (a code, never coordinates), its kind and a tip, and
-//    our own detector (stainDetector.ts), on the device meanwhile, only makes the target finer when it found the
-//    stain in or next to that cell: alone it is too often fooled to send a hand anywhere;
-// 2. MediaPipe follows the fingertip to that cell, with directions and a quickening beep, on the device;
+//    it; the model answers the grid cell with the stain (a code, never coordinates), its kind and a tip;
+// 2. MediaPipe follows the hand to a zone around that cell (`stainZone`, bigger than the cell, at the owner's
+//    request: a point was too hard to find by touch), with directions and a quickening beep, on the device;
 // 3. found: the caller speaks the tip. The motion sensors watch that the phone stays where it was.
 import type { StainSpot } from '../api/client';
 import type { StainOptions } from '../voice/deps';
 import type { StainOutcome } from '../voice/types';
 import { startCamera } from './camera';
 import { CLOSEUP_MAX_B64_CHARS, STAIN_MOVED_REPEAT_MS, STAIN_MOVED_TILT_DEG } from './config';
-import { cellRect, drawGrid, type Rect } from './grid';
+import { drawGrid, stainZone } from './grid';
 import { followFingertip, loadLandmarker } from './hand';
 import { shouldSpeak, type LastHint } from './hints';
 import { startMotion } from './motion';
-import { detectStains, loadStainDetector, nearCell, widen } from './stainDetector';
 import { scanOnce } from './scan';
 
 /** Sends the close-up (JPEG base64 with the grid drawn on it) and resolves with where the stain is. */
@@ -28,7 +26,6 @@ export async function pointStain(
 ): Promise<StainOutcome> {
   const landmarker = loadLandmarker(); // loads while the close-up is framed and located
   landmarker.catch(() => {}); // awaited below; a failure there is the one that counts
-  const detector = loadStainDetector(); // null without a model file: then only the model is asked
   if (signal.aborted) return 'aborted';
   const opened = await startCamera(document.createElement('video'));
   if (!opened.ok) return opened.reason;
@@ -54,16 +51,10 @@ export async function pointStain(
 
     const tiltAtShot = motion.read().tiltDeg;
     onLocating();
-    // The model decides; our detector looks at the video (the close-up without the grid) while it answers.
-    const asked = locate(shot.shot.framesB64[0]);
-    asked.catch(() => {}); // awaited below; a failure there is the one that counts
-    const own = await detector;
-    const found = own ? detectStains(own, camera.video) : [];
-    const spot = await asked;
+    const spot = await locate(shot.shot.framesB64[0]);
     if (signal.aborted) return 'aborted';
-    if (spot.cell === null) return 'not_found'; // the model sees no stain: a detection alone is never enough
-    const agreed = nearCell(found, spot.cell);
-    const target: Rect = agreed ? widen(agreed.rect) : cellRect(spot.cell); // finer than a cell when they agree
+    if (spot.cell === null) return 'not_found';
+    const target = stainZone(spot.cell);
     onLocated(spot);
 
     let lastMoved = -Infinity;

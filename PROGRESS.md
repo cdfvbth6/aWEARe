@@ -39,14 +39,15 @@ The whole flow, in the order the user meets it. Not yet ticked in the Roadmap un
   το πουλόβερ αριστερά, το τζιν στο κέντρο και τα παπούτσια δεξιά.", then each chosen garment's flaw. Then the
   day: today's weather, a layer for a cool evening, an umbrella for rain, and what the clothes cannot cover.
 - **After the outfit**: every stain of both photos, one at a time: where it is, the hand to the garment, then the
-  fingertip guided onto the stain (as "βρες τον λεκέ" below); then the washing, or with no stain "Καλή σου μέρα!".
+  hand guided onto a zone around the stain (as "βρες τον λεκέ" below); found, or a tap, "Εκεί είναι" and on by
+  itself: the washing said at once, then "Καλή σου μέρα!" (straight there with no stain).
 - **Commands from any step**: "επανάληψη" (heard even in a noisy room), "βοήθεια", "τέλος", "πιο αργά" / "πιο
   γρήγορα", "σταμάτα", "βρες …" / "πού είναι …", "ετικέτα", "πλύσιμο", "θέλω άνθρωπο"; vibration next to the
   earcons. A noisy recording goes on with what was heard.
 - **Care label**: "ετικέτα": close-up, washing temperature and care symbols spoken, back where it was said.
-- **Stain pointing**: "βρες τον λεκέ": hand to the garment, a close-up, Gemini names a cell of a 5 by 5 grid (our
-  MediaPipe detector only makes it finer when it agrees); then the fingertip is guided there with a quickening
-  beep, and the tip is spoken. No stain on the close-up: said so, and the day goes on.
+- **Stain pointing**: "βρες τον λεκέ": hand to the garment, a close-up, Gemini names a cell of a 5 by 5 grid; then
+  the hand is guided to a zone around it (the fingertip or the palm, a tremor forgiven) with a quickening beep, and
+  the tip is spoken; a tap while pointing counts as found. No stain on the close-up: said so, and the day goes on.
 - **Washing instructions**: after the outfit, or on "πλύσιμο", only for the garments with a stain: each load
   (colour group, temperature, detergent, garments), what stays out of the machine, stain advice, ironing.
 - **A person helps**: "θέλω άνθρωπο", or after the second miss (an "όχι" to the list, or no clothes seen):

@@ -1,8 +1,8 @@
-import type { HandLandmarker } from '@mediapipe/tasks-vision';
+import type { HandLandmarker, NormalizedLandmark } from '@mediapipe/tasks-vision';
 import { describe, expect, it, vi } from 'vitest';
 import type { LiveView, Zone } from '../api/client';
-import { BEEP_FAR_MS, BEEP_NEAR_MS, GUIDE_DETECT_INTERVAL_MS, LOST_AFTER_VIEWS } from './config';
-import { cellRect, type Rect } from './grid';
+import { BEEP_FAR_MS, BEEP_NEAR_MS, FOUND_HOLD_MS, GUIDE_DETECT_INTERVAL_MS, LOST_AFTER_VIEWS } from './config';
+import { cellRect, stainZone, type Rect } from './grid';
 import { beepInterval, followFingertip, guideHint, isLost, track, zoneRect, type Tracked } from './hand';
 
 describe('guideHint to a zone', () => {
@@ -38,6 +38,57 @@ describe('guideHint to a stain cell', () => {
     expect(guideHint({ x: 0.5, y: 0.3 }, cell8)).toBe('found');
     expect(guideHint({ x: 0.5, y: 0.1 }, cell8)).toBe('down');
     expect(guideHint({ x: 0.75, y: 0.3 }, cell8)).toBe('left');
+  });
+});
+
+describe('resting the hand on a stain', () => {
+  /** A hand with its index fingertip at `tip` and every palm point at `palm`. */
+  const hand = (tip: { x: number; y: number }, palm: { x: number; y: number }): NormalizedLandmark[] => {
+    const points = Array.from({ length: 21 }, () => ({ ...palm, z: 0, visibility: 1 }));
+    points[8] = { ...tip, z: 0, visibility: 1 };
+    return points;
+  };
+  const inside = hand({ x: 0.5, y: 0.5 }, { x: 0.5, y: 0.6 });
+  const outside = hand({ x: 0.95, y: 0.95 }, { x: 0.95, y: 0.95 });
+
+  /** Follows `frames` (one per detection, the last one repeated) for `ms` and says how it ended. */
+  async function follow(frames: NormalizedLandmark[][], ms: number) {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'setTimeout', 'clearTimeout', 'performance'] });
+    vi.stubGlobal('HTMLMediaElement', { HAVE_CURRENT_DATA: 2 });
+    let i = 0;
+    const landmarker = {
+      detectForVideo: () => ({ landmarks: [frames[Math.min(i++, frames.length - 1)]] }),
+    } as unknown as HandLandmarker;
+    const hints: string[] = [];
+    const controller = new AbortController();
+    let end = 'running';
+    void followFingertip({ readyState: 4 } as unknown as HTMLVideoElement, landmarker, stainZone(13), {
+      onHint: (h) => hints.push(h),
+      signal: controller.signal,
+    }).then((e) => (end = e));
+    await vi.advanceTimersByTimeAsync(ms);
+    controller.abort();
+    await vi.advanceTimersByTimeAsync(0);
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+    return { end, hints };
+  }
+
+  it('counts the palm resting on the zone, not only the fingertip', async () => {
+    const palmOnly = hand({ x: 0.95, y: 0.5 }, { x: 0.5, y: 0.5 });
+    expect((await follow([palmOnly], FOUND_HOLD_MS + 2 * GUIDE_DETECT_INTERVAL_MS)).end).toBe('found');
+  });
+
+  it('forgives a moment outside, as a hand trembles, with no direction spoken', async () => {
+    const { end, hints } = await follow([inside, inside, outside, inside], FOUND_HOLD_MS + 2 * GUIDE_DETECT_INTERVAL_MS);
+    expect(end).toBe('found');
+    expect(hints).toEqual(['found']);
+  });
+
+  it('is not found while the hand stays away', async () => {
+    const { end, hints } = await follow([outside], FOUND_HOLD_MS * 3);
+    expect(end).toBe('aborted');
+    expect(hints).not.toContain('found');
   });
 });
 

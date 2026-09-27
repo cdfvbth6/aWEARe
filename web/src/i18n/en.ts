@@ -294,7 +294,7 @@ export const en: Messages = {
   stainMoved: 'Keep the phone still.',
   stainTouched: (kind, tip) => `${kind ? `That is it, probably ${kind}.` : 'That is it.'}${tip ? ` ${tip}` : ''}`,
   stainNotFound: 'I see no stain there. Moving on.',
-  stainTimeout: 'I stopped. Tap to try again.',
+  stainTimeout: 'I stopped. Tap to go on.',
   stainError: 'That did not work. Tap again.',
   careAfterOutfit: 'Well done! Now, the washing.',
   careIntro: 'On to the washing…',

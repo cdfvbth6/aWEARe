@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { STAIN_GRID } from './config';
-import { cellRect, drawGrid } from './grid';
+import { STAIN_GRID, STAIN_ZONE_SHARE } from './config';
+import { cellRect, drawGrid, stainZone, widen } from './grid';
 
 describe('cellRect', () => {
   it('numbers cells row by row from the top left, as the prompt says', () => {
@@ -12,6 +12,25 @@ describe('cellRect', () => {
 
   it('also gives the 3 by 3 zones', () => {
     expect(cellRect(5, 3)).toMatchObject({ left: 1 / 3, top: 1 / 3 });
+  });
+});
+
+describe('the zone the hand is guided to for a stain', () => {
+  it('is a zone around the stain, not its cell alone, centred on it', () => {
+    const zone = stainZone(13); // the middle cell
+    expect(zone.right - zone.left).toBeCloseTo(STAIN_ZONE_SHARE);
+    expect(zone.bottom - zone.top).toBeCloseTo(STAIN_ZONE_SHARE);
+    expect((zone.left + zone.right) / 2).toBeCloseTo(0.5);
+  });
+
+  it('stays inside the frame for a stain in a corner', () => {
+    const corner = stainZone(1);
+    expect(corner.left).toBe(0);
+    expect(corner.top).toBe(0);
+    expect(corner.right).toBeCloseTo(STAIN_ZONE_SHARE);
+    const edge = widen({ left: 0.99, top: 0.5, right: 1, bottom: 0.51 }, 0.08);
+    expect(edge.right).toBe(1);
+    expect(edge.right - edge.left).toBeCloseTo(0.08);
   });
 });
 

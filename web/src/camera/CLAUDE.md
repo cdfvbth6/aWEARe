@@ -11,8 +11,11 @@
 - Stain pointing (`stain.ts`, Roadmap Step 2 priority): one camera session for the close-up and the
   pointing, so the frame the stain was found on is the frame the fingertip is guided on. `scanOnce` takes
   one sharp frame, `grid.ts` draws the numbered `STAIN_GRID` grid on it, `/api/stain` answers the cell,
-  and `followFingertip` (shared with LOCATE) guides to `cellRect(cell)`. The tilt is watched: a phone
-  that moved hears "κράτα το κινητό σταθερό".
+  and `followFingertip` (shared with LOCATE) guides the hand to `stainZone(cell)`: a zone of `STAIN_ZONE_SHARE`
+  of the frame around the cell, since a cell alone was too small to find by touch (the owner's test). The hand is
+  there when the index fingertip or the middle of the palm rests in it for `FOUND_HOLD_MS`, a moment outside
+  (`FOUND_GRACE_MS`, a tremor) forgiven. The tilt is watched: a phone that moved more than
+  `STAIN_MOVED_TILT_DEG` hears "κράτα το κινητό σταθερό".
 - Stain dataset page (`dev/stain.html`): a close-up of our own clothes, a box dragged around each stain,
   and three downloads (raw JPEG, the same with the grid, label JSON) for `api/tests/fixtures/stains/`.
 - Live view (`live.ts`, wired in `App.tsx`): a 640 px frame to `/api/live` every 2.5 s, never two at once.
@@ -44,19 +47,19 @@
   path (one per 2 s at most), using the `FrameIssue` codes.
   Feature-detect everything.
 - Hand guidance (`hand.ts`, LOCATE): MediaPipe HandLandmarker, VIDEO mode, on the device; the index
-  fingertip is compared with the item's zone (`guideHint`) and the user hears "πιο αριστερά" … "εκεί είναι".
+  fingertip gives the directions (`guideHint`), and it or the middle of the palm (`handPoints`) resting on the
+  target is "εκεί είναι"; the user hears "πιο αριστερά" … "εκεί είναι".
   A hand held sideways or seen from its back is found less surely: the confidences are lowered to
   `HAND_MIN_CONFIDENCE`, and a fingertip missed for a moment is taken where it last was for `HAND_HOLD_MS`.
   The WASM is bundled from `@mediapipe/tasks-vision`; the model is loaded from `HAND_MODEL_URL` (Google)
   instead of `web/public/models/`, since `scripts/guard_paths.py` keeps model weights out of the repo.
   [PROVISIONAL] host it ourselves if the demo network is unreliable.
 - `stainDetector.ts`: our own stain detector (MediaPipe ObjectDetector, model from `ml/stain_detector.ipynb`
-  at `STAIN_MODEL_URL`). Stain pointing runs it on the clean close-up while `/api/stain` answers: on the whole
-  frame and on overlapping square tiles (`tiles`, sliced inference as in SAHI, since small stains are a few pixels
-  at its input), merged to one detection per stain. The model decides: a "no stain" from it stands, and a
-  detection in or next to its cell only makes the target finer (widened to `STAIN_MIN_TARGET`). The detector
-  alone never sends a hand anywhere: it scored AP50 0.52 and is fooled by prints, shadows and glare. Without the
-  model file, or on any failure, it finds nothing and the model's cell is the target.
+  at `STAIN_MODEL_URL`), for the analysis photos (`stainMarks.ts` below): on the whole frame and on overlapping
+  square tiles (`tiles`, sliced inference as in SAHI, since small stains are a few pixels at its input), merged to
+  one detection per stain. It never sends a hand anywhere: it scored AP50 0.52 and is fooled by prints, shadows
+  and glare, and stain pointing no longer narrows its zone with it (the owner wanted a bigger zone, not a point).
+  Without the model file, or on any failure, it finds nothing.
 - `stainMarks.ts`: the same detector on the analysis photos (the first frame of each side), on the phone, before
   they are sent: its stains go as `stain_marks` (side, zone, score). A sure one sends that garment to the api's
   second look (`api/ai/stain_check.py`), which alone decides; the marks never go into the analysis prompt. At most

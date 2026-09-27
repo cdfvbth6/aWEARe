@@ -268,20 +268,51 @@ describe('errors and stale results', () => {
     },
   );
 
-  it('once the fingertip is on the stain, a tap goes on to the washing, and it is shown only once', () => {
-    let step = run([
-      ...toStain,
-      { type: 'GUIDE_HINT', hint: 'found' },
-      TAP,
-      { type: 'STAIN_LOCATING' },
-      { type: 'STAIN_LOCATED', kind: 'καφές', tip: 'Κρύο νερό.' },
-      { type: 'STAIN_HINT', hint: 'found' },
-    ]);
-    expect(spoken(step.effects)).toEqual([el.stainTouched('καφές', 'Κρύο νερό.')]);
-    step = run([TAP], step.state);
+  /** After the outfit, the fingertip being guided onto the stain of the demo's shirt. */
+  const toPointing: FlowEvent[] = [
+    ...toStain,
+    { type: 'GUIDE_HINT', hint: 'found' },
+    TAP,
+    { type: 'STAIN_LOCATING' },
+    { type: 'STAIN_LOCATED', kind: 'καφές', tip: 'Κρύο νερό.' },
+  ];
+
+  it('once the hand is on the stain, "Εκεί είναι" and on to the washing by itself, the stain shown only once', () => {
+    const step = run([...toPointing, { type: 'STAIN_HINT', hint: 'found' }]);
+    expect(spoken(step.effects)).toEqual([el.stainTouched('καφές', 'Κρύο νερό.'), el.careAfterOutfit]);
     expect(step.state.phase).toBe('CARE');
-    expect(spoken(step.effects)).toEqual([el.careAfterOutfit]);
+    expect(step.state.stain).toBeNull(); // the pointing camera turns off
     expect(step.state.stainsShown).toEqual([DEMO_INVENTORY.items[0].id]);
+  });
+
+  it('a tap while pointing, when the hand does not find it, says "Εκεί είναι" and goes on too', () => {
+    const step = run([...toPointing, TAP]);
+    expect(spoken(step.effects)).toEqual([el.stainTouched('καφές', 'Κρύο νερό.'), el.careAfterOutfit]);
+    expect(step.state.phase).toBe('CARE');
+  });
+
+  it('when the time for finding it runs out, a tap goes on the same way', () => {
+    const stopped = run([...toPointing, { type: 'STAIN_ENDED', outcome: 'timeout' }]);
+    expect(spoken(stopped.effects)).toEqual([el.stainTimeout]);
+    expect(stopped.state.phase).toBe('STAIN');
+    const step = run([TAP], stopped.state);
+    expect(spoken(step.effects)).toEqual([el.stainTouched('καφές', 'Κρύο νερό.'), el.careAfterOutfit]);
+    expect(step.state.phase).toBe('CARE');
+  });
+
+  it('after the stain, the washing of its garment is said at once, then the end of the day', () => {
+    const loading = run([...toPointing, { type: 'STAIN_HINT', hint: 'found' }]).state;
+    const plan = { ...DEMO_CARE_PLAN, garments: [DEMO_CARE_PLAN.garments[0]] }; // the stained shirt alone
+    const { state, effects } = run([{ type: 'CARED', requestId: loading.pendingRequest!, plan }], loading);
+    const [g1] = DEMO_INVENTORY.items;
+    expect(spoken(effects)).toEqual([
+      el.careLabelNote,
+      el.careItem(g1, plan.garments[0], DEMO_INVENTORY.items),
+      el.careStain(plan.garments[0]),
+      el.allDone,
+    ]);
+    expect(state.phase).toBe('DONE');
+    expect(find(effects, 'guide')).toBeUndefined();
   });
 
   it('drops outfit ids that are not in the inventory', () => {

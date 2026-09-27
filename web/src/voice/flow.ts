@@ -110,7 +110,7 @@ export type StainState = {
   kind: string | null;
   tip: string | null;
   returnTo: Phase;
-  /** Part of the walk after the outfit: the next stain follows, then the washing or the end of the day. */
+  /** Part of the walk after the outfit: found, the next stain follows by itself, then the washing and the end. */
   walk: boolean;
 };
 
@@ -520,8 +520,9 @@ function onStainTap(state: FlowState, stain: StainState): Transition {
     case 'toGarment': // found by touch: no need to guide the hand further
       return prompt(stainStep({ ...state, guiding: false }, stain, 'ready'), [s.stainCloseup(stain.garment)], STOP_SPEECH);
     case 'ready':
-    case 'pointing': // while pointing: locate the stain again, e.g. after the phone moved
       return pointStain(state, stain, STOP_SPEECH);
+    case 'pointing': // the user found it by touch, or gives up looking: "Εκεί είναι", and on
+      return touched(state, stain, STOP_SPEECH);
     case 'framing':
       return stay(state, STOP_SPEECH);
     case 'locating':
@@ -529,6 +530,16 @@ function onStainTap(state: FlowState, stain: StainState): Transition {
     case 'done':
       return leaveStain(state, stain, STOP_SPEECH);
   }
+}
+
+/**
+ * The hand on the stain's zone, or a tap while pointing: "Εκεί είναι" with the tip. After the outfit the day goes on
+ * by itself (the next stain, the washing, the end); a search the user asked for waits for a tap to go back.
+ */
+function touched(state: FlowState, stain: StainState, ...before: Effect[]): Transition {
+  const said = strings(state.lang).stainTouched(stain.kind, stain.tip);
+  if (stain.walk) return leaveStain(state, stain, ...before, earcon('done'), { type: 'speak', texts: [said] });
+  return prompt(stainStep(state, stain, 'done'), [said], ...before, earcon('done'));
 }
 
 function leaveStain(state: FlowState, stain: StainState, ...before: Effect[]): Transition {
@@ -578,8 +589,9 @@ function onStainEnded(state: FlowState, stain: StainState, outcome: StainOutcome
   if (outcome === 'found' || outcome === 'aborted') return stay(state); // "found" was already spoken
   // No stain on the close-up: said so, never "clean", and the day goes on where it was.
   if (outcome === 'not_found') return leaveStain(state, stain, { type: 'speak', texts: [s.stainNotFound] }, earcon('done'));
-  const messages: Record<Exclude<StainOutcome, 'found' | 'aborted' | 'not_found'>, string> = {
-    timeout: s.stainTimeout,
+  // Not found by hand in time: a tap goes on, as while pointing.
+  if (outcome === 'timeout') return note(stainStep(state, stain, 'pointing'), [s.stainTimeout], earcon('error'));
+  const messages: Record<Exclude<StainOutcome, 'found' | 'aborted' | 'not_found' | 'timeout'>, string> = {
     too_dark: s.tooDark,
     no_camera: s.noCamera,
     error: s.stainError,
@@ -622,18 +634,26 @@ function careGarment(state: FlowState): Garment | null {
 
 /** Garment `index` of the plan: how to wash it, the stain if any, and the hand guided to it. */
 function careItem(state: FlowState, plan: CarePlan, index: number, ...before: Effect[]): Transition {
-  const s = strings(state.lang);
   const advice: GarmentCare | undefined = plan.garments[index];
   const garment = state.inventory?.items.find((item) => item.id === advice?.id);
   if (!advice || !garment) return careLoads({ ...state, guiding: false }, plan, ...before);
-  // A stain is shown once: after the outfit's walk its washing is only said, with no hand guidance and no "βρες τον
-  // λεκέ" (the user can still ask for it). Before it ("πλύσιμο" early), the hand is guided and the offer made.
+  // A stain is shown once: after the outfit's walk its washing is only said, with no hand guidance (see careSaid).
   const shown = state.stainsShown.includes(garment.id);
-  const texts = [s.careItem(garment, advice, state.inventory?.items ?? [])];
-  if (advice.stain_care) texts.push(s.careStain(advice), ...(shown ? [] : [s.careFindStain(garment)]));
   const next: FlowState = { ...state, guiding: !shown, current: garment.id, care: { step: 'item', plan, index } };
-  const { state: after, effects } = prompt(next, texts, ...before);
+  const { state: after, effects } = prompt(next, careSaid(state, advice, garment), ...before);
   return { state: after, effects: shown ? effects : [...effects, guideTo(state, garment)] };
+}
+
+/**
+ * One garment's washing, in words. "βρες τον λεκέ" is offered only for a stain not shown yet ("πλύσιμο" before the
+ * outfit): after the outfit's walk the user can still ask for it, but is never sent to it again.
+ */
+function careSaid(state: FlowState, advice: GarmentCare, garment: Garment): string[] {
+  const s = strings(state.lang);
+  const texts = [s.careItem(garment, advice, state.inventory?.items ?? [])];
+  if (advice.stain_care) texts.push(s.careStain(advice));
+  if (advice.stain_care && !state.stainsShown.includes(garment.id)) texts.push(s.careFindStain(garment));
+  return texts;
 }
 
 /** After the last garment: which ones go in the machine together, and what never mixes. */
@@ -1160,9 +1180,7 @@ export function transition(state: FlowState, event: FlowEvent): Transition {
     case 'STAIN_HINT': {
       const stain = state.stain;
       if (stain?.step !== 'pointing') return stay(state);
-      if (event.hint === 'found') {
-        return prompt(stainStep(state, stain, 'done'), [s.stainTouched(stain.kind, stain.tip)], earcon('done'));
-      }
+      if (event.hint === 'found') return touched(state, stain);
       return note(state, [event.hint === 'moved' ? s.stainMoved : s.guideHints[event.hint]]);
     }
     case 'STAIN_ENDED':
@@ -1172,6 +1190,16 @@ export function transition(state: FlowState, event: FlowEvent): Transition {
       if (!waitingFor('CARE', event.requestId)) return stay(state);
       const next: FlowState = { ...state, pendingRequest: null };
       if (event.plan.garments.length === 0) return finish(next, s.allDone);
+      const items = state.inventory?.items ?? [];
+      // After the outfit's stain walk (every stain shown): the washing is said at once, then the end of the day.
+      if (event.plan.garments.every((care) => state.stainsShown.includes(care.id))) {
+        const said = event.plan.garments.flatMap((care) => {
+          const garment = items.find((item) => item.id === care.id);
+          return garment ? careSaid(next, care, garment) : [];
+        });
+        const loads = event.plan.garments.length > 1 ? s.careLoads(event.plan, items) : [];
+        return finish(next, [s.careLabelNote, ...said, ...loads, s.allDone]);
+      }
       const first = careItem(next, event.plan, 0);
       // The care label has the last word: said once, before the first garment.
       return { ...first, effects: [{ type: 'speak', texts: [s.careLabelNote] }, ...first.effects] };

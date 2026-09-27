@@ -344,7 +344,7 @@ export const el: Messages = {
   stainMoved: 'Κράτα το κινητό σταθερό.',
   stainTouched: (kind, tip) => `${kind ? `Εκεί είναι, μάλλον ${kind}.` : 'Εκεί είναι.'}${tip ? ` ${tip}` : ''}`,
   stainNotFound: 'Δεν βλέπω λεκέ εκεί. Συνεχίζουμε.',
-  stainTimeout: 'Σταμάτησα. Πάτα για ξανά.',
+  stainTimeout: 'Σταμάτησα. Πάτα για να συνεχίσουμε.',
   stainError: 'Δεν τα κατάφερα. Πάτα ξανά.',
   careAfterOutfit: 'Μπράβο! Τώρα το πλύσιμο.',
   careIntro: 'Πάμε στο πλύσιμο…',

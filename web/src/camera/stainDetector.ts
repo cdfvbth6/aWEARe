@@ -9,7 +9,6 @@ import { ObjectDetector, type Detection } from '@mediapipe/tasks-vision';
 import {
   STAIN_GRID,
   STAIN_MIN_SCORE,
-  STAIN_MIN_TARGET,
   STAIN_MODEL_URL,
   STAIN_SAME_OVERLAP,
   STAIN_TILE_OVERLAP,
@@ -128,28 +127,6 @@ function overlapOfSmaller(a: Rect, b: Rect): number {
   const area = (r: Rect) => (r.right - r.left) * (r.bottom - r.top);
   const smaller = Math.min(area(a), area(b));
   return width > 0 && height > 0 && smaller > 0 ? (width * height) / smaller : 0;
-}
-
-/** The most confident stain whose centre is in the model's `cell` or one next to it (also diagonally), if any. */
-export function nearCell(found: Found[], cell: number, grid: number = STAIN_GRID): Found | undefined {
-  const row = Math.floor((cell - 1) / grid);
-  const col = (cell - 1) % grid;
-  return found.find((f) => {
-    const at = cellOf(f.rect, grid) - 1;
-    return Math.abs(Math.floor(at / grid) - row) <= 1 && Math.abs((at % grid) - col) <= 1;
-  });
-}
-
-/** At least STAIN_MIN_TARGET wide and high around its centre, kept inside the frame. */
-export function widen(rect: Rect, min: number = STAIN_MIN_TARGET): Rect {
-  const grow = (lo: number, hi: number): [number, number] => {
-    const size = Math.max(hi - lo, min);
-    const start = Math.min(Math.max((lo + hi) / 2 - size / 2, 0), 1 - size);
-    return [start, start + size];
-  };
-  const [left, right] = grow(Math.max(0, rect.left), Math.min(1, rect.right));
-  const [top, bottom] = grow(Math.max(0, rect.top), Math.min(1, rect.bottom));
-  return { left, top, right, bottom };
 }
 
 /** The grid cell (1 to grid², row by row from the top left) holding the centre of `rect`. */

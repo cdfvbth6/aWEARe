@@ -294,5 +294,10 @@ updated if shapes changed.
   shorts, leggings or a hoodie always suit, jeans, a shirt, a blazer, a dress or a skirt never. In code
   (`_standing` in `api/ai/stylist.py`) and in the recommend prompt. Replaces "never overrules the model for
   formality alone". [PROVISIONAL]
+- 2026-09-27: stain pointing aims at a zone around the stain (`STAIN_ZONE_SHARE` of the frame around the model's
+  cell), not a point, and the hand is there when the fingertip or the palm rests in it, a tremor forgiven; our
+  detector no longer narrows the target. Found, or a tap while pointing (found by touch, or given up), says
+  "Εκεί είναι" with the tip, and after the outfit the day goes on by itself: the washing said at once, then the
+  end. At the owner's request. [PROVISIONAL]
 - 2026-09-27: filming settles faster, at the owner's request: tilt up to 30°, a stronger tremor, 0.25 s steady, the
   same hint again after 7 s, at most 6 s before it shoots anyway; the sharpest burst frame is still sent. [PROVISIONAL]

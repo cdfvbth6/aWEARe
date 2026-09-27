@@ -5,7 +5,7 @@ vi.mock('@mediapipe/tasks-vision', () => ({ ObjectDetector: {} }));
 vi.mock('@mediapipe/tasks-vision/vision_wasm_internal.js?url', () => ({ default: '' }));
 vi.mock('@mediapipe/tasks-vision/vision_wasm_internal.wasm?url', () => ({ default: '' }));
 
-const { cellOf, merge, nearCell, scored, tiles, widen } = await import('./stainDetector');
+const { cellOf, merge, scored, tiles } = await import('./stainDetector');
 
 const detection = (score: number, originX: number, originY: number, width: number, height: number) => ({
   categories: [{ score, index: 1, categoryName: 'stain', displayName: '' }],
@@ -44,21 +44,6 @@ describe('stain detector, pure parts', () => {
     const half = found(0.9, 0.4, 0.4, 0.5, 0.6);
     const other = found(0.6, 0.8, 0.8, 0.9, 0.9);
     expect(merge([whole, other, half])).toEqual([half, other]);
-  });
-
-  it('finds the detection in or next to the cell the model answered', () => {
-    const near = found(0.6, 0.2, 0.2, 0.3, 0.3); // centre in cell 7
-    const far = found(0.7, 0.9, 0.9, 1, 1); // cell 25
-    expect(nearCell([far, near], 13)).toBe(near);
-    expect(nearCell([far, near], 7)).toBe(near);
-    expect(nearCell([far, near], 5)).toBeUndefined();
-  });
-
-  it('widens a tiny stain so a fingertip can rest on it, inside the frame', () => {
-    const rect = widen({ left: 0.99, top: 0.5, right: 1, bottom: 0.51 });
-    expect(rect.right).toBe(1);
-    expect(rect.right - rect.left).toBeCloseTo(0.08);
-    expect(rect.bottom - rect.top).toBeCloseTo(0.08);
   });
 
   it('names the grid cell of the centre, like the model answers', () => {
