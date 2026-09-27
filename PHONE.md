@@ -18,16 +18,6 @@ recognition). The first tap asks for the camera and the microphone: choose Allow
 - Open the page once before the pitch (the voice files and the hand model load), and allow camera and microphone.
 - Check `https://aweare.vercel.app/api/health?ai=1` says `"ai":"ok"` a few minutes before.
 
-## The pitch's clothes (checked by `api/tests/test_pitch_wardrobe.py`)
-- Photo 1: a plain white t-shirt with a clear stain on the chest (coffee or red wine, the size of a palm), and
-  smooth plain beige chinos.
-- Photo 2: a plain light blue cotton shirt, well creased (scrunch it up beforehand), and plain bright green
-  trousers.
-- Occasion "coffee with friends". Whatever the model proposes, the outfit is the shirt ("iron it before you wear
-  it") with the chinos: the stained t-shirt gives way to the shirt, and the green trousers clash with the blue.
-- Lay each photo on a plain, darker surface (the white t-shirt must stand out), top on the left, trousers on the
-  right, in daylight or white light (warm bulbs turn white into cream).
-
 ## 1. Vercel (the internet, nothing on the laptop)
 - Open https://aweare.vercel.app in Chrome on the phone.
 - Only what is pushed to `main` is there, and the free plan allows 100 deployments a day (see README).
