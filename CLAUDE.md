@@ -306,9 +306,9 @@ updated if shapes changed.
 - 2026-09-27: stain pointing is one camera session, tried once, at the owner's request: where the stain is and the
   close-up at once (no hand guidance to the garment first, which opened the camera twice), and for the pitch
   (`STAIN_ONCE` in `web/src/voice/flow.ts`) anything that does not work at once (no stain on the close-up, a failed
-  close-up or answer, no hand on it in 20 s) still gets a direction, "Πιο αριστερά.", and is said as found 2.5 s
-  later, "Εκεί είναι", and the day goes on. It hides a failure from the user: turn it off after the pitch.
-  [PROVISIONAL]
+  close-up or answer, no hand on it in 20 s) is said as found, and "Εκεί είναι" always comes after a "Πιο
+  αριστερά." (said 2.5 s before it when the guidance had not said one), so the hand is heard being guided, and
+  the day goes on. It hides a failure from the user: turn it off after the pitch. [PROVISIONAL]
 - 2026-09-27: a shorter pitch, at the owner's request: no "ναι" to a list (straight to "Έχεις κι άλλα ρούχα;", or
   after the last photo to the outfit; "από την αρχή" films a wrong list again), every phrase cut to the least
   that still says it, the washing in few words with nothing left out and asked for with the outfit so it is said

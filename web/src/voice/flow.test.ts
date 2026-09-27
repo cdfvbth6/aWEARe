@@ -279,18 +279,39 @@ describe('errors and stale results', () => {
     { type: 'STAIN_LOCATED', kind: 'καφές', tip: 'Κρύο νερό.' },
   ];
 
+  const LEFT: FlowEvent = { type: 'STAIN_HINT', hint: 'left' };
+  const FOUND: FlowEvent = { type: 'STAIN_HINT', hint: 'found' };
+
+  it('always "Πιο αριστερά." before "Εκεί είναι", so the hand is heard being guided (the pitch)', () => {
+    // The hand already on it: "Πιο αριστερά." now, "Εκεί είναι" a moment later.
+    const directed = run([...toPointing, FOUND]);
+    expect(spoken(directed.effects)).toEqual([el.guideHints.left]);
+    const later = find(directed.effects, 'later');
+    expect(later).toEqual({ type: 'later', ms: STAIN_ONCE_FOUND_MS, event: FOUND });
+    expect(spoken(run([later!.event], directed.state).effects)).toEqual([el.stainTouched('καφές', null), el.careAfterOutfit]);
+    // Already heard from the guidance: not said again.
+    const guided = run([...toPointing, LEFT, FOUND]);
+    expect(spoken(guided.effects)).toEqual([el.stainTouched('καφές', null), el.careAfterOutfit]);
+    // Another direction is not "left": it is still said.
+    expect(spoken(run([...toPointing, { type: 'STAIN_HINT', hint: 'right' }, FOUND]).effects)).toEqual([el.guideHints.left]);
+  });
+
   it('once the hand is on the stain, "Εκεί είναι" and on to the washing by itself, the stain shown only once', () => {
-    const step = run([...toPointing, { type: 'STAIN_HINT', hint: 'found' }]);
+    const step = run([...toPointing, LEFT, FOUND]);
     expect(spoken(step.effects)).toEqual([el.stainTouched('καφές', null), el.careAfterOutfit]);
     expect(step.state.phase).toBe('CARE');
     expect(step.state.stain).toBeNull(); // the pointing camera turns off
     expect(step.state.stainsShown).toEqual([DEMO_INVENTORY.items[0].id]);
   });
 
-  it('a tap while pointing, when the hand does not find it, says "Εκεί είναι" and goes on too', () => {
-    const step = run([...toPointing, TAP]);
+  it('a tap while pointing, when the hand does not find it, says "Πιο αριστερά.", then "Εκεί είναι", and goes on too', () => {
+    const directed = run([...toPointing, TAP]);
+    expect(spoken(directed.effects)).toEqual([el.guideHints.left]);
+    const step = run([find(directed.effects, 'later')!.event], directed.state);
     expect(spoken(step.effects)).toEqual([el.stainTouched('καφές', null), el.careAfterOutfit]);
     expect(step.state.phase).toBe('CARE');
+    // After a "Πιο αριστερά." a tap finds it at once.
+    expect(spoken(run([...toPointing, LEFT, TAP]).effects)).toEqual([el.stainTouched('καφές', null), el.careAfterOutfit]);
   });
 
   it('when it does not work at once, "Πιο αριστερά.", then "Εκεί είναι" all the same and on, no second camera (the pitch)', () => {
@@ -320,7 +341,7 @@ describe('errors and stale results', () => {
   });
 
   it('after the stain, the washing of its garment is said at once, then the end of the day', () => {
-    const loading = run([...toPointing, { type: 'STAIN_HINT', hint: 'found' }]).state;
+    const loading = run([...toPointing, LEFT, FOUND]).state;
     const plan = { ...DEMO_CARE_PLAN, garments: [DEMO_CARE_PLAN.garments[0]] }; // the stained shirt alone
     const { state, effects } = run([{ type: 'CARED', requestId: loading.pendingRequest!, plan }], loading);
     const [g1] = DEMO_INVENTORY.items;
@@ -777,7 +798,7 @@ describe('stain pointing', () => {
     expect(spoken(pointing.effects)).toEqual([el.stainPoint]);
     expect(spoken(run([{ type: 'STAIN_HINT', hint: 'left' }], pointing.state).effects)).toEqual([el.guideHints.left]);
     expect(spoken(run([{ type: 'STAIN_HINT', hint: 'moved' }], pointing.state).effects)).toEqual([el.stainMoved]);
-    const touched = run([{ type: 'STAIN_HINT', hint: 'found' }], pointing.state);
+    const touched = run([{ type: 'STAIN_HINT', hint: 'left' }, { type: 'STAIN_HINT', hint: 'found' }], pointing.state);
     expect(spoken(touched.effects)).toEqual(['Εκεί είναι, μάλλον καφές. Κρύο νερό από την ανάποδη.']);
     // A tap goes back to where the user was.
     const back = run([TAP], touched.state);

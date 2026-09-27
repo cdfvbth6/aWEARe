@@ -114,6 +114,8 @@ export type StainState = {
   returnTo: Phase;
   /** Part of the walk after the outfit: found, the next stain follows by itself, then the washing and the end. */
   walk: boolean;
+  /** "Πιο αριστερά." was heard in this pointing: with STAIN_ONCE it always is before "Εκεί είναι" (the pitch). */
+  directed: boolean;
 };
 
 export type FlowEvent =
@@ -231,8 +233,9 @@ export const BACK_SIDE = false;
  */
 export const STAIN_ONCE = true;
 /**
- * With `STAIN_ONCE`, what did not work at once still sounds like the hand being guided: "Πιο αριστερά.", then this long
- * after, "Εκεί είναι", as found. The owner's pitch. [PROVISIONAL]
+ * With `STAIN_ONCE`, "Εκεί είναι" always comes after a "Πιο αριστερά.", so the hand is heard being guided to the
+ * stain: when none was said yet (the hand already on it, a tap, what did not work at once), it is said, and this
+ * long after "Εκεί είναι". The owner's pitch. [PROVISIONAL]
  */
 export const STAIN_ONCE_FOUND_MS = 2500;
 /**
@@ -516,7 +519,7 @@ function pointAt(
     phase: 'STAIN',
     capturing: false,
     guiding: false,
-    stain: { garment, step: 'ready', kind: null, tip: null, returnTo, walk },
+    stain: { garment, step: 'ready', kind: null, tip: null, returnTo, walk, directed: false },
   };
   // The intro on its own line, as it was made ready while the outfit was chosen (askRecommendation); "επανάληψη"
   // says both.
@@ -550,7 +553,7 @@ function onStainTap(state: FlowState, stain: StainState): Transition {
     case 'ready':
       return pointStain(state, stain, STOP_SPEECH);
     case 'pointing': // the user found it by touch, or gives up looking: "Εκεί είναι", and on
-      return touched(state, stain, STOP_SPEECH);
+      return found(state, stain, STOP_SPEECH);
     case 'framing':
       return stay(state, STOP_SPEECH);
     case 'locating':
@@ -558,6 +561,18 @@ function onStainTap(state: FlowState, stain: StainState): Transition {
     case 'done':
       return leaveStain(state, stain, STOP_SPEECH);
   }
+}
+
+/**
+ * The stain found: the hand on its zone, a tap while pointing, or with STAIN_ONCE what did not work at once. With
+ * STAIN_ONCE "Πιο αριστερά." is always heard first (the owner's pitch: the hand is seen being guided), and when it
+ * was not yet, it is said now and "Εκεί είναι" comes STAIN_ONCE_FOUND_MS later (a tap meanwhile brings it at once).
+ */
+function found(state: FlowState, stain: StainState, ...before: Effect[]): Transition {
+  if (!STAIN_ONCE || stain.directed) return touched(state, stain, ...before);
+  const next: FlowState = { ...state, stain: { ...stain, step: 'pointing', directed: true } };
+  const later: Effect = { type: 'later', ms: STAIN_ONCE_FOUND_MS, event: { type: 'STAIN_HINT', hint: 'found' } };
+  return note(next, [strings(state.lang).guideHints.left], ...before, later);
 }
 
 /**
@@ -623,10 +638,7 @@ function onStainEnded(state: FlowState, stain: StainState, outcome: StainOutcome
   if (outcome === 'found' || outcome === 'aborted') return stay(state); // "found" was already spoken
   // Tried once (the owner's pitch): anything else still gets a direction, "Πιο αριστερά.", and a moment later is
   // found ("Εκεί είναι", then on), with no second camera; a tap meanwhile finds it at once.
-  if (STAIN_ONCE) {
-    const found: Effect = { type: 'later', ms: STAIN_ONCE_FOUND_MS, event: { type: 'STAIN_HINT', hint: 'found' } };
-    return note(stainStep(state, stain, 'pointing'), [s.guideHints.left], found);
-  }
+  if (STAIN_ONCE) return found(state, stain);
   // No stain on the close-up: said so, never "clean", and the day goes on where it was.
   if (outcome === 'not_found') return leaveStain(state, stain, { type: 'speak', texts: [s.stainNotFound] }, earcon('done'));
   // Not found by hand in time: a tap goes on, as while pointing.
@@ -1254,8 +1266,9 @@ export function transition(state: FlowState, event: FlowEvent): Transition {
     case 'STAIN_HINT': {
       const stain = state.stain;
       if (stain?.step !== 'pointing') return stay(state);
-      if (event.hint === 'found') return touched(state, stain);
-      return note(state, [event.hint === 'moved' ? s.stainMoved : s.guideHints[event.hint]]);
+      if (event.hint === 'found') return found(state, stain);
+      const directed: FlowState = event.hint === 'left' ? { ...state, stain: { ...stain, directed: true } } : state;
+      return note(directed, [event.hint === 'moved' ? s.stainMoved : s.guideHints[event.hint]]);
     }
     case 'STAIN_ENDED':
       if (!state.stain || !isPointingStain(state)) return stay(state);
