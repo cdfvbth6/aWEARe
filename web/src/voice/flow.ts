@@ -117,6 +117,7 @@ export type StainState = {
 };
 
 export type FlowEvent =
+  | { type: 'OPENED' }
   | { type: 'TAP' }
   | { type: 'LONG_PRESS' }
   | { type: 'HEARD'; alternatives: string[] }
@@ -1159,6 +1160,9 @@ export function transition(state: FlowState, event: FlowEvent): Transition {
     state.phase === phase && state.pendingRequest === requestId;
 
   switch (event.type) {
+    case 'OPENED':
+      // The page opened and the browser lets it speak before a touch: how to start, since nothing shows it.
+      return state.phase === 'IDLE' ? prompt(state, [s.startPrompt]) : stay(state);
     case 'TAP':
       return onTap(state);
     case 'LONG_PRESS':

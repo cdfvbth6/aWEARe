@@ -7,6 +7,7 @@ import {
   LINE_PAUSE_MS,
   PREPARE_AT_ONCE,
   RETRY_MS,
+  soundAllowed,
   VOICE_WAIT_MS,
   VOICE_WAIT_NO_FALLBACK_MS,
   WAIT_TICK_MS,
@@ -168,5 +169,15 @@ describe("Gemini's voice", () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(browser.said).toEqual([]);
     expect(VOICE_WAIT_NO_FALLBACK_MS).toBeGreaterThan(VOICE_WAIT_MS);
+  });
+});
+
+describe('a sound before any touch', () => {
+  const player = (play: () => Promise<void> | undefined) => ({ src: '', play }) as unknown as HTMLAudioElement;
+
+  it('is allowed only when the browser plays one', async () => {
+    expect(await soundAllowed(player(() => Promise.resolve()))).toBe(true);
+    expect(await soundAllowed(player(() => Promise.reject(new DOMException('', 'NotAllowedError'))))).toBe(false);
+    expect(await soundAllowed(player(() => undefined))).toBe(false); // an older browser: no way to tell
   });
 });

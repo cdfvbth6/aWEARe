@@ -25,10 +25,14 @@ export function VoiceScreen({ deps, lang, reader }: Props) {
   /** When a key ended a press: the click the browser may add right after is not a second tap. */
   const keyedAt = useRef(-Infinity);
 
+  const label = state.listening ? s.listening : s.buttonLabel[state.phase];
+
+  // The title is the first thing a screen reader says as the page opens, before any sound is allowed: the app's name
+  // and what to do now ("tap anywhere to start"). WCAG 2.4.2, 3.1.1.
   useEffect(() => {
     document.documentElement.lang = s.speechLang;
-    document.title = `aWEARe: ${s.screen.tagline}`;
-  }, [s.speechLang, s.screen.tagline]);
+    document.title = `aWEARe: ${label}`;
+  }, [s.speechLang, label]);
 
   const cancelTimer = () => window.clearTimeout(timer.current);
   const pressStart = () => {
@@ -40,13 +44,13 @@ export function VoiceScreen({ deps, lang, reader }: Props) {
     }, LONG_PRESS_MS);
   };
 
-  const label = state.listening ? s.listening : s.buttonLabel[state.phase];
-
   return (
     <main className="voice" data-mode={modeOf(state)} data-phase={state.phase}>
+      {/* Focused as the page opens, so the screen reader reads its name at once and Enter or Space starts. */}
       <button
         type="button"
         className="voice-button"
+        autoFocus
         aria-label={label}
         onPointerDown={pressStart}
         onKeyDown={(event) => {

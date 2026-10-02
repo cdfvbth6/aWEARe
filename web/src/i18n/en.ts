@@ -119,7 +119,7 @@ const flaws = (item: Garment): string[] => {
 export const en: Messages = {
   speechLang: 'en-US',
   buttonLabel: {
-    IDLE: 'Let us get dressed: tap to start',
+    IDLE: 'Let us get dressed: tap anywhere to start',
     ACCESS: 'Camera and microphone access',
     ASK_OCCASION: 'Speak: say the occasion',
     ASK_PLACE: 'Speak: which city are you going to?',
@@ -207,6 +207,7 @@ export const en: Messages = {
     shoot: ['shoot', 'photo', 'take photo', 'take a photo', 'ready', 'go'],
   },
 
+  startPrompt: 'Hi, I am your voice stylist. Tap anywhere on the screen to start.',
   accessPrompt: 'Your phone will ask for the camera and microphone: choose allow.',
   accessDenied: `I have no access to the camera and microphone. ${ALLOW_STEPS}`,
   welcome: 'Welcome!',

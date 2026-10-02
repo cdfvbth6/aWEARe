@@ -175,6 +175,7 @@ export function createVoice(
 /** What the app says often, whatever the clothes: ready before the first tap needs it. */
 export function fixedPhrases(s: Messages): string[] {
   return [
+    s.startPrompt,
     s.welcome,
     s.accessPrompt,
     s.accessDenied,
@@ -258,6 +259,22 @@ export function loadPhrases(lang: string): Phrases {
     .then((response) => (response.ok ? (response.json() as Promise<Record<string, string>>) : {}))
     .then((files) => new Map(Object.entries(files).map(([text, file]) => [text, `/voice/${lang}/${file}`])))
     .catch(() => new Map());
+}
+
+/**
+ * Whether the browser lets the page play a sound before any touch, tried with a silent one: Chrome does for an app
+ * added to the home screen, and for a site often used on a computer. Only then can the app speak as it opens.
+ */
+export async function soundAllowed(player: Pick<HTMLAudioElement, 'play' | 'src'> = new Audio()): Promise<boolean> {
+  player.src = SILENT_WAV;
+  try {
+    const playing = player.play() as Promise<void> | undefined; // undefined in older browsers: no way to tell
+    if (!playing) return false;
+    await playing;
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** One silent sample as a WAV file: what unlocks the element inside the first tap. */

@@ -54,6 +54,10 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → (FLIP) → ANAL
   "Tap to continue." (`tapToContinue`), and an end "Tap to restart.". After a command that leaves the user where they
   were (a list, a search, a garment found by the hand), `nextStep` says what to do now: the step's open question
   again, or "Tap to continue.".
+- The start, before any touch: browsers allow no sound until the user touches the page, so the screen reader says
+  how to start (the page title and the focused button, see Rules). Where a sound is allowed anyway (Chrome: an app
+  added to the home screen, a site often used on a computer; `soundAllowed` tries a silent one), the app also says
+  it (`OPENED`, `startPrompt`), never in reader mode, where the screen reader already does.
 - Short: every sentence as short as it can be and still tell a blind user what to do (the demo is 2.5 minutes).
   Between two lines said one after the other, a breath (`LINE_PAUSE_MS`): back to back they did not sound natural.
 - Noisy rooms (`stt.ts`): Chrome waits for silence to end a recognition, so we end it ourselves once the words
@@ -155,7 +159,9 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → (FLIP) → ANAL
   - 2.2.1: half a minute before the idle wipe the app says so, and a tap carries on.
   - 2.2.2: nothing moves on its own for more than five seconds but the loading ring; no blinking.
   - 1.4.1: the outfit has a check mark, not only a colour. 1.4.3: text contrast above 7:1 on the gradient.
-  - 2.4.2: the page title says what the app is; 3.1.1: the page language follows the app's.
+  - 2.4.2: the page title is the app's name and what to do now (the button's name): the first words a screen
+    reader says as the page opens are "aWEARe: Let us get dressed: tap anywhere to start". The button has the
+    focus from the start, so its name is read too and Enter starts. 3.1.1: the page language follows the app's.
 
 - The first utterance must start inside the tap handler, or mobile browsers block it (see `tts.ts`).
 - The screen stays on during a session (`wakeLock.ts`): when it sleeps, both speech APIs stop.

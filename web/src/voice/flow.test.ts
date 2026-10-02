@@ -53,6 +53,15 @@ describe('happy path', () => {
     expect(back.state.lang).toBe('en');
   });
 
+  it('as the page opens, says how to start; once started, never', () => {
+    const opened = run([{ type: 'OPENED' }]);
+    expect(opened.state.phase).toBe('IDLE');
+    expect(spoken(opened.effects)).toEqual([el.startPrompt]);
+    expect(opened.state.lastSpoken).toEqual([el.startPrompt]); // "επανάληψη" says it again
+    expect(spoken(run([TAP], opened.state).effects)).toEqual([el.welcome, el.askOccasion]);
+    expect(run([TAP, { type: 'OPENED' }]).effects).toEqual([]); // a tap came first
+  });
+
   it('first tap asks for the occasion', () => {
     const { state, effects } = run([TAP]);
     expect(state.phase).toBe('ASK_OCCASION');

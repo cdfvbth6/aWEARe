@@ -18,7 +18,7 @@ import {
 import { DEFAULT_RATE } from './rate';
 import { createListener } from './stt';
 import { createSpeaker } from './tts';
-import { createVoice, fixedPhrases, loadPhrases, utterances } from './voice';
+import { createVoice, fixedPhrases, loadPhrases, soundAllowed, utterances } from './voice';
 import type { GuideHint } from './types';
 import { keepScreenOn } from './wakeLock';
 
@@ -267,6 +267,17 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang, reader = false) {
 
   // Know the permission before the first tap, so a user who already allowed it is never asked again.
   useEffect(() => depsRef.current.watchAccess((access) => dispatch({ type: 'ACCESS_STATE', access })), [dispatch]);
+
+  // As the page opens, say how to start when the browser allows a sound before a touch; else the screen reader says
+  // it (the page title and the focused button, VoiceScreen). Never in reader mode, where that would say it twice.
+  useEffect(() => {
+    if (reader) return;
+    let open = true;
+    void soundAllowed().then((allowed) => allowed && open && dispatch({ type: 'OPENED' }));
+    return () => {
+      open = false;
+    };
+  }, [dispatch, reader]);
 
   // Any way out of the capture (frames taken, failure, "τέλος", idle timeout) turns the camera off.
   const capturing = state.capturing;
