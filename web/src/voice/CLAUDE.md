@@ -49,6 +49,11 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → (FLIP) → ANAL
   loaded); the sentences between fixed phrases are one call, read as one; a failed one is asked once more. Only one not ready within `VOICE_WAIT_MS`, or failed twice, is said by the browser's voice
   (`tts.ts`), never silence. When the browser has no voice for the language (a computer without Greek reads Greek
   with an English voice), Gemini's is waited for up to `VOICE_WAIT_NO_FALLBACK_MS` and asked once more first. Run `gen:voice` again after changing a fixed phrase; until then it is asked live.
+- Every wait for a tap says so, last, since the users cannot see the screen (the owner's rule): a question says how
+  to answer it ("Which city? Tap and tell me.", "Do you have more clothes? Tap and say yes or no."), anything else
+  "Tap to continue." (`tapToContinue`), and an end "Tap to restart.". After a command that leaves the user where they
+  were (a list, a search, a garment found by the hand), `nextStep` says what to do now: the step's open question
+  again, or "Tap to continue.".
 - Short: every sentence as short as it can be and still tell a blind user what to do (the demo is 2.5 minutes).
   Between two lines said one after the other, a breath (`LINE_PAUSE_MS`): back to back they did not sound natural.
 - Noisy rooms (`stt.ts`): Chrome waits for silence to end a recognition, so we end it ourselves once the words

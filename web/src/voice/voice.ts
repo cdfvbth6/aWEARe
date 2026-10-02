@@ -202,6 +202,7 @@ export function fixedPhrases(s: Messages): string[] {
     s.stainPoint,
     s.allDone,
     s.tapToRestart,
+    s.tapToContinue,
     s.didntHear,
     s.didntUnderstand,
     s.yesOrNo,

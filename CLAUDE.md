@@ -321,3 +321,6 @@ updated if shapes changed.
   αριστερά." (`STAIN_ONCE` removed: what does not work is said honestly), no weather of a place of ours (Νέα Ιωνία,
   `NEARBY` removed: none without the user's city), and more clothes up to `MAX_PHOTOS` 5 photos instead of 2.
   Replaces the pitch's entries above where they differ. [PROVISIONAL]
+- 2026-10-02: every wait for a tap says so, last, at the owner's request (the users cannot see the screen): a question
+  says how to answer it ("Tap and tell me.", "Tap and say yes or no."), anything else "Tap to continue.", an end
+  "Tap to restart."; after a list, a search or a garment found, the step's open question again (`nextStep`).

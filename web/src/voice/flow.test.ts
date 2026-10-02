@@ -403,10 +403,10 @@ describe('speech controls', () => {
 describe('voice search', () => {
   const HOLD: FlowEvent = { type: 'LONG_PRESS' };
 
-  it('"βρες" reads where the garment is, and "επανάλαβε" repeats it', () => {
+  it('"βρες" reads where the garment is, then the question it left open, and "επανάλαβε" repeats it', () => {
     const { state, effects } = run([...toList, HOLD, heard('βρες τα παπούτσια')]);
     expect(state.phase).toBe('ASK_MORE');
-    expect(spoken(effects)).toEqual([el.locateItem(DEMO_INVENTORY.items[4], DEMO_INVENTORY.items)]);
+    expect(spoken(effects)).toEqual([el.locateItem(DEMO_INVENTORY.items[4], DEMO_INVENTORY.items), el.askMore]);
     const again = run([HOLD, heard('επανάλαβε')], state);
     expect(spoken(again.effects)).toEqual(spoken(effects));
   });
@@ -415,7 +415,8 @@ describe('voice search', () => {
     const { effects } = run([...toList, TAP, heard('πού είναι το γαλάζιο πουκάμισο')]);
     const texts = spoken(effects);
     expect(texts[0]).toBe(el.foundMany(2));
-    expect(texts).toHaveLength(3);
+    expect(texts).toHaveLength(4); // how many, the two, and what to do now
+    expect(texts.at(-1)).toBe(el.askMore);
   });
 
   it('works even in long sentences, which never count as short commands', () => {
@@ -425,13 +426,13 @@ describe('voice search', () => {
 
   it('before any video: says so', () => {
     const { effects } = run([...toCapture, HOLD, heard('βρες το τζιν')]);
-    expect(spoken(effects)).toEqual([el.nothingSeenYet]);
+    expect(spoken(effects)).toEqual([el.nothingSeenYet, el.captureInstructions]);
   });
 
   it('nothing found: says so and keeps the phase', () => {
     const { state, effects } = run([...toList, TAP, heard('βρες το καπέλο')]);
     expect(state.phase).toBe('ASK_MORE');
-    expect(spoken(effects)).toEqual([el.foundNone]);
+    expect(spoken(effects)).toEqual([el.foundNone, el.askMore]);
   });
 });
 
@@ -643,7 +644,7 @@ describe('hand guidance', () => {
     expect(spoken(left.effects)).toEqual([el.guideHints.left]);
     expect(left.state.lastSpoken).toEqual(state.lastSpoken); // "επανάλαβε" still repeats the location
     const found = run([{ type: 'GUIDE_HINT', hint: 'found' }], state);
-    expect(spoken(found.effects)).toEqual([el.guideHere]);
+    expect(spoken(found.effects)).toEqual([el.guideHere, el.askMore]); // found, and what to do now
     expect(found.state.guiding).toBe(false);
   });
 
@@ -772,7 +773,7 @@ describe('stain pointing', () => {
     expect(spoken(run([{ type: 'STAIN_HINT', hint: 'left' }], pointing.state).effects)).toEqual([el.guideHints.left]);
     expect(spoken(run([{ type: 'STAIN_HINT', hint: 'moved' }], pointing.state).effects)).toEqual([el.stainMoved]);
     const touched = run([{ type: 'STAIN_HINT', hint: 'found' }], pointing.state);
-    expect(spoken(touched.effects)).toEqual(['Εκεί είναι, μάλλον καφές. Κρύο νερό από την ανάποδη.']);
+    expect(spoken(touched.effects)).toEqual(['Εκεί είναι, μάλλον καφές. Κρύο νερό από την ανάποδη.', el.tapToContinue]);
     // A tap goes back to where the user was.
     const back = run([TAP], touched.state);
     expect(back.state.phase).toBe('ASK_MORE');
@@ -862,7 +863,7 @@ describe('care', () => {
     const { state, effects } = cared();
     const [g1] = DEMO_INVENTORY.items; // the stained shirt, already shown after the outfit
     const care = DEMO_CARE_PLAN.garments[0];
-    expect(spoken(effects)).toEqual([el.careLabelNote, el.careItem(g1, care), el.careStain(care)]);
+    expect(spoken(effects)).toEqual([el.careLabelNote, el.careItem(g1, care), el.careStain(care), el.tapToContinue]);
     expect(find(effects, 'guide')).toBeUndefined();
     expect(state.guiding).toBe(false);
     expect(state.care).toMatchObject({ step: 'item', index: 0 });
@@ -884,7 +885,7 @@ describe('care', () => {
       state = next.state;
     }
     const loads = run([TAP], state);
-    expect(spoken(loads.effects)).toEqual(el.careLoads(DEMO_CARE_PLAN, DEMO_INVENTORY.items));
+    expect(spoken(loads.effects)).toEqual([...el.careLoads(DEMO_CARE_PLAN, DEMO_INVENTORY.items), el.tapToContinue]);
     const done = run([TAP], loads.state);
     expect(done.state.phase).toBe('DONE');
     expect(spoken(done.effects)).toEqual([el.allDone, el.tapToRestart]);
@@ -945,7 +946,7 @@ describe('garment numbers and the session memory', () => {
 
   it('"λίστα" reads the garments one by one with their numbers', () => {
     const { effects } = ask(run(toList).state, 'λίστα');
-    expect(spoken(effects)).toEqual(items.map((item) => el.inventoryItem(item, items)));
+    expect(spoken(effects)).toEqual([...items.map((item) => el.inventoryItem(item, items)), el.askMore]);
   });
 
   it('a number in CONFIRM says that garment and guides the hand to it', () => {
@@ -954,8 +955,8 @@ describe('garment numbers and the session memory', () => {
     expect(find(effects, 'guide')).toMatchObject({ type: 'guide', zone: items[2].zone });
     expect(state.current).toBe(items[2].id);
     expect(state.phase).toBe('ASK_MORE');
-    // Found: no "tap for the next one" here, a tap would not move on.
-    expect(spoken(run([{ type: 'GUIDE_HINT', hint: 'found' }], state).effects)).toEqual([el.guideHere]);
+    // Found: no "tap for the next one" here, a tap would not move on; the open question again instead.
+    expect(spoken(run([{ type: 'GUIDE_HINT', hint: 'found' }], state).effects)).toEqual([el.guideHere, el.askMore]);
   });
 
   it('a number that is not there says how many there are', () => {

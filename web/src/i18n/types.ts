@@ -97,6 +97,8 @@ export type Messages = {
   allDone: string;
   /** Said at the end of every session: a tap starts a new one. */
   tapToRestart: string;
+  /** Said whenever the app waits for a tap and nothing else says so: its users cannot see the screen. */
+  tapToContinue: string;
   /** STAIN: "βρες τον λεκέ". Where it is, the close-up, the search, the pointing and the tip at the spot. */
   needsInventory: string;
   stainNone: string;

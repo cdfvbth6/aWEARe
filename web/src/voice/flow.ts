@@ -294,6 +294,34 @@ function note(state: FlowState, texts: string[], ...before: Effect[]): Transitio
   return { state, effects: [...before, { type: 'speak', texts }] };
 }
 
+/**
+ * What to do now, said after anything that leaves the user waiting (a list, a search, a garment found): blind users
+ * cannot see that the app waits for a tap. The step's question again, with how to answer it; else "Tap to continue.".
+ */
+function nextStep(state: FlowState): string {
+  const s = strings(state.lang);
+  switch (state.phase) {
+    case 'ASK_OCCASION':
+      return s.askOccasion;
+    case 'ASK_PLACE':
+      return s.askPlace;
+    case 'ASK_MORE':
+      return s.askMore;
+    case 'CONFIRM':
+      return s.retryRecommend;
+    case 'CAPTURE':
+      return state.photo > 1 ? s.captureMore : s.captureInstructions;
+    case 'LABEL':
+      return s.labelInstructions;
+    case 'STAIN':
+      return state.stain?.step === 'ready' ? s.stainCloseup(state.stain.garment) : s.tapToContinue;
+    case 'DONE':
+      return s.tapToRestart;
+    default:
+      return s.tapToContinue;
+  }
+}
+
 /** Wipe the session (golden rule 2), say goodbye, and how to start again ("Tap to restart."). */
 function finish(state: FlowState, text: string | string[], ...before: Effect[]): Transition {
   return endSession(state, [...(Array.isArray(text) ? text : [text]), strings(state.lang).tapToRestart], ...before);
@@ -568,7 +596,7 @@ function touched(state: FlowState, stain: StainState, ...before: Effect[]): Tran
     return leaveStain(state, stain, ...before, earcon('done'), { type: 'speak', texts: [s.stainTouched(kind, null)] });
   }
   const said = s.stainTouched(kind, stain.tip);
-  return prompt(stainStep(state, stain, 'done'), [said], ...before, earcon('done'));
+  return prompt(stainStep(state, stain, 'done'), [said, s.tapToContinue], ...before, earcon('done'));
 }
 
 function leaveStain(state: FlowState, stain: StainState, ...before: Effect[]): Transition {
@@ -691,13 +719,14 @@ function careGarment(state: FlowState): Garment | null {
 
 /** Garment `index` of the plan: how to wash it, the stain if any, and the hand guided to it. */
 function careItem(state: FlowState, plan: CarePlan, index: number, ...before: Effect[]): Transition {
+  const s = strings(state.lang);
   const advice: GarmentCare | undefined = plan.garments[index];
   const garment = state.inventory?.items.find((item) => item.id === advice?.id);
   if (!advice || !garment) return careLoads({ ...state, guiding: false }, plan, ...before);
   // A stain is shown once: after the outfit's walk its washing is only said, with no hand guidance (see careSaid).
   const shown = state.stainsShown.includes(garment.id);
   const next: FlowState = { ...state, guiding: !shown, current: garment.id, care: { step: 'item', plan, index } };
-  const { state: after, effects } = prompt(next, careSaid(state, advice, garment), ...before);
+  const { state: after, effects } = prompt(next, [...careSaid(state, advice, garment), s.tapToContinue], ...before);
   return { state: after, effects: shown ? effects : [...effects, guideTo(state, garment)] };
 }
 
@@ -718,7 +747,7 @@ function careLoads(state: FlowState, plan: CarePlan, ...before: Effect[]): Trans
   const s = strings(state.lang);
   const items = state.inventory?.items ?? [];
   const next: FlowState = { ...state, guiding: false, care: { step: 'loads', plan, index: plan.garments.length } };
-  return prompt(next, s.careLoads(plan, items), ...before, earcon('done'));
+  return prompt(next, [...s.careLoads(plan, items), s.tapToContinue], ...before, earcon('done'));
 }
 
 function onCareTap(state: FlowState, care: CareState): Transition {
@@ -808,13 +837,14 @@ export const MAX_SEARCH_RESULTS = 3;
 
 function onSearch(state: FlowState, query: string): Transition {
   const s = strings(state.lang);
-  if (!state.inventory) return note(state, [s.nothingSeenYet], earcon('error'));
+  if (!state.inventory) return note(state, [s.nothingSeenYet, nextStep(state)], earcon('error'));
   const found = findGarments(state.inventory.items, query, s.search);
-  if (found.length === 0) return note(state, [s.foundNone], earcon('error'));
+  if (found.length === 0) return note(state, [s.foundNone, nextStep(state)], earcon('error'));
   const places = found
     .slice(0, MAX_SEARCH_RESULTS)
     .map((item) => s.locateItem(item, state.inventory?.items ?? []));
-  return prompt(state, found.length > 1 ? [s.foundMany(found.length), ...places] : places, earcon('done'));
+  const said = found.length > 1 ? [s.foundMany(found.length), ...places] : places;
+  return prompt(state, [...said, nextStep(state)], earcon('done'));
 }
 
 function onHeard(state: FlowState, alternatives: string[]): Transition {
@@ -866,7 +896,7 @@ function onHeard(state: FlowState, alternatives: string[]): Transition {
       return state.phase === 'CARE' ? note(state, state.lastSpoken) : startCare(state, s.careIntro);
     case 'list':
       if (!state.inventory) return note(state, [s.needsInventory], earcon('error'));
-      return prompt(state, state.inventory.items.map((item, _, all) => s.inventoryItem(item, all)));
+      return prompt(state, [...state.inventory.items.map((item, _, all) => s.inventoryItem(item, all)), nextStep(state)]);
     case 'where':
       if (!state.current && state.phase !== 'CARE' && state.phase !== 'LOCATE') return note(state, [s.nowhereYet]);
       return resume({ ...state, guiding: false });
@@ -1218,8 +1248,8 @@ export function transition(state: FlowState, event: FlowEvent): Transition {
         // Walking the outfit or the washing: a tap moves on; the garment was named just before.
         const garment = state.inventory?.items.find((item) => item.id === state.current);
         const walking = (state.phase === 'LOCATE' || state.phase === 'CARE') && garment;
-        const text = walking ? s.garmentFound : s.guideHere;
-        return note({ ...state, guiding: false }, [text], earcon('done'));
+        const texts = walking ? [s.garmentFound] : [s.guideHere, nextStep(state)];
+        return note({ ...state, guiding: false }, texts, earcon('done'));
       }
       return note(state, [s.guideHints[event.hint]]);
 

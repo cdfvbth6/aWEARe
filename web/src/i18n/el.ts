@@ -270,7 +270,7 @@ export const el: Messages = {
   accessDenied: `Δεν έχω άδεια για την κάμερα και το μικρόφωνο. ${ALLOW_STEPS}`,
   welcome: 'Καλώς ήρθες!',
   askOccasion: 'Για πού ντύνεσαι; Πάτα και πες μου.',
-  askPlace: 'Σε ποια πόλη;',
+  askPlace: 'Σε ποια πόλη; Πάτα και πες μου.',
   // "Θεσσαλονίκη: σήμερα κάνει ζέστη.": no article before the name, which would need its gender.
   weatherIn: (place, band) => `${place}: ${WEATHER[band].charAt(0).toLocaleLowerCase()}${WEATHER[band].slice(1)}`,
   outfitIntro: 'Βρήκα τι να φορέσεις.',
@@ -318,9 +318,9 @@ export const el: Messages = {
   notInOutfit: 'Αυτό δεν είναι στο σύνολο που σου πρότεινα.',
   nowhereYet: 'Δεν έχουμε πιάσει ακόμα κάποιο ρούχο. Πες «λίστα» για να τα ακούσεις.',
   guideHere: 'Εκεί είναι.',
-  askMore: 'Έχεις κι άλλα ρούχα;',
+  askMore: 'Έχεις κι άλλα ρούχα; Πάτα και πες ναι ή όχι.',
   captureMore: 'Άπλωσε τα άλλα ρούχα και πάτα.',
-  yesOrNo: 'Πες ναι ή όχι.',
+  yesOrNo: 'Πάτα και πες ναι ή όχι.',
   thinking: 'Σκέφτομαι…',
   // From two photos, each garment with its photo: "Πάρε τη μπλούζα της δεύτερης φωτογραφίας, αριστερά, και το σορτς
   // της πρώτης, δεξιά." The word "φωτογραφίας" once.
@@ -413,6 +413,7 @@ export const el: Messages = {
   callJoining: 'Ανοίγω την κλήση. Κράτα το κινητό πάνω από τα ρούχα.',
   allDone: 'Καλή σου μέρα!',
   tapToRestart: 'Πάτα για να ξεκινήσουμε ξανά.',
+  tapToContinue: 'Πάτα για να συνεχίσουμε.',
   noOutfit: 'Δεν βρήκα σύνολο.',
   failures: {
     bad_request: 'Δεν τα κατάφερα αυτή τη φορά.',
@@ -426,9 +427,9 @@ export const el: Messages = {
     network: 'Δεν υπάρχει σύνδεση.',
   },
   retryAnalyze: 'Μπορείς να το ξαναστείλεις; Πάτα για νέα λήψη.',
-  retryRecommend: 'Μπορείς να το ξαναστείλεις; Πες «ναι».',
-  didntHear: 'Δεν σε άκουσα. Ξαναπές το.',
-  didntUnderstand: 'Δεν κατάλαβα. Πες «βοήθεια» για οδηγίες.',
+  retryRecommend: 'Μπορείς να το ξαναστείλεις; Πάτα και πες «ναι».',
+  didntHear: 'Δεν σε άκουσα. Πάτα και ξαναπές το.',
+  didntUnderstand: 'Δεν κατάλαβα. Πάτα και ξαναπές το, ή πες «βοήθεια».',
   micDenied: `Δεν έχω πρόσβαση στο μικρόφωνο. ${ALLOW_STEPS}`,
   sttUnsupported: 'Αυτός ο browser δεν αναγνωρίζει φωνή. Χρησιμοποίησε το Chrome.',
   listenError: 'Δεν μπόρεσα να σε ακούσω. Έλεγξε τη σύνδεση και πάτα ξανά.',
