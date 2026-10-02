@@ -49,6 +49,8 @@ export type FlowState = {
   requestingAccess: boolean;
   /** LOCATE: the camera is guiding the user's hand to the current item. */
   guiding: boolean;
+  /** How to hold the phone and the hand was said, before this session's first hand guidance (`guideHow`). */
+  guideExplained: boolean;
   /** CALL: the offer is spoken, the share menu is open, or the link was sent and a tap joins. */
   callStep: 'offer' | 'sharing' | 'shared';
   /**
@@ -259,6 +261,7 @@ export function initialState(
     access: keep.access,
     requestingAccess: false,
     guiding: false,
+    guideExplained: false,
     callStep: 'offer',
     misses: 0,
     stain: null,
@@ -400,12 +403,17 @@ function guideTo(state: FlowState, garment: Garment): Effect {
   return { type: 'guide', zone: garment.zone, number: numberOf(state, garment.id), seen: state.seen, lang: state.lang };
 }
 
+/** How to hold the phone and the hand, before the first hand guidance of the session; nothing after. */
+function guideHow(state: FlowState): string[] {
+  return state.guideExplained ? [] : [strings(state.lang).guideStart];
+}
+
 /** Garment `item` by where it lies, with the hand guided to it; it becomes where the user is. */
 function showGarment(state: FlowState, item: Garment, extra: string[], ...before: Effect[]): Transition {
   const s = strings(state.lang);
-  const next: FlowState = { ...state, guiding: true, current: item.id };
+  const next: FlowState = { ...state, guiding: true, guideExplained: true, current: item.id };
   const laidOut = state.inventory?.items ?? [];
-  const { state: after, effects } = prompt(next, [s.locateItem(item, laidOut), ...extra], ...before);
+  const { state: after, effects } = prompt(next, [s.locateItem(item, laidOut), ...extra, ...guideHow(state)], ...before);
   return { state: after, effects: [...effects, guideTo(state, item)] };
 }
 
@@ -726,8 +734,15 @@ function careItem(state: FlowState, plan: CarePlan, index: number, ...before: Ef
   if (!advice || !garment) return careLoads({ ...state, guiding: false }, plan, ...before);
   // A stain is shown once: after the outfit's walk its washing is only said, with no hand guidance (see careSaid).
   const shown = state.stainsShown.includes(garment.id);
-  const next: FlowState = { ...state, guiding: !shown, current: garment.id, care: { step: 'item', plan, index } };
-  const { state: after, effects } = prompt(next, [...careSaid(state, advice, garment), s.tapToContinue], ...before);
+  const next: FlowState = {
+    ...state,
+    guiding: !shown,
+    guideExplained: state.guideExplained || !shown,
+    current: garment.id,
+    care: { step: 'item', plan, index },
+  };
+  const how = shown ? [] : guideHow(state);
+  const { state: after, effects } = prompt(next, [...careSaid(state, advice, garment), ...how, s.tapToContinue], ...before);
   return { state: after, effects: shown ? effects : [...effects, guideTo(state, garment)] };
 }
 

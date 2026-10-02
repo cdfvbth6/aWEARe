@@ -198,6 +198,7 @@ export function fixedPhrases(s: Messages): string[] {
     s.captureMore,
     s.thinking,
     s.guideHere,
+    s.guideStart,
     s.garmentFound,
     s.stainSearching,
     s.stainPoint,

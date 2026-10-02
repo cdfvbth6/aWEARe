@@ -49,9 +49,13 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → (FLIP) → ANAL
   loaded); the sentences between fixed phrases are one call, read as one; a failed one is asked once more. Only one not ready within `VOICE_WAIT_MS`, or failed twice, is said by the browser's voice
   (`tts.ts`), never silence. When the browser has no voice for the language (a computer without Greek reads Greek
   with an English voice), Gemini's is waited for up to `VOICE_WAIT_NO_FALLBACK_MS` and asked once more first. Run `gen:voice` again after changing a fixed phrase; until then it is asked live.
-- Every wait for a tap says so, last, since the users cannot see the screen (the owner's rule): a question says how
-  to answer it ("Which city? Tap and tell me.", "Do you have more clothes? Tap and say yes or no."), anything else
-  "Tap to continue." (`tapToContinue`), and an end "Tap to restart.". After a command that leaves the user where they
+- Every wait for a tap says so, last, since the users cannot see the screen (the owner's rule), always in the same
+  exact words (`TAP_SAY`, `HOLD_SAY` in the i18n): a question "Tap the screen and, after the beep, tell me." (the
+  listening earcon is the beep), a command "press and hold the screen and, after the beep, say "list"", anything
+  else "Tap the screen to continue." (`tapToContinue`), and an end "Tap the screen to restart.". Before each task
+  what to do with the hands, exactly: where to lay the clothes and hold the phone (`captureInstructions`), that the
+  phone can come down while analysing, where the care label usually is, and before the session's first hand
+  guidance how to hold the phone and the hand (`guideStart`, `guideExplained`). After a command that leaves the user where they
   were (a list, a search, a garment found by the hand), `nextStep` says what to do now: the step's open question
   again, or "Tap to continue.".
 - The start, before any touch: browsers allow no sound until the user touches the page, so the screen reader says

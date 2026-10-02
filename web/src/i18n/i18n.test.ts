@@ -144,7 +144,7 @@ describe('garment places', () => {
   });
 
   it('says the hand is there in a fixed phrase, played from its file: the garment was named just before', () => {
-    expect(el.garmentFound).toBe('Εκεί είναι. Πάτα για το επόμενο.');
+    expect(el.garmentFound).toBe('Εκεί είναι. Πάτα την οθόνη για το επόμενο.');
   });
 
   it('joins the sentences into one call, read as one, and keeps fixed phrases alone', () => {

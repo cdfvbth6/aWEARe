@@ -94,6 +94,8 @@ export type Messages = {
   guideHere: string;
   /** LOCATE: which way to move the hand; 'lost' and 'spotted' when the garment leaves the frame and is back. */
   guideHints: Record<Exclude<GuideHint, 'found'>, string>;
+  /** Before the first hand guidance of a session: how to hold the phone and the hand. */
+  guideStart: string;
   /** The fingertip reached the garment being walked to; its name was said just before. */
   garmentFound: string;
   allDone: string;

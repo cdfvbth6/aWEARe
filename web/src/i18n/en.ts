@@ -65,6 +65,9 @@ const WEATHER: Record<WeatherBand, string> = {
 // wording against the demo phone's Chrome.
 const ALLOW_STEPS =
   'In Chrome, tap the icon left of the address, allow camera and microphone under Permissions, then tap the screen again.';
+// How to answer and how to say a command, in the same words everywhere: the user cannot see that the app waits.
+const TAP_SAY = 'Tap the screen and, after the beep,';
+const HOLD_SAY = 'press and hold the screen and, after the beep, say';
 
 // Said when the user picks the garment up. "may", "seems": the model can be wrong.
 const CONDITIONS: Record<Condition, string> = {
@@ -162,23 +165,23 @@ export const en: Messages = {
   },
   timeoutWarning: 'The session will close in half a minute, for your privacy. Tap anywhere to carry on.',
   help: {
-    IDLE: 'Tap the screen to start. At any time, press and hold and say "slower", "faster", "stop", "repeat" or "restart".',
+    IDLE: 'Tap the screen to start. At any time, press and hold the screen and say "slower", "faster", "stop", "repeat" or "restart".',
     ACCESS: 'I need access to the camera and microphone. Tap the screen and your phone will ask again.',
     ASK_OCCASION: 'Tap the screen and say the occasion and, if you like, how you want to feel, for example "work" or "night out, something comfy".',
     ASK_PLACE: 'Tap the screen and say which city you are going to today, so I can check the weather. Or say "skip".',
     CAPTURE:
-      'Lay the clothes on a surface and hold the phone above them, screen facing you. Tap to record and hold the phone still until I say I am done. Press and hold for a command.',
-    FLIP: 'Turn every item over where it lies and tap for the second recording. To skip it, press and hold and say "skip".',
+      'Lay the clothes on a surface and hold the phone above them, screen facing you. Tap the screen to record and hold the phone still until I say I am done. Press and hold for a command.',
+    FLIP: 'Turn every item over where it lies and tap for the second recording. To skip it, press and hold the screen and say "skip".',
     ANALYZING: 'Analyzing the clothes, one moment.',
-    CONFIRM: 'Tap and say "yes" to continue, or "no" to record again.',
-    ASK_MORE: 'Tap and say "yes" to photograph your other clothes too, or "no" and I will choose from these.',
+    CONFIRM: 'Tap the screen and say "yes" to continue, or "no" to record again.',
+    ASK_MORE: 'Tap the screen and say "yes" to photograph your other clothes too, or "no" and I will choose from these.',
     RECOMMEND: 'Preparing the suggestion, one moment.',
-    LOCATE: 'Tap for the next item. Press and hold and say "repeat", "end" or "find" and the item.',
-    LABEL: 'Hold the care label about a palm away from the camera, in good light, and tap the screen. Say "back" to return to where we were.',
+    LOCATE: 'Tap the screen for the next item. Press and hold the screen and say "repeat", "end" or "find" and the item.',
+    LABEL: 'Hold the care label about a palm away from the camera, in good light, and tap the screen. Press and hold the screen and say "back" to return to where we were.',
     READING_LABEL: 'Reading the label, one moment.',
-    STAIN: 'Tap for the next step of finding the stain. Press and hold and say "no" to stop.',
-    CARE: 'Tap for the next item. If it has a stain, press and hold and say "find the stain", and say "end" whenever you want to stop.',
-    CALL: 'Tap to send a video call link to someone you know. Press and hold and say "no" to go on without a call.',
+    STAIN: 'Tap the screen for the next step of finding the stain. Press and hold the screen and say "no" to stop.',
+    CARE: 'Tap the screen for the next item. If it has a stain, press and hold the screen and say "find the stain", and say "end" whenever you want to stop.',
+    CALL: 'Tap the screen to send a video call link to someone you know. Press and hold the screen and say "no" to go on without a call.',
     DONE: 'Tap the screen to start over.',
   },
   commands: {
@@ -210,19 +213,19 @@ export const en: Messages = {
   startPrompt: 'Hi, I am your voice stylist. Tap anywhere on the screen to start.',
   accessPrompt: 'Your phone will ask for the camera and microphone: choose allow.',
   accessDenied: `I have no access to the camera and microphone. ${ALLOW_STEPS}`,
-  welcome: 'Welcome!',
-  askOccasion: 'What are you dressing for? Tap and tell me.',
-  askPlace: 'Which city? Tap and tell me.',
+  welcome: `Welcome! Whenever you need help, ${HOLD_SAY} "help".`,
+  askOccasion: `What are you dressing for? ${TAP_SAY} tell me.`,
+  askPlace: `Which city will you be in today, for the weather? ${TAP_SAY} say the city or "skip".`,
   weatherIn: (place, band) => `In ${place} today, ${WEATHER[band].charAt(0).toLowerCase()}${WEATHER[band].slice(1, -7)}.`,
   outfitIntro: 'Here is your outfit.',
   weatherUnknown: 'No weather found.',
   gotIt: 'Okay, got it.',
-  captureInstructions: 'Lay out the clothes and tap.',
-  flipInstructions: 'Turn them over and tap.',
+  captureInstructions: 'Lay the clothes flat on a bed or table, side by side, not touching. Hold the phone level above them at chest height, tap the screen and follow my directions until I say "Analyzing".',
+  flipInstructions: 'Turn them over and tap the screen.',
   frontOnlyNote: 'I only saw the front.',
-  tooDark: 'Too dark. Turn on a light and tap.',
+  tooDark: 'Too dark. Turn on a light and tap the screen.',
   noCamera: `I cannot access the camera. ${ALLOW_STEPS}`,
-  captureError: 'Recording failed. Tap again.',
+  captureError: 'Recording failed. Tap the screen to try again.',
   captureHints: {
     dark: 'Turn on a light.',
     tilted: 'Hold the phone level.',
@@ -230,9 +233,9 @@ export const en: Messages = {
     recording: 'Steady, recording.',
   },
   liveEmpty: 'No clothes in view. Move the phone slowly over them.',
-  analyzing: 'Analyzing the clothes…',
+  analyzing: 'Analyzing the clothes, it takes a few seconds. You can lower the phone.',
   stillWorking: 'One moment more.',
-  noClothes: 'I see no clothes. Tap again.',
+  noClothes: 'I see no clothes. Tap the screen to record again.',
   inventoryIntro: 'I see:',
   // One short sentence: "On the left, the white t-shirt, with a possible stain on the chest."
   inventoryItem: (item, laidOut) => {
@@ -254,13 +257,13 @@ export const en: Messages = {
     cardinals: [['one'], ['two'], ['three'], ['four'], ['five'], ['six'], ['seven'], ['eight'], ['nine'], ['ten'], ['eleven'], ['twelve']],
     prefixes: ['item', 'number'],
   },
-  noSuchGarment: (total) => `I only see ${number(total)} ${total === 1 ? 'item' : 'items'}. Say "list" to hear them.`,
+  noSuchGarment: (total) => `I only see ${number(total)} ${total === 1 ? 'item' : 'items'}. ${capitalize(HOLD_SAY)} "list" to hear them.`,
   notInOutfit: 'That one is not in the outfit I suggested.',
-  nowhereYet: 'We have not been to any item yet. Say "list" to hear them.',
+  nowhereYet: `We have not been to any item yet. ${capitalize(HOLD_SAY)} "list" to hear them.`,
   guideHere: 'That is it.',
-  askMore: 'Do you have more clothes? Tap and say yes or no.',
-  captureMore: 'Lay out the other clothes and tap.',
-  yesOrNo: 'Tap and say yes or no.',
+  askMore: `Do you have more clothes? ${TAP_SAY} say "yes" or "no".`,
+  captureMore: 'Put these clothes aside and lay out the next ones the same way. Then hold the phone above them and tap the screen.',
+  yesOrNo: `${TAP_SAY} say "yes" or "no".`,
   thinking: 'Thinking…',
   // From two photos, each garment with its photo: "Take the t-shirt from the second photo, on the left, and the
   // shorts from the first, on the right." The word "photo" once.
@@ -284,7 +287,8 @@ export const en: Messages = {
     lost: 'Move the phone slowly.',
     spotted: 'I see it. Reach out.',
   },
-  garmentFound: 'That is it. Tap for the next one.',
+  guideStart: 'Hold the phone above the clothes and put your hand under it: I will guide you.',
+  garmentFound: 'That is it. Tap the screen for the next one.',
   needsInventory: 'First I need to film the clothes.',
   stainNone: 'I did not see a stain on the clothes.',
   stainIntro: (item, laidOut) => {
@@ -293,15 +297,15 @@ export const en: Messages = {
   },
   stainCloseup: (item) =>
     item.stain.side === 'back'
-      ? 'Turn it over, hold the phone a hand above it and tap.'
-      : 'Hold the phone steady, a hand above the garment, and tap the screen.',
+      ? "Turn it over, hold the phone a hand's length above it and tap the screen."
+      : "Find that spot with your hand, hold the phone a hand's length above it and tap the screen.",
   stainSearching: 'Looking for the stain…',
-  stainPoint: 'Found it. Bring your hand.',
+  stainPoint: 'Found it. Keep the phone still and bring one finger under it: I will guide you.',
   stainMoved: 'Keep the phone still.',
   stainTouched: (kind, tip) => `${kind ? `That is it, probably ${kind}.` : 'That is it.'}${tip ? ` ${tip}` : ''}`,
   stainNotFound: 'I see no stain there. Moving on.',
-  stainTimeout: 'I stopped. Tap to continue.',
-  stainError: 'That did not work. Tap again.',
+  stainTimeout: 'I stopped. Tap the screen to continue.',
+  stainError: 'That did not work. Tap the screen to try again.',
   careAfterOutfit: 'Well done! Now, the washing.',
   careIntro: 'On to the washing…',
   careNoStain: 'I saw no stain, nothing to wash.',
@@ -318,7 +322,7 @@ export const en: Messages = {
     return `${care.stain_care ?? ''}${rub}`.trim();
   },
   careFindStain: (item) =>
-    `${item.stain.side === 'back' ? 'The stain is on the back. ' : ''}To go there, say "find the stain".`,
+    `${item.stain.side === 'back' ? 'The stain is on the back. ' : ''}To go there, ${HOLD_SAY} "find the stain".`,
   careLoads: (plan, items) => {
     // By name and place: the user sorts them into piles, and hears again which one is which.
     const names = (ids: string[]) =>
@@ -339,18 +343,18 @@ export const en: Messages = {
     }
     return texts;
   },
-  careRetry: 'Can you send it again? Tap, or say "end".',
-  callOffer: 'I can send a video call link to someone you know, so they can look at the clothes with you. Tap to choose who.',
+  careRetry: 'Can you send it again? Tap the screen, or press and hold it and say "end".',
+  callOffer: 'I can send a video call link to someone you know, so they can look at the clothes with you. Tap the screen to choose who.',
   callOfferAfterMisses:
-    'I am not managing to see the clothes right: I can send a video call link to someone you know. Tap to choose who, or press and hold and say "no" to record again.',
+    'I am not managing to see the clothes right: I can send a video call link to someone you know. Tap the screen to choose who, or press and hold the screen and say "no" to record again.',
   callMessage: 'Hi! I need help choosing clothes. Join the video call:',
-  callShared: 'Sent. Tap to join the call: your phone will ask again for camera and microphone.',
-  callNotShared: 'Not sent. Tap to try again, or press and hold and say "no".',
-  callUnsupported: 'This browser cannot send the link. Press and hold and say "no" to go on.',
+  callShared: 'Sent. Tap the screen to join the call: your phone will ask again for camera and microphone.',
+  callNotShared: 'Not sent. Tap the screen to try again, or press and hold the screen and say "no".',
+  callUnsupported: 'This browser cannot send the link. Press and hold the screen and say "no" to go on.',
   callJoining: 'Opening the call. Hold the phone above the clothes.',
   allDone: 'Have a great day!',
-  tapToRestart: 'Tap to restart.',
-  tapToContinue: 'Tap to continue.',
+  tapToRestart: 'Tap the screen to restart.',
+  tapToContinue: 'Tap the screen to continue.',
   noOutfit: 'No outfit found.',
   failures: {
     bad_request: 'That did not work this time.',
@@ -363,13 +367,13 @@ export const en: Messages = {
     internal: 'That did not work this time.',
     network: 'There is no connection.',
   },
-  retryAnalyze: 'Can you send it again? Tap to record.',
-  retryRecommend: 'Can you send it again? Tap and say "yes".',
-  didntHear: 'I did not hear you. Tap and say it again.',
-  didntUnderstand: 'I did not understand. Tap and say it again, or say "help".',
+  retryAnalyze: 'Can you send it again? Tap the screen to record.',
+  retryRecommend: `Can you send it again? ${TAP_SAY} say "yes".`,
+  didntHear: `I did not hear you. ${TAP_SAY} say it again.`,
+  didntUnderstand: `I did not understand. ${TAP_SAY} say it again, or say "help".`,
   micDenied: `I cannot access the microphone. ${ALLOW_STEPS}`,
   sttUnsupported: 'This browser cannot recognize speech. Please use Chrome.',
-  listenError: 'I could not listen. Check the connection and tap again.',
+  listenError: 'I could not listen. Check the connection and tap the screen again.',
   search: {
     prefixes: ['find me', 'find', 'where is', 'where are', 'look for'],
     garmentWords: {
@@ -427,17 +431,18 @@ export const en: Messages = {
     do_not_dry_clean: 'do not dry clean',
   },
   washAt: (celsius) => `wash at up to ${celsius} degrees`,
-  labelInstructions: 'Hold the label about a palm away from the camera and tap the screen.',
+  labelInstructions:
+    'Find the label, usually inside the collar or on a side seam. Hold it a palm away from the camera on the back of the phone, and tap the screen.',
   readingLabel: 'Reading the label…',
   careLabel: (parts) => `The label says: ${joinList(parts, 'and')}.`,
-  labelUnreadable: 'I could not read the label. Bring it closer, in good light, and tap again.',
+  labelUnreadable: 'I could not read the label. Bring it closer, in good light, and tap the screen again.',
   labelBack: 'Tap the screen to carry on from where we were.',
-  retryLabel: 'Can you send it again? Tap to photograph the label.',
+  retryLabel: 'Can you send it again? Tap the screen to photograph the label.',
   slower: 'Okay, slower.',
   faster: 'Okay, faster.',
   slowest: 'This is the slowest I can go.',
   fastest: 'This is the fastest I can go.',
-  captureStopped: 'I stopped filming. Tap to start again.',
+  captureStopped: 'I stopped filming. Tap the screen to start again.',
   goodbye: 'Goodbye! I kept nothing from this session.',
   timeout: 'The session timed out and everything was cleared.',
 };

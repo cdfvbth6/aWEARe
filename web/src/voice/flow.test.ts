@@ -44,7 +44,7 @@ describe('happy path', () => {
     const english = initialState('en', { seq: 0, rate: DEFAULT_RATE, access: 'granted' });
     const asked = run([TAP], english);
     expect(spoken(asked.effects)).toEqual([en.welcome, en.askOccasion]);
-    expect(en.welcome).toBe('Welcome!');
+    expect(en.welcome).toBe('Welcome! Whenever you need help, press and hold the screen and, after the beep, say "help".');
     const greek = run([TAP, heard('Greek')], asked.state);
     expect(greek.state.lang).toBe('el');
     expect(greek.state.phase).toBe('ASK_OCCASION');
@@ -883,6 +883,7 @@ describe('care', () => {
     const { effects } = run([{ type: 'CARED', requestId: loading.pendingRequest!, plan: DEMO_CARE_PLAN }], loading);
     const [g1] = DEMO_INVENTORY.items;
     expect(spoken(effects)).toContain(el.careFindStain(g1));
+    expect(spoken(effects)).toContain(el.guideStart); // the session's first guidance says how
     expect(find(effects, 'guide')).toMatchObject({ type: 'guide', zone: g1.zone });
   });
 
@@ -960,10 +961,12 @@ describe('garment numbers and the session memory', () => {
 
   it('a number in CONFIRM says that garment and guides the hand to it', () => {
     const { state, effects } = ask(run(toList).state, 'το τρίτο');
-    expect(spoken(effects)).toEqual([el.locateItem(items[2], items)]);
+    // The session's first guidance: how to hold the phone and the hand, once.
+    expect(spoken(effects)).toEqual([el.locateItem(items[2], items), el.guideStart]);
     expect(find(effects, 'guide')).toMatchObject({ type: 'guide', zone: items[2].zone });
     expect(state.current).toBe(items[2].id);
     expect(state.phase).toBe('ASK_MORE');
+    expect(spoken(ask(state, 'το πρώτο').effects)).toEqual([el.locateItem(items[0], items)]);
     // Found: no "tap for the next one" here, a tap would not move on; the open question again instead.
     expect(spoken(run([{ type: 'GUIDE_HINT', hint: 'found' }], state).effects)).toEqual([el.guideHere, el.askMore]);
   });
