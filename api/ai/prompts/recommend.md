@@ -30,8 +30,7 @@ textures go together.
   or satin for dressier outfits, and sporty synthetics for sport and home.
 - Between two similar garments without a stain, prefer the one whose condition does not include "wrinkled".
 - rationale: one short sentence, at most 12 words, read aloud. When you left a garment out for a stain, or
-  because it does not suit the occasion, say that, like "the white t-shirt has a stain, jeans are not for the
-  gym"; otherwise why it fits, like "the light blue shirt goes well with the dark jeans". Never promise that a
+  because it does not suit the occasion, say that, naming the garment and why in a few words; otherwise why it fits, like "the light blue shirt goes well with the dark jeans". Never promise that a
   garment has no stain.
 
 Write the rationale in {language}. Every free-text field is spoken to them: warm and natural, like a

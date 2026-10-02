@@ -56,13 +56,12 @@ def test_after_the_evening_the_evening_is_now():
     assert weather is not None and weather.evening_c == 12
 
 
-def test_an_unknown_or_no_place_is_the_weather_nearby_with_no_name():
+def test_an_unknown_or_no_place_is_no_weather_never_a_place_of_ours():
     get, calls = fake_get(hourly(10, {10: 20.0}), geocoding={"results": []})
-    weather = forecast("Ατλαντίδα", "el", get=get)
-    assert weather is not None and weather.place == ""  # said without a name
-    assert calls[-1][1]["latitude"] == 38.036  # Νέα Ιωνία
+    assert forecast("Ατλαντίδα", "el", get=get) is None
+    assert all("latitude" not in params for _, params in calls)  # no forecast asked for anywhere else
     get, calls = fake_get(hourly(10, {10: 20.0}))
-    assert forecast(None, "el", get=get).place == "" and len(calls) == 1  # no place: no lookup, the forecast only
+    assert forecast(None, "en", get=get) is None and calls == []  # no place: nothing asked
 
 
 def test_network_failure_is_no_weather():

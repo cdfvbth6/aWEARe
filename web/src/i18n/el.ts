@@ -87,8 +87,16 @@ function number(n: number, gender: Noun['gender']): string {
 }
 
 const SIDES: Record<Side, string> = { left: 'αριστερά', center: 'στο κέντρο', right: 'δεξιά' };
-const PHOTO_IN = ['', 'στην πρώτη φωτογραφία', 'στη δεύτερη φωτογραφία'];
-const PHOTO_OF = ['', 'της πρώτης', 'της δεύτερης'];
+// Up to MAX_PHOTOS (voice/flow.ts; a test checks).
+const PHOTO_IN = [
+  '',
+  'στην πρώτη φωτογραφία',
+  'στη δεύτερη φωτογραφία',
+  'στην τρίτη φωτογραφία',
+  'στην τέταρτη φωτογραφία',
+  'στην πέμπτη φωτογραφία',
+];
+const PHOTO_OF = ['', 'της πρώτης', 'της δεύτερης', 'της τρίτης', 'της τέταρτης', 'της πέμπτης'];
 /** Where a garment lies among the others of its photo: left, right, or between them (`sideAmong`). */
 const spot = (item: Garment, laidOut: readonly Garment[]) => SIDES[sideAmong(item, laidOut)];
 /** Its spot, after its photo when the garments come from two ("στην πρώτη φωτογραφία, αριστερά"). */
@@ -263,7 +271,6 @@ export const el: Messages = {
   welcome: 'Καλώς ήρθες!',
   askOccasion: 'Για πού ντύνεσαι; Πάτα και πες μου.',
   askPlace: 'Σε ποια πόλη;',
-  weather: WEATHER,
   // "Θεσσαλονίκη: σήμερα κάνει ζέστη.": no article before the name, which would need its gender.
   weatherIn: (place, band) => `${place}: ${WEATHER[band].charAt(0).toLocaleLowerCase()}${WEATHER[band].slice(1)}`,
   outfitIntro: 'Βρήκα τι να φορέσεις.',

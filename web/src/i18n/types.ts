@@ -46,8 +46,6 @@ export type Messages = {
   welcome: string;
   askOccasion: string;
   askPlace: string;
-  /** Today's weather in words (`weatherBand`), a fixed phrase; the place is not said. */
-  weather: Record<WeatherBand, string>;
   /** The same for a city the user named and that was found: said with its name (not a fixed phrase). */
   weatherIn: (place: string, band: WeatherBand) => string;
   /** Said as soon as the outfit comes, before it: the voice starts at once. */

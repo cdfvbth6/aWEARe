@@ -40,16 +40,16 @@ The whole flow, in the order the user meets it. Not yet ticked in the Roadmap un
   το πουλόβερ αριστερά, το τζιν στο κέντρο και τα παπούτσια δεξιά.", then each chosen garment's flaw. Then the
   day: today's weather, a layer for a cool evening, an umbrella for rain, and what the clothes cannot cover.
 - **After the outfit**: every stain of both photos, one at a time: where it is, then the hand guided onto a zone
-  around the stain (as "βρες τον λεκέ" below); found, a tap, or anything that did not work at once, "Εκεί είναι"
-  and on by itself: the washing said at once, then "Καλή σου μέρα!" (straight there with no stain).
+  around the stain (as "βρες τον λεκέ" below); found, or a tap, "That is it" and on by itself: the washing said at
+  once, then "Have a great day!" (straight there with no stain).
 - **Commands from any step**: "επανάληψη" (heard even in a noisy room), "βοήθεια", "τέλος", "πιο αργά" / "πιο
   γρήγορα", "σταμάτα", "βρες …" / "πού είναι …", "ετικέτα", "πλύσιμο", "θέλω άνθρωπο"; vibration next to the
   earcons. A noisy recording goes on with what was heard.
 - **Care label**: "ετικέτα": close-up, washing temperature and care symbols spoken, back where it was said.
 - **Stain pointing**: "βρες τον λεκέ": where it is, a close-up (one camera session), Gemini names a cell of a 5 by
   5 grid; then the hand is guided to a zone around it (the fingertip or the palm, a tremor forgiven) with a
-  quickening beep, and the tip is spoken; a tap while pointing counts as found, and for the pitch (`STAIN_ONCE`)
-  so does anything that does not work at once: no second camera.
+  quickening beep, and the tip is spoken; a tap while pointing counts as found. What does not work is said
+  honestly (no stain seen, no hand in time, a failure), never "found".
 - **Washing instructions**: asked for with the outfit, said at once after the stain, in few words, only for the
   garments with a stain: temperature, colour group, detergent, ironing, stain advice, and the loads with several.
 - **A person helps**: "θέλω άνθρωπο", or after the second miss (an "όχι" to the list, or no clothes seen):
@@ -63,7 +63,7 @@ The whole flow, in the order the user meets it. Not yet ticked in the Roadmap un
   deploys only `main` (web and api); `start.cmd` runs the whole app on a computer.
 
 ## Next up (in order, each one unblocks others)
-1. All: test on the phone with TalkBack, two photos of two garments (2 + 2): the permission dialog, filming, the list, the
+1. All: test on the phone with TalkBack, in English, with any clothes in one or more photos: the permission dialog, filming, the list, the
    day's weather, finding items, "ετικέτα", "βρες τον λεκέ", "πλύσιμο", the call. Then tick.
 2. B, C: photos of our own stained, creased and holed clothes; run `python -m ai.eval` and
    `python -m ai.eval_stain`, then tune the stain thresholds and the second look (`ai/stain_check.py`).

@@ -175,10 +175,6 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang, reader = false) {
               dispatch({ type: 'CARE_FAILED', requestId: effect.requestId, code: failureCode('care', error) }),
           );
           break;
-        case 'later':
-          // An event the flow sends itself a moment later; one that no longer fits is dropped by the flow.
-          setTimeout(() => dispatch(effect.event), effect.ms);
-          break;
         case 'pointStain': {
           pointing.current?.abort();
           const controller = new AbortController();

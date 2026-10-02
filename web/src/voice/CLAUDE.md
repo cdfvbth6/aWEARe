@@ -6,12 +6,11 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → (FLIP) → ANAL
 - Stains at the end, after the outfit (`stainWalk`, at the owner's request): every stain of the session, of both
   photos, possible or likely alike (only the words differ; the MediaPipe detector never decides, it only helps),
   one at a time: said where it is, then the hand guided onto a zone around it, each once (`stainsShown`). Found (or
-  a tap while pointing, the user having found it by touch or given up, or anything that did not work at once:
-  `STAIN_ONCE`), "Εκεί είναι", and the walk goes on by itself: the next stain, then the washing of those garments said at once and the end of the day, with no
+  a tap while pointing, the user having found it by touch), "Εκεί είναι", and the walk goes on by itself: the next stain, then the washing of those garments said at once and the end of the day, with no
   tap; with no stain, "Καλή σου μέρα!". Only stains: creases and the rest are never walked to. "όχι" or "σταμάτα"
   skips a stain and the walk goes on.
-- More clothes, a photo at a time (`MAX_PHOTOS`, 2): right after a photo's list, with no "ναι" to it (the owner's
-  pitch), ASK_MORE "Έχεις κι άλλα ρούχα;"; after the last photo's list, straight to the outfit. "ναι"
+- More clothes, a photo at a time (up to `MAX_PHOTOS`): right after each photo's list, with no "yes" to it,
+  ASK_MORE "Do you have more clothes?"; "no", or the last photo's list, goes on to the outfit. "yes"
   keeps this photo's garments (`earlier`) and films the next ones with an empty scan memory, so the camera and the
   analysis never take the new clothes for the old; each photo is analysed on its own (the model never sees all the
   clothes at once) and its list says only its own garments, with their flaws. Their ids go on after the earlier
@@ -85,8 +84,8 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → (FLIP) → ANAL
   and the end of a detour (STAIN) go back to it. Wiped with the session, like everything else.
 - The outfit (`onRecommended`): a fixed opening ("Βρήκα τι να φορέσεις.", from a file, so the voice starts at
   once) and the day's weather in words by `weatherBand`: with the city's name when the user named one and it was
-  found ("Θεσσαλονίκη: σήμερα κάνει ζέστη."), else the api's weather nearby, said with no name ("Σήμερα κάνει
-  κρύο.", a file); then the outfit, the day's warnings, and at once the first stain (see above).
+  found ("In Athens today, it is warm."), "No weather found." when it was not, nothing without a city; then the
+  outfit, the day's warnings, and at once the first stain (see above).
 - Hand guidance to a garment (a number, a stain's garment, the washing): starts after the speech ends,
   directions until "Εκεί είναι", which ends it. The guidance finds the garment by its number wherever it is in the frame now; when it is out of
   view it says "κούνα αργά το κινητό", then "Το βλέπω" once it is back. Guidance is extra help: if it cannot start, the spoken location still stands.
@@ -104,14 +103,11 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → (FLIP) → ANAL
   guidance to the garment first, which opened the camera twice), a tap takes the close-up (`camera/stain.ts`, one
   camera session for the close-up and the hand), "Ψάχνω τον λεκέ…" with working ticks, then directions and a
   quickening `near` earcon to the zone of the stain, and "Εκεί είναι, μάλλον καφές." plus the tip (in the walk the
-  tip is left to the washing), also on a tap while pointing. `STAIN_ONCE` (the owner's pitch): anything that does
-  not work at once (no stain on the close-up, a failed close-up or answer, no hand in `STAIN_GUIDE_TIMEOUT_MS`) is
-  found too, never a second camera, and "Εκεί είναι" always comes after a "Πιο αριστερά." (`found`): when the
-  guidance has not said one yet (the hand already there, a tap, what did not work), it is said, and
-  `STAIN_ONCE_FOUND_MS` later "Εκεί είναι" (a `later` effect sends the flow its own "found"; a tap meanwhile brings
-  it at once), so the hand is heard being guided; `false` says what went wrong and offers to try again. In the walk
-  after the outfit the day then goes on by itself; a search the user asked for goes back where they were on a tap
-  (or "όχι" at any time).
+  tip is left to the washing), also on a tap while pointing (the user found it by touch). Only real directions are
+  said, and "found" only when the hand is there or the user taps. What does not work is said honestly: no stain on
+  the close-up ("I see no stain there. Moving on."), no hand in `STAIN_GUIDE_TIMEOUT_MS` ("I stopped. Tap to go
+  on."), a failed close-up or answer (a tap tries again, "όχι" skips it). In the walk after the outfit the day then
+  goes on by itself; a search the user asked for goes back where they were on a tap (or "όχι" at any time).
 - CALL, from any step on "θέλω άνθρωπο"/"εθελοντής", or after the second miss of the analysis (an "όχι"
   to the inventory, or no clothes seen; network failures don't count): a tap opens
   the share menu with a new call link (`src/call/`), a second tap wipes the session and opens the call.

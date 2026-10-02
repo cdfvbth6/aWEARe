@@ -41,8 +41,9 @@ const NUMBERS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 
 const number = (n: number) => (n < NUMBERS.length ? NUMBERS[n] : String(n));
 
 const SIDES: Record<Side, string> = { left: 'on the left', center: 'in the center', right: 'on the right' };
-const PHOTO_IN = ['', 'in the first photo', 'in the second photo'];
-const PHOTO_FROM = ['', 'first', 'second'];
+// Up to MAX_PHOTOS (voice/flow.ts; a test checks).
+const PHOTO_FROM = ['', 'first', 'second', 'third', 'fourth', 'fifth'];
+const PHOTO_IN = PHOTO_FROM.map((nth) => (nth ? `in the ${nth} photo` : ''));
 /** "from the second photo, on the left"; with two photos only. */
 const from = (item: Garment, laidOut: readonly Garment[], photoWord: boolean) =>
   `from the ${PHOTO_FROM[photoOf(item)]}${photoWord ? ' photo' : ''}, ${spot(item, laidOut)}`;
@@ -211,7 +212,6 @@ export const en: Messages = {
   welcome: 'Welcome!',
   askOccasion: 'What are you dressing for? Tap and tell me.',
   askPlace: 'Which city?',
-  weather: WEATHER,
   weatherIn: (place, band) => `In ${place} today, ${WEATHER[band].charAt(0).toLowerCase()}${WEATHER[band].slice(1, -7)}.`,
   outfitIntro: 'Here is your outfit.',
   weatherUnknown: 'No weather found.',

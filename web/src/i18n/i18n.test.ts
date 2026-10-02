@@ -75,8 +75,8 @@ describe('langFromUrl', () => {
   it('reads ?lang= and falls back to Greek', () => {
     expect(langFromUrl('?lang=en')).toBe('en');
     expect(langFromUrl('?lang=el')).toBe('el');
-    expect(langFromUrl('?lang=fr')).toBe('el');
-    expect(langFromUrl('')).toBe('el');
+    expect(langFromUrl('?lang=fr')).toBe('en');
+    expect(langFromUrl('')).toBe('en');
   });
 });
 
@@ -260,11 +260,12 @@ describe('socks and underwear', () => {
 });
 
 describe('the weather in words', () => {
-  it("is a fixed phrase by the day's high, the place never said", async () => {
+  it("is said by the day's high, with the city the user named", async () => {
     const { weatherBand } = await import('./format');
     const day = (max_c: number) => ({ place: 'Αθήνα', now_c: max_c, min_c: max_c - 8, max_c, evening_c: max_c - 5, rain_prob: 0 });
     expect([31, 25, 18, 10, 2].map((max) => weatherBand(day(max)))).toEqual(['hot', 'warm', 'mild', 'cold', 'freezing']);
-    expect(el.weather.cold).toBe('Σήμερα κάνει κρύο.');
+    expect(el.weatherIn('Αθήνα', 'cold')).toBe('Αθήνα: σήμερα κάνει κρύο.');
+    expect(en.weatherIn('Athens', 'cold')).toBe('In Athens today, it is cold.');
   });
 });
 

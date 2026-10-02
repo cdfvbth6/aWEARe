@@ -315,3 +315,9 @@ updated if shapes changed.
   at once, and a breath between lines for a more natural voice. [PROVISIONAL]
 - 2026-09-27: filming settles faster, at the owner's request: tilt up to 30°, a stronger tremor, 0.25 s steady, the
   same hint again after 7 s, at most 6 s before it shoots anyway; the sharpest burst frame is still sent. [PROVISIONAL]
+- 2026-10-02: after the pitch, at the owner's request: English by default, every word said and shown (`DEFAULT_LANG`;
+  `?lang=el` or "Greek" for Greek), and nothing hardcoded for the pitch: no number or kind of garment expected
+  (`EXPECTED_GARMENTS`, `DEMO_LAYOUT` removed), no stain said as found when it was not and no made up "Πιο
+  αριστερά." (`STAIN_ONCE` removed: what does not work is said honestly), no weather of a place of ours (Νέα Ιωνία,
+  `NEARBY` removed: none without the user's city), and more clothes up to `MAX_PHOTOS` 5 photos instead of 2.
+  Replaces the pitch's entries above where they differ. [PROVISIONAL]
