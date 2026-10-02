@@ -162,7 +162,7 @@ describe('happy path', () => {
       { type: 'RECOMMENDED', requestId: 2, recommendation },
     ]);
     expect(state.phase).toBe('DONE');
-    expect(spoken(effects).at(-1)).toBe(el.allDone);
+    expect(spoken(effects).slice(-2)).toEqual([el.allDone, el.tapToRestart]);
     expect(find(effects, 'guide')).toBeUndefined();
   });
 
@@ -208,7 +208,7 @@ describe('global commands', () => {
     const { state, effects } = run([...toAnalyzing, { type: 'LONG_PRESS' }, heard('τέλος')]);
     expect(state.phase).toBe('DONE');
     expect(state.occasion).toBeNull();
-    expect(spoken(effects)).toEqual([el.goodbye]);
+    expect(spoken(effects)).toEqual([el.goodbye, el.tapToRestart]);
   });
 
   it('long press opens the mic for commands in CAPTURE, and "τράβα" starts filming', () => {
@@ -321,6 +321,7 @@ describe('errors and stale results', () => {
       el.careItem(g1, plan.garments[0]),
       el.careStain(plan.garments[0]),
       el.allDone,
+      el.tapToRestart, // every session ends with how to start again
     ]);
     expect(state.phase).toBe('DONE');
     expect(find(effects, 'guide')).toBeUndefined();
@@ -350,10 +351,11 @@ describe('errors and stale results', () => {
     expect(spoken(effects)).toEqual([el.didntHear]);
   });
 
-  it('idle timeout wipes the session', () => {
-    const { state } = run([...toList, { type: 'IDLE_TIMEOUT' }]);
+  it('idle timeout wipes the session, and says how to start again', () => {
+    const { state, effects } = run([...toList, { type: 'IDLE_TIMEOUT' }]);
     expect(state.phase).toBe('IDLE');
     expect(state.inventory).toBeNull();
+    expect(spoken(effects)).toEqual([el.timeout, el.tapToRestart]);
   });
 });
 
@@ -839,7 +841,7 @@ describe('the end of the day', () => {
     for (const recommendation of [DEMO_RECOMMENDATION, { ...DEMO_RECOMMENDATION, gaps: [{ kind: 'rain' as const }] }]) {
       const { state, effects } = pastLastItem(locating(recommendation));
       expect(state.phase).toBe('DONE');
-      expect(spoken(effects)).toEqual([el.allDone]);
+      expect(spoken(effects)).toEqual([el.allDone, el.tapToRestart]);
     }
   });
 
@@ -885,7 +887,7 @@ describe('care', () => {
     expect(spoken(loads.effects)).toEqual(el.careLoads(DEMO_CARE_PLAN, DEMO_INVENTORY.items));
     const done = run([TAP], loads.state);
     expect(done.state.phase).toBe('DONE');
-    expect(spoken(done.effects)).toEqual([el.allDone]);
+    expect(spoken(done.effects)).toEqual([el.allDone, el.tapToRestart]);
     expect(done.state.inventory).toBeNull();
     expect(done.state.care).toBeNull();
   });
@@ -915,7 +917,7 @@ describe('care', () => {
     const { state, effects } = run([{ type: 'RECOMMENDED', requestId: 2, recommendation: DEMO_RECOMMENDATION }], asked);
     expect(find(effects, 'care')).toBeUndefined();
     expect(state.phase).toBe('DONE');
-    expect(spoken(effects).at(-1)).toBe(el.allDone);
+    expect(spoken(effects).slice(-2)).toEqual([el.allDone, el.tapToRestart]);
   });
 
   it('"πλύσιμο" with no stain seen says so, and asks for no plan', () => {
@@ -1029,7 +1031,7 @@ describe('no outfit', () => {
     const toAsked: FlowEvent[] = [...toList, ...YES];
     const { state, effects } = run([...toAsked, { type: 'RECOMMENDED', requestId: 2, recommendation }]);
     expect(state.phase).toBe('DONE');
-    expect(spoken(effects)).toEqual([`${rationale} ${el.noOutfit}`]);
+    expect(spoken(effects)).toEqual([`${rationale} ${el.noOutfit}`, el.tapToRestart]);
   });
 });
 

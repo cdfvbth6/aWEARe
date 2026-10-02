@@ -113,7 +113,8 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → (FLIP) → ANAL
   the share menu with a new call link (`src/call/`), a second tap wipes the session and opens the call.
   "όχι" goes back to CAPTURE. Not "βιντεοκλήση" as a command: it is also an occasion. The camera and the
   hand guidance stop on the way in.
-- DONE: wipe all session state. Same on "τέλος" and after 10 min idle [PROVISIONAL]. The speech rate survives, and
+- DONE: wipe all session state. Same on "τέλος" and after 10 min idle [PROVISIONAL]. Every end says how to start
+  again last, "Tap to restart." (`tapToRestart`, a file), except leaving for a call. The speech rate survives, and
   the last words said, for "επανάληψη", until the next tap.
 - "από την αρχή" / "restart" (`restartStep`), in any step: that step from its beginning, keeping nothing it made.
   In the clothes of a photo (filming, the list, "έχεις κι άλλα;") the photo is filmed again with no scan memory,

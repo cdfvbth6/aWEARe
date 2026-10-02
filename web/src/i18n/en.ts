@@ -348,7 +348,8 @@ export const en: Messages = {
   callUnsupported: 'This browser cannot send the link. Press and hold and say "no" to go on.',
   callJoining: 'Opening the call. Hold the phone above the clothes.',
   allDone: 'Have a great day!',
-  noOutfit: 'No outfit found. Tap again.',
+  tapToRestart: 'Tap to restart.',
+  noOutfit: 'No outfit found.',
   failures: {
     bad_request: 'That did not work this time.',
     bad_image: 'The image could not be read.',

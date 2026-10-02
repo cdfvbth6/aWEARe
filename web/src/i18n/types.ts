@@ -95,6 +95,8 @@ export type Messages = {
   /** The fingertip reached the garment being walked to; its name was said just before. */
   garmentFound: string;
   allDone: string;
+  /** Said at the end of every session: a tap starts a new one. */
+  tapToRestart: string;
   /** STAIN: "βρες τον λεκέ". Where it is, the close-up, the search, the pointing and the tip at the spot. */
   needsInventory: string;
   stainNone: string;

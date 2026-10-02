@@ -294,11 +294,16 @@ function note(state: FlowState, texts: string[], ...before: Effect[]): Transitio
   return { state, effects: [...before, { type: 'speak', texts }] };
 }
 
-/** Wipe the session (golden rule 2) and say goodbye. */
+/** Wipe the session (golden rule 2), say goodbye, and how to start again ("Tap to restart."). */
 function finish(state: FlowState, text: string | string[], ...before: Effect[]): Transition {
+  return endSession(state, [...(Array.isArray(text) ? text : [text]), strings(state.lang).tapToRestart], ...before);
+}
+
+/** Wipe the session and say `texts`: `finish`, and leaving for a call, where nothing is restarted here. */
+function endSession(state: FlowState, texts: string[], ...before: Effect[]): Transition {
   const wiped: FlowState = { ...fresh(state), phase: 'DONE' };
   // Only the last words stay, for "επανάληψη"; the next tap starts a new session and wipes them too.
-  return prompt(wiped, Array.isArray(text) ? text : [text], ...before, { type: 'stopListening' }, earcon('done'));
+  return prompt(wiped, texts, ...before, { type: 'stopListening' }, earcon('done'));
 }
 
 function listen(state: FlowState, ...before: Effect[]): Transition {
@@ -781,7 +786,7 @@ function onTap(state: FlowState): Transition {
       if (state.callStep === 'sharing') return stay(state, STOP_SPEECH);
       if (state.callStep === 'shared') {
         // Leaving for the call: the session is wiped first, as on "τέλος".
-        const { state: done, effects } = finish(state, s.callJoining, STOP_SPEECH);
+        const { state: done, effects } = endSession(state, [s.callJoining], STOP_SPEECH);
         return { state: done, effects: [...effects, { type: 'joinCall' }] };
       }
       return stay({ ...state, callStep: 'sharing' }, STOP_SPEECH, { type: 'shareCall', message: s.callMessage });
@@ -1198,7 +1203,7 @@ export function transition(state: FlowState, event: FlowEvent): Transition {
 
     case 'IDLE_TIMEOUT':
       if (state.phase === 'IDLE') return stay(state);
-      return note(fresh(state), [s.timeout], STOP_SPEECH, { type: 'stopListening' });
+      return note(fresh(state), [s.timeout, s.tapToRestart], STOP_SPEECH, { type: 'stopListening' });
 
     case 'ACCESS_STATE': {
       const next = { ...state, access: event.access };
