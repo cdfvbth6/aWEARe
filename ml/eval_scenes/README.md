@@ -128,3 +128,19 @@ PYTHONPATH=api api/.venv/Scripts/python ml/eval_scenes/score.py --dir ../eval/se
 ```
 `score.py --dir ml/eval_scenes/runs/2026-09-26` scores the first run again from its saved answers. After a change,
 run 2 and 3 on a fresh copy of the set (or a new `--dir`) and compare the reports.
+
+## The on-device version
+`web/src/device/` finds garments by how they differ from the surface, so it is run on `flatlay/`: the same scenes,
+each garment cut out of its photo's own background (the magic wand mask) onto the surface, with the same flaws at
+the same places; a hole there shows that surface in the garment's shade. Stain pointing runs on `closeups_plain/`,
+the same close-ups without the grid. Both are written by `build.py` beside the old outputs, which stay the same byte
+for byte. From the repo root, after step 1 above and `npm run gen:labels` in `web/` (once):
+```bash
+cd web && npm run eval:device -- --dir ../eval/set
+python ml/eval_scenes/score.py --dir ../eval/set-device
+```
+No api and no key; the image model runs on the computer's CPU (q8, the precision the phone uses without WebGPU).
+The washing and the outfit are not run: they are the API version's text calls. Its live view never names a kind
+(by design, so "kind" there is 0), and the cut out is only as good as the magic wand: a white garment on a white
+studio background loses parts of itself, which counts against the device, not the test.
+

@@ -15,7 +15,8 @@
   of the frame around the cell, since a cell alone was too small to find by touch (the owner's test). The hand is
   there when the index fingertip or the middle of the palm rests in it for `FOUND_HOLD_MS`, a moment outside
   (`FOUND_GRACE_MS`, a tremor) forgiven, for `STAIN_GUIDE_TIMEOUT_MS` at most. The tilt is watched: a phone that
-  moved more than `STAIN_MOVED_TILT_DEG` hears "κράτα το κινητό σταθερό".
+  moved more than `STAIN_MOVED_TILT_DEG` hears "κράτα το κινητό σταθερό". The on-device version (`src/device/`)
+  asks for the close-up without the grid (`pointStain(locate, options, false)`): its lines would look like marks.
 - Stain dataset page (`dev/stain.html`): a close-up of our own clothes, a box dragged around each stain,
   and three downloads (raw JPEG, the same with the grid, label JSON) for `api/tests/fixtures/stains/`.
 - Live view (`live.ts`, wired in `App.tsx`): a 640 px frame to `/api/live` every 2.5 s, never two at once.

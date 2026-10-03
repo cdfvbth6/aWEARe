@@ -10,12 +10,12 @@ so keep it short: history goes to CHANGELOG.md.
   the Decision log in CLAUDE.md.
 - Every change also gets one line in CHANGELOG.md (use `/progress` in Claude Code).
 
-## Status board (updated 2026-09-26)
+## Status board (updated 2026-10-03)
 | Role | Area | Current task | Branch | State |
 |---|---|---|---|---|
 | A | Voice & UX | Steps 1, 2 built | `main` | Everything in "What is built" below is in main and on Vercel. Next: phone test with TalkBack |
 | B | Camera | Accuracy experiment written up (for C) | `b/eval-scenes` | Holes and tears (v0.23) and the live view fix are in main. First accuracy run on main's api (`ml/eval_scenes/README.md`): kinds 98%, stains 78% (the misses on grey or shiny fabric), holes 1 in 6, stain cells 14/14, care labels 6/6. Next: holes and stains on grey in the analysis prompt, then the experiment again; weather and mood (`b/weather-mood`); phone test with TalkBack |
-| C (same person as A and D, for now) | AI & stylist | Steps 1, 2 built | `main` | Gemini 3.8 Flash (paid key, in Vercel and `start.cmd`), garments told apart by their parts, stains, holes, ironing, outfit rules. Next: our own photos of stained and creased clothes, `eval.py` and `eval_stain` |
+| C (same person as A and D, for now) | AI & stylist | On-device version (no image to any api) | `c/on-device` | Built and unit tested on the branch, local only (`start-device.cmd`, `web/src/device/CLAUDE.md`). Next: `npm run gen:labels` (downloads the text model once), then `npm run eval:device` on the accuracy set and tuning `web/src/device/config.ts`; a phone test. API version: Gemini 3.8 Flash, as in main |
 | D (same person as A) | Backend | Step 1 built | `main` | Contract v0.23 (7 endpoints) in main and on Vercel (only `main` deploys); `start.cmd` for the computer |
 
 ## What is built (2026-09-26, all in `main` and on Vercel)
@@ -63,6 +63,8 @@ The whole flow, in the order the user meets it. Not yet ticked in the Roadmap un
   deploys only `main` (web and api); `start.cmd` runs the whole app on a computer.
 
 ## Next up (in order, each one unblocks others)
+0. C: the on-device version (`c/on-device`): the label vectors (`npm run gen:labels`), the test set with its new
+   flat lay scenes (`ml/eval_scenes/build.py`), `npm run eval:device` and `score.py`, then tune and test on a phone.
 1. All: test on the phone with TalkBack, in English, with any clothes in one or more photos: the permission dialog, filming, the list, the
    day's weather, finding items, "ετικέτα", "βρες τον λεκέ", "πλύσιμο", the call. Then tick.
 2. B, C: photos of our own stained, creased and holed clothes; run `python -m ai.eval` and

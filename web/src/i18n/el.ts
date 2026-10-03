@@ -129,6 +129,12 @@ const CONDITIONS: Record<Condition, string> = {
 };
 
 /** How a garment is called: by its kind, or for "other" by the name the model gave it ("γυαλιά ηλίου"). */
+/** How an adjective after the garment's noun agrees with it: "μπλούζα λευκή", "παπούτσια λευκά", "κάλτσες λευκές". */
+export type GreekForm = 'n' | 'f' | 'nPl' | 'fPl';
+// The nouns said in the plural; the rest agree with `gender` in the singular.
+const PLURAL: Partial<Record<Category, GreekForm>> = { shoes: 'nPl', socks: 'fPl', gloves: 'nPl' };
+export const greekForm = (category: Category): GreekForm => PLURAL[category] ?? NOUNS[category].gender;
+
 const noun = (g: { category: Category; name?: string | null }): Noun =>
   g.category === 'other' && g.name ? { ...NOUNS.other, bare: g.name, the: g.name, at: g.name } : NOUNS[g.category];
 /** "λεκέ στο δεξί μανίκι" or "πιθανό λεκέ στην πίσω πλευρά"; empty when no stain was seen. */

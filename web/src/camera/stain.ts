@@ -19,10 +19,14 @@ import { scanOnce } from './scan';
 /** Sends the close-up (JPEG base64 with the grid drawn on it) and resolves with where the stain is. */
 export type Locate = (closeupB64: string) => Promise<StainSpot>;
 
-/** VoiceDeps.pointStain, with the api call supplied by App.tsx. Rejects only if the api call fails. */
+/**
+ * VoiceDeps.pointStain, with the api call supplied by App.tsx. Rejects only if the api call fails. `grid`: draw the
+ * numbered grid on the close-up for the model; the on-device version (src/device/) reads the frame without it.
+ */
 export async function pointStain(
   locate: Locate,
   { onFix, onLocating, onLocated, onHint, onBeep, signal }: StainOptions,
+  grid = true,
 ): Promise<StainOutcome> {
   const landmarker = loadLandmarker(); // loads while the close-up is framed and located
   landmarker.catch(() => {}); // awaited below; a failure there is the one that counts
@@ -43,7 +47,7 @@ export async function pointStain(
           onFix(issue);
         },
       },
-      { shot: { frames: 1, annotate: drawGrid, maxB64Chars: CLOSEUP_MAX_B64_CHARS } },
+      { shot: { frames: 1, annotate: grid ? drawGrid : undefined, maxB64Chars: CLOSEUP_MAX_B64_CHARS } },
       signal,
     );
     if (signal.aborted) return 'aborted';

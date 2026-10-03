@@ -18,10 +18,12 @@ import { VoiceScreen } from './voice/VoiceScreen';
 const look: LookWithMemory = (frameB64, seen, lang) => api.live({ image_b64: frameB64, seen, lang });
 
 const call = createCall();
+/** Which version runs: `device` sees on the phone and sends the api only words (src/device/); else the api sees. */
+const ON_DEVICE = import.meta.env.VITE_VISION === 'device';
 // Loaded as the app opens, so the stain marks on the analysis photos never wait for the model file.
-void loadStainDetector();
+if (!ON_DEVICE) void loadStainDetector();
 
-const deps: VoiceDeps = {
+const apiDeps: VoiceDeps = {
   watchAccess,
   requestAccess,
   capture: (options) => capture(options, look),
@@ -39,8 +41,12 @@ const deps: VoiceDeps = {
   care: api.care,
   voice: (text, lang) => api.speak({ text, lang }),
 };
+/** The version's deps. The code that sees on the device is loaded only for it, so the API build never holds it. */
+export const appDeps: Promise<VoiceDeps> = ON_DEVICE
+  ? import('./device/deps').then(({ deviceDeps }) => deviceDeps(apiDeps))
+  : Promise.resolve(apiDeps);
 
-export default function App() {
+export default function App({ deps }: { deps: VoiceDeps }) {
   return (
     <>
       <VoiceScreen deps={deps} lang={langFromUrl()} reader={readerFromUrl()} />

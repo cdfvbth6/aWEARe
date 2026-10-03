@@ -5,6 +5,9 @@ garments a stain (coffee, wine, grease, ink; small, medium, large) or a hole is 
 --out: scenes/ (the analysis frames), live/ (the live view's 640 px frames), closeups/ (stain pointing close-ups with
 the app's numbered grid), labels/ (care labels printed in words) and manifest.json (the truth). Seeded: the same
 photos give the same images, byte for byte, and the same truth.
+For the on-device version (web/src/device/), which finds garments by how they differ from the surface: flatlay/,
+the same scenes with each garment cut out of its photo's own background onto the surface, as clothes lie on a bed,
+the same flaws at the same places (a hole shows that surface); and closeups_plain/, the close-ups without the grid.
 
 Any Python 3.10+ with Pillow and numpy (not the api's):
   python ml/eval_scenes/build.py --photos ../eval/photos --out ../eval/set
@@ -282,7 +285,8 @@ def with_grid(image: Image.Image) -> Image.Image:
 def closeup(
     frame: Image.Image, centre: tuple[int, int], rng: random.Random, box: list[int] | None
 ) -> tuple[Image.Image, dict | None]:
-    """A phone held a hand's width above the garment: a 16:9 crop around the spot, the stain rarely in the middle."""
+    """A phone held a hand's width above the garment: a 16:9 crop around the spot, the stain rarely in the middle.
+    Without the grid, which the caller draws for the api version."""
     cw, ch = 480, 270
     cx = centre[0] + int(rng.uniform(-0.3, 0.3) * cw)
     cy = centre[1] + int(rng.uniform(-0.3, 0.3) * ch)
@@ -295,7 +299,7 @@ def closeup(
         truth = {"x": max(0.0, (x0 - left) / cw), "y": max(0.0, (y0 - top) / ch)}
         truth["w"] = min(1.0, (x1 - left) / cw) - truth["x"]
         truth["h"] = min(1.0, (y1 - top) / ch) - truth["y"]
-    return with_grid(crop), truth
+    return crop, truth
 
 
 def label_image(lines: list[str], rng: random.Random) -> Image.Image:
@@ -313,7 +317,7 @@ def label_image(lines: list[str], rng: random.Random) -> Image.Image:
 
 def build(photos_dir: Path, out: Path) -> None:
     rng = random.Random(2026)
-    for folder in ("scenes", "live", "closeups", "labels"):
+    for folder in ("scenes", "live", "closeups", "labels", "flatlay", "closeups_plain"):
         (out / folder).mkdir(parents=True, exist_ok=True)
     photos = []
     for cls in CLASSES:
@@ -349,12 +353,14 @@ def build(photos_dir: Path, out: Path) -> None:
             if len({c["name"] for c in chosen}) < 3:
                 continue
             frame = Image.new("RGB", (FRAME_W, FRAME_H), SURFACE)
+            flat = Image.new("RGB", (FRAME_W, FRAME_H), SURFACE)
             slots = []
             for slot, photo in enumerate(chosen):
                 image = photo["image"]
                 x = SLOT_X[slot] + (SLOT_W - image.width) // 2
                 y = (FRAME_H - image.height) // 2
                 frame.paste(image, (x, y))
+                flat.paste(image, (x, y), Image.fromarray((photo["stats"]["mask"] * 255).astype(np.uint8)))
                 slots.append({
                     "photo": photo["name"], "label": photo["label"], "box": [x, y, image.width, image.height],
                     "pixel_family": colour_family(photo["stats"]["centre"]),
@@ -376,6 +382,7 @@ def build(photos_dir: Path, out: Path) -> None:
             slot, (px, py) = spots[0]
             x, y = slots[slot]["box"][:2]
             centre = (x + px, y + py)
+            before = rng.getstate()  # the flat lay gets the same blot: painted again from the same random state
             if kind == "stain":
                 box, contrast = paint_stain(frame, *centre, stain_kind, SIZES[size], rng)
                 flaw = {"kind": "stain", "type": stain_kind, "size": size}
@@ -384,11 +391,19 @@ def build(photos_dir: Path, out: Path) -> None:
                 flaw = {"kind": "hole", "size": size}
             # Only flaws a sighted person sees at a glance: a faint grease mark on navy would test nothing.
             if contrast >= MIN_CONTRAST or tries > 400:
+                after = rng.getstate()
+                rng.setstate(before)
+                if kind == "stain":
+                    paint_stain(flat, *centre, stain_kind, SIZES[size], rng)
+                else:
+                    paint_hole(flat, *centre, size, list(SURFACE), rng)
+                rng.setstate(after)
                 slots[slot]["flaw"] = {**flaw, "centre": centre, "box": box, "contrast": round(contrast, 1)}
                 flaws_on[chosen[slot]["name"]] = flaws_on.get(chosen[slot]["name"], 0) + 1
                 break
         scene_id = f"s{index:02d}"
         frame.save(out / "scenes" / f"{scene_id}.jpg", quality=FRAME_QUALITY)
+        flat.save(out / "flatlay" / f"{scene_id}.jpg", quality=FRAME_QUALITY)
         live = frame.copy()
         live.thumbnail((LIVE_EDGE, LIVE_EDGE))
         live.save(out / "live" / f"{scene_id}.jpg", quality=LIVE_QUALITY)
@@ -407,7 +422,8 @@ def build(photos_dir: Path, out: Path) -> None:
             centre = tuple(flawed["flaw"]["centre"]) if flawed else clean_spot[1]
             image, truth = closeup(frame, centre, rng, flawed["flaw"]["box"] if flawed else None)
             closeup_id = f"c{len(closeups):02d}"
-            image.save(out / "closeups" / f"{closeup_id}.jpg", quality=FRAME_QUALITY)
+            with_grid(image).save(out / "closeups" / f"{closeup_id}.jpg", quality=FRAME_QUALITY)
+            image.save(out / "closeups_plain" / f"{closeup_id}.jpg", quality=FRAME_QUALITY)
             closeups.append({
                 "id": closeup_id, "scene": scene_id, "slot": slot, "label": slots[slot]["label"],
                 "stained": bool(flawed), "box": truth,

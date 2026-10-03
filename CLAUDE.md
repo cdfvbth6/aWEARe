@@ -59,6 +59,7 @@ web/                  React + Vite + TypeScript
   src/i18n/           ALL user-facing strings (el, en)                → A
   src/camera/         capture, brightness, framing                    → B
   src/call/           video call link to someone the user chooses     → D
+  src/device/         the on-device version: seeing with no api       → C
   src/api/            generated types + typed client                  → D
 api/                  FastAPI, Python 3.11+
   main.py, models.py  routes, Pydantic contract, logs.py             → D
@@ -75,6 +76,7 @@ With 3 people: C also owns D's backend, B owns deploy.
 | Speech | Web Speech API (SpeechRecognition) in; Gemini's voice out (`/api/speak`, phrase files), speechSynthesis as fallback | 0 |
 | Backend | FastAPI, Pydantic v2, httpx | 0 |
 | Vision LLM | Google Gemini 3.8 Flash (paid key), 3.5 Flash-Lite for live, behind `api/ai/llm.py`; env `GEMINI_API_KEY` | 0 |
+| On-device vision | Marqo-FashionSigLIP via Transformers.js, classical colour and stain finding, Tesseract.js (`web/src/device/`, local only) | 1 |
 | Types | Pydantic is the source of truth; `openapi-typescript` generates `web/src/api/schema.ts` | 0 |
 | Deploy | Vercel (web), Render or Railway (api). Camera and mic need HTTPS | 0 |
 | Weather | Open-Meteo (no API key) + browser Geolocation | 1 |
@@ -90,6 +92,7 @@ Later Steps list their tools in the Roadmap.
 ```bash
 python scripts/check.py   # ruff, pytest, tsc, vitest, text rules: must pass before a task is called done
 python scripts/dev.py     # the whole app on this computer (api + web), or double-click start.cmd; --phone for HTTPS on the Wi-Fi
+python scripts/dev.py --device   # the on-device version (no image leaves the device), or double-click start-device.cmd
 cd web && npm install && npm run dev
 cd web && npm run dev:phone   # HTTPS on the Wi-Fi (self-signed): open the Network URL on the phone
 cd web && npm run gen:api   # api must be running; regenerates src/api/schema.ts from api/models.py
@@ -324,3 +327,9 @@ updated if shapes changed.
 - 2026-10-02: every wait for a tap says so, last, at the owner's request (the users cannot see the screen): a question
   says how to answer it ("Tap and tell me.", "Tap and say yes or no."), anything else "Tap to continue.", an end
   "Tap to restart."; after a list, a search or a garment found, the step's open question again (`nextStep`).
+- 2026-10-03: a second version with no image sent to any api, at the owner's request, beside the API version and
+  chosen at start (`VITE_VISION=device`: `python scripts/dev.py --device`, `start-device.cmd`); local only, never on
+  Vercel for now. It sees on the device (`web/src/device/`): garments found against the surface, named by
+  Marqo-FashionSigLIP (Apache-2.0, chosen over MobileCLIP and DeepFashion2 models, which are for research only, and
+  YOLO, which is AGPL) through Transformers.js, colours and stains by classical colour analysis, care labels by
+  Tesseract.js. The api keeps only words: the outfit, the washing, the voice. The contract is unchanged. [PROVISIONAL]

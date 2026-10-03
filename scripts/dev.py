@@ -4,6 +4,8 @@ Starts the api on :8000 and the web on :5173, installs what is missing the first
 It asks once for the Gemini key and checks it; without one, the app says there is no connection.
 The key is never read from or written to a file here. `--phone` serves HTTPS on the Wi-Fi for a phone instead.
 `--key` asks for a new Gemini key (another account). `--v2` (start-v2.cmd) adds the api4.ai garment detector as a second opinion, asking once for its key too.
+`--device` (start-device.cmd) runs the on-device version: no image leaves the computer or phone, the api gets only
+words (the outfit, the washing, the voice). It downloads the fashion model once (about 94 MB) on first use.
 Ctrl+C stops both.
 """
 
@@ -113,6 +115,7 @@ def ai_status() -> str | None:
 def main() -> int:
     phone = "--phone" in sys.argv[1:]
     v2 = "--v2" in sys.argv[1:]
+    device = "--device" in sys.argv[1:]
     new_key = "--key" in sys.argv[1:]  # another account: asks for its key and keeps it instead of the old one
     npm = shutil.which("npm")
     if not npm:
@@ -148,8 +151,12 @@ def main() -> int:
     if env.get("GEMINI_API_KEY"):
         say(f"== Gemini check: {ai_status()}")
 
+    web_env = dict(env)
+    if device:
+        web_env["VITE_VISION"] = "device"  # src/device/: the web sees on the device (App.tsx)
+        say("== On-device version: images stay here, the api gets only words")
     # Strict port: another app on 5173 would otherwise be the page the browser opens.
-    web = subprocess.Popen([npm, "run", "dev:phone" if phone else "dev", "--", "--strictPort"], cwd=WEB)
+    web = subprocess.Popen([npm, "run", "dev:phone" if phone else "dev", "--", "--strictPort"], cwd=WEB, env=web_env)
     try:
         if not phone:
             time.sleep(3)  # let Vite start first
