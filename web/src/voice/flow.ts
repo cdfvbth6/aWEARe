@@ -170,7 +170,7 @@ export type Effect =
   | { type: 'pointStain'; garment: Garment; lang: Lang }
   /** Runs inside the tap: the share menu needs it. */
   | { type: 'shareCall'; message: string }
-  /** `event` comes back after `ms`: a step the flow itself takes a moment later. */
+  /** `event` comes back `ms` after what is being said ends: a step the flow itself takes a moment later. */
   | { type: 'later'; ms: number; event: FlowEvent }
   /** Runs once the speech queue is empty. */
   | { type: 'joinCall' }
@@ -243,9 +243,9 @@ export const STAIN_ONCE = true;
 /**
  * With `STAIN_ONCE`, "Εκεί είναι" always comes after a "Πιο αριστερά.", so the hand is heard being guided to the
  * stain: when none was said yet (the hand already on it, a tap, what did not work at once), it is said, and this
- * long after "Εκεί είναι". The owner's demo. [PROVISIONAL]
+ * long after its last word "Εκεί είναι", time for the hand to move. The owner's demo. [PROVISIONAL]
  */
-export const STAIN_ONCE_FOUND_MS = 2500;
+export const STAIN_ONCE_FOUND_MS = 4000;
 /**
  * The scan memory (garments named from quick live glances) and the scan frames (blurry, taken while the phone moved,
  * where a jacket on a chair can show) go to the analysis: off, so the analysis sees only the sharp

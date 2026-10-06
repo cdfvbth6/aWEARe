@@ -331,3 +331,5 @@ updated if shapes changed.
   demo), and Athens's weather, said with its name, when no city is said or it is not found (`ATHENS`; not Νέα
   Ιωνία). English stays the default. Replaces the 2026-10-02 entry where they differ. The on-device version is set
   aside, out of the code. [PROVISIONAL]
+- 2026-10-07: with `STAIN_ONCE`, "Εκεί είναι" comes 4 s after "Πιο αριστερά." has been said (`STAIN_ONCE_FOUND_MS`,
+  timed from the end of the words, not their start), at the owner's request: time for the hand to move. [PROVISIONAL]

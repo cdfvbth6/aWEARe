@@ -176,8 +176,9 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang, reader = false) {
           );
           break;
         case 'later':
-          // An event the flow sends itself a moment later; one that no longer fits is dropped by the flow.
-          setTimeout(() => dispatch(effect.event), effect.ms);
+          // An event the flow sends itself a moment after what it is saying ends ("Πιο αριστερά.", then time for the
+          // hand); one that no longer fits by then is dropped by the flow.
+          void speaker.idle().then(() => setTimeout(() => dispatch(effect.event), effect.ms));
           break;
         case 'pointStain': {
           pointing.current?.abort();
