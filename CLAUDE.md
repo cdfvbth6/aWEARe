@@ -333,3 +333,6 @@ updated if shapes changed.
   aside, out of the code. [PROVISIONAL]
 - 2026-10-07: with `STAIN_ONCE`, "Εκεί είναι" comes 4 s after "Πιο αριστερά." has been said (`STAIN_ONCE_FOUND_MS`,
   timed from the end of the words, not their start), at the owner's request: time for the hand to move. [PROVISIONAL]
+- 2026-10-07: with `STAIN_ONCE` the stain's camera keeps showing from the close-up until "Εκεί είναι" has been said
+  (`keepOpen`, `STAIN_LINGER_MS`), at the owner's request: it went off when the attempt ended, and the hand was sent
+  left with no image. [PROVISIONAL]

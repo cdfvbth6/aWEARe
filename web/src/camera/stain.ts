@@ -9,7 +9,13 @@ import type { StainSpot } from '../api/client';
 import type { StainOptions } from '../voice/deps';
 import type { StainOutcome } from '../voice/types';
 import { startCamera } from './camera';
-import { CLOSEUP_MAX_B64_CHARS, STAIN_GUIDE_TIMEOUT_MS, STAIN_MOVED_REPEAT_MS, STAIN_MOVED_TILT_DEG } from './config';
+import {
+  CLOSEUP_MAX_B64_CHARS,
+  STAIN_GUIDE_TIMEOUT_MS,
+  STAIN_LINGER_MS,
+  STAIN_MOVED_REPEAT_MS,
+  STAIN_MOVED_TILT_DEG,
+} from './config';
 import { drawGrid, stainZone } from './grid';
 import { followFingertip, loadLandmarker } from './hand';
 import { shouldSpeak, type LastHint } from './hints';
@@ -19,11 +25,36 @@ import { scanOnce } from './scan';
 /** Sends the close-up (JPEG base64 with the grid drawn on it) and resolves with where the stain is. */
 export type Locate = (closeupB64: string) => Promise<StainSpot>;
 
+/** The camera of the last stain pointing, still showing (`keepOpen`): turned off at once when the next one opens. */
+let lingering: (() => void) | null = null;
+
+/**
+ * Keeps a camera showing: `stop` runs `ms` after `signal` aborts (counted from now when it already has), or at once
+ * when the next stain pointing opens its camera. Returns that stop.
+ */
+export function keepShowing(stop: () => void, signal: AbortSignal, ms: number): () => void {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const soon = () => {
+    timer = setTimeout(now, ms);
+  };
+  const now = () => {
+    clearTimeout(timer);
+    signal.removeEventListener('abort', soon);
+    if (lingering === now) lingering = null;
+    stop();
+  };
+  lingering = now;
+  if (signal.aborted) soon();
+  else signal.addEventListener('abort', soon, { once: true });
+  return now;
+}
+
 /** VoiceDeps.pointStain, with the api call supplied by App.tsx. Rejects only if the api call fails. */
 export async function pointStain(
   locate: Locate,
-  { onFix, onLocating, onLocated, onHint, onBeep, signal }: StainOptions,
+  { onFix, onLocating, onLocated, onHint, onBeep, signal, keepOpen }: StainOptions,
 ): Promise<StainOutcome> {
+  lingering?.(); // the last stain's camera, if still showing, goes off before this one opens
   const landmarker = loadLandmarker(); // loads while the close-up is framed and located
   landmarker.catch(() => {}); // awaited below; a failure there is the one that counts
   if (signal.aborted) return 'aborted';
@@ -76,6 +107,8 @@ export async function pointStain(
     });
   } finally {
     motion.stop();
-    camera.stop();
+    // The demo: the image goes on playing while the flow sends the hand left and says the stain is found.
+    if (keepOpen) keepShowing(() => camera.stop(), signal, STAIN_LINGER_MS);
+    else camera.stop();
   }
 }

@@ -120,7 +120,8 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → (FLIP) → ANAL
   tip is left to the washing), also on a tap while pointing (the user found it by touch). For the owner's demo
   (`STAIN_ONCE`), "Εκεί είναι" always comes after a "Πιο αριστερά.": said by the guidance, or said and followed
   by "Εκεί είναι" `STAIN_ONCE_FOUND_MS` (4 s) after its last word, time for the hand to move (a `later` effect,
-  timed from the end of the speech; a tap meanwhile brings it at once). And it is tried
+  timed from the end of the speech; a tap meanwhile brings it at once), the camera showing all along until just
+  after "Εκεί είναι" (`keepOpen`, `camera/stain.ts`). And it is tried
   once: anything that does not work (no stain on the close-up, a failed close-up or answer, no hand in
   `STAIN_GUIDE_TIMEOUT_MS`) is said the same way, as found, with no second camera. It hides a failure from the user:
   turn it off after the demo; `false` says what went wrong ("I see no stain there.", "I stopped.") and a tap tries

@@ -10,6 +10,7 @@ import {
   initialState,
   isBusy,
   isPointingStain,
+  STAIN_ONCE,
   transition,
   type Effect,
   type FlowEvent,
@@ -199,6 +200,7 @@ export function useVoiceFlow(deps: VoiceDeps, lang: Lang, reader = false) {
                 if (!signal.aborted) earcons.play('near');
               },
               signal,
+              keepOpen: STAIN_ONCE,
             })
             .then(
               (outcome) => send({ type: 'STAIN_ENDED', outcome }),

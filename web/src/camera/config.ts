@@ -115,6 +115,11 @@ export const GUIDE_TIMEOUT_MS = 60_000;
 /** Stain pointing: without the hand on the stain by then, it goes on as found (`STAIN_ONCE` in the flow). */
 export const STAIN_GUIDE_TIMEOUT_MS = 20_000;
 /**
+ * With `keepOpen` (the demo), the stain's camera goes on showing this long after the flow leaves the stain: the image
+ * still plays while "Εκεί είναι" is said. A new stain pointing turns it off at once. [PROVISIONAL]
+ */
+export const STAIN_LINGER_MS = 2500;
+/**
  * LOCATE with the live view on: a garment is lost from the frame only after this many fresh views in a row did
  * not show it, since the hand reaching for it can hide it from one view. [PROVISIONAL]
  */

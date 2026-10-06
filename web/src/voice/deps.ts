@@ -64,6 +64,12 @@ export type StainOptions = {
   /** Proximity beep, quicker as the fingertip nears the stain. */
   onBeep(): void;
   signal: AbortSignal;
+  /**
+   * The demo (`STAIN_ONCE`): the camera goes on showing after the attempt, whatever came of it, until the flow leaves
+   * the stain (the signal aborts) and `STAIN_LINGER_MS` more, so the image plays while the hand is sent left and the
+   * stain is said found.
+   */
+  keepOpen?: boolean;
 };
 
 export type VoiceDeps = {
