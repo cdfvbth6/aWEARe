@@ -96,9 +96,10 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → (FLIP) → ANAL
   number ("βρες ένα τζιν"). The session remembers the garment the user is on (`current`): "πού ήμασταν"
   and the end of a detour (STAIN) go back to it. Wiped with the session, like everything else.
 - The outfit (`onRecommended`): a fixed opening ("Βρήκα τι να φορέσεις.", from a file, so the voice starts at
-  once) and the day's weather in words by `weatherBand`: with the city's name when the user named one and it was
-  found ("In Athens today, it is warm."), "No weather found." when it was not, nothing without a city; then the
-  outfit, the day's warnings, and at once the first stain (see above).
+  once) and the day's weather in words by `weatherBand`, always with the place's name: the city the user named,
+  or Athens when they named none or it was not found (the api's default, "In Athens today, it is warm.");
+  "No weather found." only when the weather service failed; then the outfit, the day's warnings, and at once the
+  first stain (see above).
 - Hand guidance to a garment (a number, a stain's garment, the washing): starts after the speech ends,
   directions until "Εκεί είναι", which ends it. The guidance finds the garment by its number wherever it is in the frame now; when it is out of
   view it says "κούνα αργά το κινητό", then "Το βλέπω" once it is back. Guidance is extra help: if it cannot start, the spoken location still stands.
@@ -116,11 +117,14 @@ IDLE → (ACCESS) → ASK_OCCASION → ASK_PLACE → CAPTURE → (FLIP) → ANAL
   guidance to the garment first, which opened the camera twice), a tap takes the close-up (`camera/stain.ts`, one
   camera session for the close-up and the hand), "Ψάχνω τον λεκέ…" with working ticks, then directions and a
   quickening `near` earcon to the zone of the stain, and "Εκεί είναι, μάλλον καφές." plus the tip (in the walk the
-  tip is left to the washing), also on a tap while pointing (the user found it by touch). Only real directions are
-  said, and "found" only when the hand is there or the user taps. What does not work is said honestly: no stain on
-  the close-up ("I see no stain there. Moving on."), no hand in `STAIN_GUIDE_TIMEOUT_MS` ("I stopped. Tap to go
-  on."), a failed close-up or answer (a tap tries again, "όχι" skips it). In the walk after the outfit the day then
-  goes on by itself; a search the user asked for goes back where they were on a tap (or "όχι" at any time).
+  tip is left to the washing), also on a tap while pointing (the user found it by touch). For the owner's demo
+  (`STAIN_ONCE`), "Εκεί είναι" always comes after a "Πιο αριστερά.": said by the guidance, or said and followed
+  `STAIN_ONCE_FOUND_MS` later by "Εκεί είναι" (a `later` effect; a tap meanwhile brings it at once). And it is tried
+  once: anything that does not work (no stain on the close-up, a failed close-up or answer, no hand in
+  `STAIN_GUIDE_TIMEOUT_MS`) is said the same way, as found, with no second camera. It hides a failure from the user:
+  turn it off after the demo; `false` says what went wrong ("I see no stain there.", "I stopped.") and a tap tries
+  again. In the walk after the outfit the day then goes on by itself; a search the user asked for goes back where
+  they were on a tap (or "όχι" at any time).
 - CALL, from any step on "θέλω άνθρωπο"/"εθελοντής", or after the second miss of the analysis (an "όχι"
   to the inventory, or no clothes seen; network failures don't count): a tap opens
   the share menu with a new call link (`src/call/`), a second tap wipes the session and opens the call.

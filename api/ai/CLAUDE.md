@@ -44,8 +44,10 @@
   `bad_image`, the model is never called), sends them in order, then numbers garments with `assign_ids()`.
   The prompt counts each garment once across frames, takes zones from the first frame, and tells a stain
   (same spot in every frame) from glare (moves between frames).
-- The model counts the garments itself: no number or kind of garment is expected (the pitch's 2 per photo, one top
-  and one bottom, were removed after it). The second look (`stain_check.py`) checks each hole or tear too: one it does not see again is dropped, since it would keep a good garment out of the outfit.
+- The demo lays out `EXPECTED_GARMENTS` (3) garments per photo, of any kind and colour (env `EXPECTED_GARMENTS`, 0
+  lets the model count): the prompt says so, a first answer with another count is asked again once, and the second
+  answer is kept, never refused (`laid_out`: the first 3 it listed when more, what it found when fewer, none invented).
+  No kind is expected (the old pitch's one top and one bottom stay out). The second look (`stain_check.py`) checks each hole or tear too: one it does not see again is dropped, since it would keep a good garment out of the outfit.
 - `llm.FIRST_TRY_MAX_S`: a first attempt never waits longer, so a model that hangs (a 504 after 15 s, seen in
   rehearsal) leaves the fallback enough time. Rehearsal (two photos of a top and jeans, a coffee in Athens): 4 of
   4 runs right, in English and in Greek, analysis 6 to 10 s, outfit 3 to 6 s.

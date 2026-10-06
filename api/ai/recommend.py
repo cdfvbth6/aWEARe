@@ -37,7 +37,7 @@ def _when_ready(pending: Future | None, wait_s: float) -> Weather | None:
 def recommend_outfit(request: RecommendRequest) -> Recommendation:
     started = time.monotonic()
     with ThreadPoolExecutor(max_workers=1) as pool:
-        pending = pool.submit(forecast, request.place, request.lang)  # the place said; none without one
+        pending = pool.submit(forecast, request.place, request.lang)  # the place said, or Athens
         weather = _when_ready(pending, WEATHER_WAIT_S)
         result = _outfit(request, weather, started)
         # The day's rules need the weather even when the model could not wait for it (forecast keeps its own budget).

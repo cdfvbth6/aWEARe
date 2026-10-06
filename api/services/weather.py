@@ -1,4 +1,4 @@
-"""Today's weather for a place the user named, from Open-Meteo (no API key).
+"""Today's weather for a place the user named, or Athens, from Open-Meteo (no API key).
 
 Geocoding (the spoken place → coordinates and its name in the user's language, trying a few forms of what was
 said) and the forecast for the rest of the day. Everything is best effort inside `budget_s`: any failure returns None and the
@@ -24,6 +24,10 @@ CALL_S = 5.0
 # Names tried with the geocoder, all at once: the place as said, then its words, then genitives made nominative.
 MAX_TRIES = 3
 EVENING_HOURS = range(19, 23)
+# When the user names no place, or one that is not found: Athens, said by its name, at the owner's request.
+# [PROVISIONAL] for the demo.
+ATHENS = {"latitude": 37.9838, "longitude": 23.7275}
+ATHENS_NAME: dict[Lang, str] = {"el": "Αθήνα", "en": "Athens"}
 
 # Words people put around a place name: "θα είμαι στη Θεσσαλονίκη σήμερα", "στο κέντρο της Αθήνας", "in Athens".
 _FILLER = {
@@ -72,23 +76,22 @@ def candidates(spoken: str) -> list[str]:
 
 
 def forecast(spoken_place: str | None, lang: Lang, get: Get = _get, budget_s: float = BUDGET_S) -> Weather | None:
-    """Today's weather where the user said; None when they said nothing, the place is not found, or Open-Meteo
-    fails."""
+    """Today's weather where the user said, or Athens's (named) when they said nothing or the place is not found.
+    None only when Open-Meteo fails."""
     deadline = time.monotonic() + budget_s
     names = candidates(spoken_place)[:MAX_TRIES] if spoken_place else []
-    if not names:
-        return None
 
     def lookup(name: str) -> dict | None:
         found = get(GEOCODING_URL, {"name": name, "count": 1, "language": lang, "format": "json"}, CALL_S)
         return (found.get("results") or [None])[0]
 
     try:
-        # All names at once, since each call can take seconds; the first name in order that is found wins.
-        with ThreadPoolExecutor(max_workers=len(names)) as pool:
-            place = next((p for p in pool.map(lookup, names) if p), None)
-        if place is None:
-            return None
+        place = None
+        if names:
+            # All names at once, since each call can take seconds; the first name in order that is found wins.
+            with ThreadPoolExecutor(max_workers=len(names)) as pool:
+                place = next((p for p in pool.map(lookup, names) if p), None)
+        place = place or {**ATHENS, "name": ATHENS_NAME[lang]}
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             return None

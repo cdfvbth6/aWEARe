@@ -324,3 +324,10 @@ updated if shapes changed.
 - 2026-10-02: every wait for a tap says so, last, at the owner's request (the users cannot see the screen): a question
   says how to answer it ("Tap and tell me.", "Tap and say yes or no."), anything else "Tap to continue.", an end
   "Tap to restart."; after a list, a search or a garment found, the step's open question again (`nextStep`).
+- 2026-10-06: the demo's settings back, at the owner's request, so the demo works the same every time: exactly
+  `EXPECTED_GARMENTS` 3 garments per photo, of any kind and colour (another count asked again once, then the
+  answer kept, never refused; no top and bottom expected, no colours or kinds named), `MAX_PHOTOS` 2, `STAIN_ONCE`
+  ("Πιο αριστερά." then "Εκεί είναι", also when the pointing did not work: it hides a failure, turn it off after the
+  demo), and Athens's weather, said with its name, when no city is said or it is not found (`ATHENS`; not Νέα
+  Ιωνία). English stays the default. Replaces the 2026-10-02 entry where they differ. The on-device version is set
+  aside, out of the code. [PROVISIONAL]

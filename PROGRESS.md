@@ -10,12 +10,12 @@ so keep it short: history goes to CHANGELOG.md.
   the Decision log in CLAUDE.md.
 - Every change also gets one line in CHANGELOG.md (use `/progress` in Claude Code).
 
-## Status board (updated 2026-09-26)
+## Status board (updated 2026-10-06)
 | Role | Area | Current task | Branch | State |
 |---|---|---|---|---|
 | A | Voice & UX | Steps 1, 2 built | `main` | Everything in "What is built" below is in main and on Vercel. Next: phone test with TalkBack |
 | B | Camera | Accuracy experiment written up (for C) | `b/eval-scenes` | Holes and tears (v0.23) and the live view fix are in main. First accuracy run on main's api (`ml/eval_scenes/README.md`): kinds 98%, stains 78% (the misses on grey or shiny fabric), holes 1 in 6, stain cells 14/14, care labels 6/6. Next: holes and stains on grey in the analysis prompt, then the experiment again; weather and mood (`b/weather-mood`); phone test with TalkBack |
-| C (same person as A and D, for now) | AI & stylist | Steps 1, 2 built | `main` | Gemini 3.8 Flash (paid key, in Vercel and `start.cmd`), garments told apart by their parts, stains, holes, ironing, outfit rules. Next: our own photos of stained and creased clothes, `eval.py` and `eval_stain` |
+| C (same person as A and D, for now) | AI & stylist | The demo's settings back: 3 garments a photo, 2 photos, the stain found at once, Athens's weather | `c/demo-hardcoded` | Gemini 3.8 Flash (paid key, in Vercel and `start.cmd`), garments told apart by their parts, stains, holes, ironing, outfit rules. The on-device version is set aside (not in the code; `aWEARe-on-device.txt` and the branch `c/on-device`). Next: our own photos of stained and creased clothes, `eval.py` and `eval_stain` |
 | D (same person as A) | Backend | Step 1 built | `main` | Contract v0.23 (7 endpoints) in main and on Vercel (only `main` deploys); `start.cmd` for the computer |
 
 ## What is built (2026-09-26, all in `main` and on Vercel)
@@ -23,7 +23,8 @@ The whole flow, in the order the user meets it. Not yet ticked in the Roadmap un
 - **Start and permission**: one full-screen button, TalkBack double tap; a spoken permission step before the
   browser asks once for camera and microphone; skipped when already allowed.
 - **Occasion, mood and place**: "δουλειά, κάτι άνετο" (mood with the occasion); then "σε ποια πόλη πας
-  σήμερα" for today's weather (Open-Meteo, no key, no location permission), "παράλειψη" skips it.
+  σήμερα" for today's weather (Open-Meteo, no key, no location permission), "παράλειψη" skips it; with no
+  city, or one not found, Athens's weather, said with its name (the demo).
 - **Filming**: rear camera, a short video with a guided scan (light, tilt, shake) and a live view from a fast
   model that names each garment as it comes into view and checks the framing; the front only (the back is off
   for now, `BACK_SIDE`). After the list, "Έχεις κι άλλα ρούχα;": a second photo, analysed on its own, and the
@@ -48,8 +49,9 @@ The whole flow, in the order the user meets it. Not yet ticked in the Roadmap un
 - **Care label**: "ετικέτα": close-up, washing temperature and care symbols spoken, back where it was said.
 - **Stain pointing**: "βρες τον λεκέ": where it is, a close-up (one camera session), Gemini names a cell of a 5 by
   5 grid; then the hand is guided to a zone around it (the fingertip or the palm, a tremor forgiven) with a
-  quickening beep, and the tip is spoken; a tap while pointing counts as found. What does not work is said
-  honestly (no stain seen, no hand in time, a failure), never "found".
+  quickening beep, and the tip is spoken; a tap while pointing counts as found. For the demo (`STAIN_ONCE`) it is
+  tried once and "Πιο αριστερά." always comes before "Εκεί είναι", also when it did not work (no stain seen, no hand
+  in time, a failure): it hides a failure, so turn it off after the demo.
 - **Washing instructions**: asked for with the outfit, said at once after the stain, in few words, only for the
   garments with a stain: temperature, colour group, detergent, ironing, stain advice, and the loads with several.
 - **A person helps**: "θέλω άνθρωπο", or after the second miss (an "όχι" to the list, or no clothes seen):

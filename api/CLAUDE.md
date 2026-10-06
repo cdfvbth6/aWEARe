@@ -18,8 +18,8 @@
   Also optional: `stain_marks`, at most `MAX_STAIN_MARKS` stains our on-device detector marked (side, zone,
   score): a sure one only asks for a second look at that garment (`ai/stain_check.py`), never goes into the prompt.
 - `POST /api/recommend` `{occasion, inventory, lang, place?}` → `Recommendation` (+ `weather`: today's at the place
-  said, none when no place was said or it was not found, never a place of ours; `services/weather.py`, Open-Meteo,
-  no key, best effort, the place never logged)
+  said, or Athens's, named, when no place was said or it was not found (`ATHENS`, the owner's demo); none only when
+  Open-Meteo fails; `services/weather.py`, no key, best effort, the place never logged)
   and `gaps`: codes for what the clothes could not cover today (`ai/stylist.day_rules`).
 - `POST /api/care-label` `{images_b64, lang}` → `CareLabel {readable, wash_temp_c?, symbols}`; symbols are codes
 - `POST /api/live` `{image_b64, seen, lang}` → `LiveView {garments, frame_issues, garment_count}`: one small
