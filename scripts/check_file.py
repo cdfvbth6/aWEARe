@@ -1,4 +1,4 @@
-"""Turns the text rules from CLAUDE.md into failures.
+"""Turns the repo's text rules into failures.
 
 Usage:
   python scripts/check_file.py PATH...   check these files

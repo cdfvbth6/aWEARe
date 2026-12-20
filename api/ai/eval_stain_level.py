@@ -25,7 +25,7 @@ from ai.schemas import STAIN_LIKELY_FROM, STAIN_POSSIBLE_FROM
 from models import MAX_IMAGES_B64_CHARS, Fabric, Garment, StainLevel
 
 LEVEL = {StainLevel.NONE: 0, StainLevel.POSSIBLE: 1, StainLevel.LIKELY: 2}
-# A tip longer than this many sentences is no longer short speech (CLAUDE.md, product rules).
+# A tip longer than this many sentences is no longer short speech (the product rules).
 MAX_TIP_SENTENCES = 2
 
 # Safety rules for cleaning tips, as accent-free lowercase word stems in Greek and English. [PROVISIONAL]

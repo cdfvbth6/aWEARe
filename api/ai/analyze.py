@@ -27,7 +27,7 @@ _SIGNATURES = {b"\xff\xd8\xff": "image/jpeg", b"\x89PNG": "image/png"}
 
 
 def decode_image(image_b64: str) -> Image:
-    """The camera sends each frame as a JPEG in base64 without a data: prefix (web/src/camera/CLAUDE.md)."""
+    """The camera sends each frame as a JPEG in base64 without a data: prefix."""
     try:
         head = base64.b64decode(image_b64, validate=True)[:4]
     except (binascii.Error, ValueError) as error:

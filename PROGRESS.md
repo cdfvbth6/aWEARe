@@ -1,13 +1,12 @@
 # aWEARe: plan and progress
 
-Who is working on what, what is next and what is left. Loaded into every Claude session via CLAUDE.md,
-so keep it short: history goes to CHANGELOG.md.
+Who is working on what, what is next and what is left. Keep it short: history goes to CHANGELOG.md.
 
 ## How to update
 - **Status board**: update your row when you start a task, open a PR or merge.
-- **Roadmap**: tick a box only when it meets the definition of done in CLAUDE.md.
-- **Open questions**: add anything that needs a team decision. Once decided, delete it here and add it to
-  the Decision log in CLAUDE.md.
+- **Roadmap**: tick a box only when it meets the definition of done.
+- **Open questions**: add anything that needs a team decision. Once decided, delete it here and record the
+  decision.
 - Every change also gets one line in CHANGELOG.md (use `/progress` in Claude Code).
 
 ## Status board (updated 2026-10-06)

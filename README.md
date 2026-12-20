@@ -2,7 +2,7 @@
 
 Voice-first AI stylist for blind and visually impaired people. Built at Open Hackathon Athens.
 
-See [CLAUDE.md](CLAUDE.md) for the plan, rules and roadmap.
+See [PROGRESS.md](PROGRESS.md) for the plan and roadmap.
 
 ## Run it on your computer
 1. Once: install [Python 3.11+](https://www.python.org/downloads/) and [Node.js](https://nodejs.org).

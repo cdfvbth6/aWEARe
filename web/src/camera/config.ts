@@ -9,12 +9,12 @@ export const VIDEO_IDEAL_HEIGHT = 1080;
  * Long edge of the JPEGs sent to the model (analysis, stain close-up, care label), in px. Never upscaled. Gemini
  * sees every image at a fixed token budget (1120 tokens at high media resolution, api/ai/llm.py DETAIL), so more
  * pixels than it keeps add upload time, not detail; the phone's 1920 px video frame is kept whole since a small
- * stain is only a few pixels. [PROVISIONAL] compare 1280 and 1920 px with eval_stain, see CLAUDE.md here.
+ * stain is only a few pixels. [PROVISIONAL] compare 1280 and 1920 px with eval_stain.
  */
 export const MAX_LONG_EDGE = 1920;
 /** The sharpest frame always goes: when it alone is over its upload budget, the shot is sent at this long edge. */
 export const FALLBACK_LONG_EDGE = 1280;
-/** JPEG quality, 0 to 1. [PROVISIONAL] see CLAUDE.md here. */
+/** JPEG quality, 0 to 1. [PROVISIONAL] */
 export const JPEG_QUALITY = 0.85;
 
 /** Mean luminance (0 to 255) below which a frame is too dark to send. [PROVISIONAL] */
@@ -67,7 +67,7 @@ export const MAX_ROTATION_RATE = 45; // a hand's tremor is fine: the sharpest bu
 export const SHAKE_WINDOW_MS = 300;
 /** Every check must pass for this long before the guided scan shoots by itself. */
 export const READY_HOLD_MS = 250;
-/** Spoken guidance: at most one hint this often (web/src/camera/CLAUDE.md). */
+/** Spoken guidance: at most one hint this often. */
 export const HINT_INTERVAL_MS = 2000;
 /** The same hint again only after this long, so an unfixed problem is repeated but not nagged. */
 export const HINT_REPEAT_MS = 7000;
